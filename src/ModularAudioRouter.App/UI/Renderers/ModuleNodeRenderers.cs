@@ -34,6 +34,27 @@ public static class ModuleNodeRenderers
                 case CvUtilityModule cvu:
                     RenderCvUtility(cvu, ref commitUndo);
                     break;
+                case ClockModule clk:
+                    RenderClock(clk, ref commitUndo);
+                    break;
+                case SequencerModule seq:
+                    RenderSequencer(seq, ref commitUndo);
+                    break;
+                case AdsrModule adsr:
+                    RenderAdsr(adsr, ref commitUndo);
+                    break;
+                case QuantizerModule quant:
+                    RenderQuantizer(quant, ref commitUndo);
+                    break;
+                case PossibilitySeqModule pseq:
+                    RenderPossibilitySeq(pseq, ref commitUndo);
+                    break;
+                case PossibilitySelectorModule psel:
+                    RenderPossibilitySelector(psel, ref commitUndo);
+                    break;
+                case PossibilityAudioRouterModule prouter:
+                    RenderPossibilityAudioRouter(prouter, ref commitUndo);
+                    break;
                 case EqualizerModule eq:
                     RenderEqualizer(eq, controller, ref commitUndo);
                     break;
@@ -254,6 +275,212 @@ public static class ModuleNodeRenderers
         RenderParamSlider(cvu, CvUtilityModule.ParamOffset, w, ref commitUndo);
         RenderParamEnum(cvu, CvUtilityModule.ParamClamp, w, ref commitUndo);
         MeterWidgets.DrawCvBar(cvu.MeterCv, w);
+    }
+
+    private static void RenderClock(ClockModule clk, ref bool commitUndo)
+    {
+        const float w = 195f;
+        bool running = clk.GetParameter(ClockModule.ParamRun) >= 0.5f;
+        if (ImGui.Button(running ? "Stop" : "Start", new Vector2(92f, 0f)))
+        {
+            clk.SetParameter(ClockModule.ParamRun, running ? 0f : 1f);
+            commitUndo = true;
+        }
+        ImGui.SameLine();
+        if (ImGui.Button("Reset", new Vector2(95f, 0f)))
+        {
+            clk.TriggerManualReset();
+        }
+
+        CvVisualWidgets.DrawClockLeds(clk, w);
+        RenderParamSlider(clk, ClockModule.ParamBpm, w, ref commitUndo);
+        RenderParamSlider(clk, ClockModule.ParamSwing, w, ref commitUndo);
+        RenderParamSlider(clk, ClockModule.ParamPulseWidth, w, ref commitUndo);
+        RenderParamSlider(clk, ClockModule.ParamBpmCvDepth, w, ref commitUndo);
+    }
+
+    private static void RenderSequencer(SequencerModule seq, ref bool commitUndo)
+    {
+        const float w = 265f;
+        CvVisualWidgets.DrawSequencerStepGrid(seq, w, 72f, out bool gridCommit);
+        if (gridCommit) commitUndo = true;
+
+        ImGui.TextDisabled("Drag bars=Pitch | LClick=Gate | RClick=Accent");
+
+        if (ImGui.Button("Random", new Vector2(84f, 0f)))
+        {
+            seq.RandomizePattern();
+            commitUndo = true;
+        }
+        ImGui.SameLine();
+        if (ImGui.Button("Arp Motif", new Vector2(84f, 0f)))
+        {
+            seq.LoadMusicalDefaultPattern();
+            commitUndo = true;
+        }
+        ImGui.SameLine();
+        if (ImGui.Button("Clear", new Vector2(81f, 0f)))
+        {
+            seq.ClearPattern();
+            commitUndo = true;
+        }
+
+        int steps = Math.Clamp((int)MathF.Round(seq.GetParameter(SequencerModule.ParamStepCount)), 2, SequencerModule.MaxSteps);
+        ImGui.SetNextItemWidth(w);
+        if (ImGui.SliderInt("##steps", ref steps, 2, 16, "Steps: %d"))
+        {
+            seq.SetParameter(SequencerModule.ParamStepCount, steps);
+        }
+        if (ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+
+        RenderParamEnum(seq, SequencerModule.ParamDirection, w, ref commitUndo);
+        RenderParamSlider(seq, SequencerModule.ParamRangeOctaves, w, ref commitUndo);
+        RenderParamSlider(seq, SequencerModule.ParamGlideMs, w, ref commitUndo);
+        RenderParamSlider(seq, SequencerModule.ParamGateLength, w, ref commitUndo);
+    }
+
+    private static void RenderAdsr(AdsrModule adsr, ref bool commitUndo)
+    {
+        const float w = 205f;
+        AdsrCurveWidget.DrawEnvelopeCurve(adsr, w, 68f);
+
+        ImGui.Button("Hold Manual Gate", new Vector2(w, 0f));
+        adsr.ManualGateHeld = ImGui.IsItemActive();
+
+        RenderParamSlider(adsr, AdsrModule.ParamAttackMs, w, ref commitUndo);
+        RenderParamSlider(adsr, AdsrModule.ParamDecayMs, w, ref commitUndo);
+        RenderParamSlider(adsr, AdsrModule.ParamSustain, w, ref commitUndo);
+        RenderParamSlider(adsr, AdsrModule.ParamReleaseMs, w, ref commitUndo);
+        RenderParamSlider(adsr, AdsrModule.ParamCurve, w, ref commitUndo);
+        ImGui.TextUnformatted($"Stage: {adsr.LiveStage}  ({adsr.LiveLevel:0.00})");
+    }
+
+    private static void RenderQuantizer(QuantizerModule quant, ref bool commitUndo)
+    {
+        const float w = 215f;
+        CvVisualWidgets.DrawQuantizerKeyboard(quant, w, 46f, out bool kbdCommit);
+        if (kbdCommit) commitUndo = true;
+
+        ImGui.TextUnformatted($"Note: {quant.FormatLiveNoteName()}  ({quant.MeterCv:+0.000;-0.000; 0.000} V)");
+        RenderParamEnum(quant, QuantizerModule.ParamScale, w, ref commitUndo);
+        RenderParamEnum(quant, QuantizerModule.ParamRootNote, w, ref commitUndo);
+
+        int oct = (int)MathF.Round(quant.GetParameter(QuantizerModule.ParamOctaveShift));
+        ImGui.SetNextItemWidth(w);
+        if (ImGui.SliderInt("##qoct", ref oct, -3, 3, "Octave Shift: %+d"))
+        {
+            quant.SetParameter(QuantizerModule.ParamOctaveShift, oct);
+        }
+        if (ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+
+        RenderParamSlider(quant, QuantizerModule.ParamInputScale, w, ref commitUndo);
+    }
+
+    private static void RenderPossibilitySeq(PossibilitySeqModule seq, ref bool commitUndo)
+    {
+        const float w = 275f;
+        PossibilityWidgets.DrawPossibilitySeqGrid(seq, w, out bool gridCommit);
+        if (gridCommit) commitUndo = true;
+
+        int steps = Math.Clamp((int)MathF.Round(seq.GetParameter(PossibilitySeqModule.ParamSteps)), 1, PossibilityMath.MaxSteps);
+        ImGui.SetNextItemWidth(w);
+        if (ImGui.SliderInt("##psteps", ref steps, 1, 16, "Steps: %d"))
+        {
+            seq.SetParameter(PossibilitySeqModule.ParamSteps, steps);
+        }
+        if (ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+
+        RenderParamEnum(seq, PossibilitySeqModule.ParamMode, w, ref commitUndo);
+        RenderParamCheckbox(seq, PossibilitySeqModule.ParamBalanced, ref commitUndo);
+        ImGui.SameLine();
+        if (ImGui.Button("Reroll", new Vector2(85f, 0f)))
+        {
+            seq.TriggerManualReroll();
+        }
+
+        RenderSeedStepper(seq, PossibilitySeqModule.ParamSeed, w, ref commitUndo);
+    }
+
+    private static void RenderPossibilitySelector(PossibilitySelectorModule sel, ref bool commitUndo)
+    {
+        const float w = 275f;
+        int steps = Math.Clamp((int)MathF.Round(sel.GetParameter(PossibilitySelectorModule.ParamSteps)), 1, PossibilityMath.MaxSteps);
+        PossibilityWidgets.DrawPossibilityRouteGrid(sel.RouteEngine, steps, w, out bool gridCommit);
+        if (gridCommit) commitUndo = true;
+
+        ImGui.SetNextItemWidth(w);
+        if (ImGui.SliderInt("##pssteps", ref steps, 1, 16, "Steps: %d"))
+        {
+            sel.SetParameter(PossibilitySelectorModule.ParamSteps, steps);
+        }
+        if (ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+
+        RenderParamEnum(sel, PossibilitySelectorModule.ParamMode, w, ref commitUndo);
+        RenderParamCheckbox(sel, PossibilitySelectorModule.ParamBalanced, ref commitUndo);
+        ImGui.SameLine();
+        if (ImGui.Button("Reroll", new Vector2(85f, 0f)))
+        {
+            sel.RouteEngine.TriggerManualReroll();
+        }
+
+        RenderSeedStepper(sel, PossibilitySelectorModule.ParamSeed, w, ref commitUndo);
+
+        if (ImGui.TreeNode("Output Weights (W1-W4)"))
+        {
+            RenderParamSlider(sel, PossibilitySelectorModule.ParamWeight1, w - 20f, ref commitUndo);
+            RenderParamSlider(sel, PossibilitySelectorModule.ParamWeight2, w - 20f, ref commitUndo);
+            RenderParamSlider(sel, PossibilitySelectorModule.ParamWeight3, w - 20f, ref commitUndo);
+            RenderParamSlider(sel, PossibilitySelectorModule.ParamWeight4, w - 20f, ref commitUndo);
+            ImGui.TreePop();
+        }
+    }
+
+    private static void RenderPossibilityAudioRouter(PossibilityAudioRouterModule router, ref bool commitUndo)
+    {
+        const float w = 275f;
+        int steps = Math.Clamp((int)MathF.Round(router.GetParameter(PossibilityAudioRouterModule.ParamSteps)), 1, PossibilityMath.MaxSteps);
+        PossibilityWidgets.DrawPossibilityRouteGrid(router.RouteEngine, steps, w, out bool gridCommit);
+        if (gridCommit) commitUndo = true;
+
+        ImGui.SetNextItemWidth(w);
+        if (ImGui.SliderInt("##prsteps", ref steps, 1, 16, "Steps: %d"))
+        {
+            router.SetParameter(PossibilityAudioRouterModule.ParamSteps, steps);
+        }
+        if (ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+
+        RenderParamEnum(router, PossibilityAudioRouterModule.ParamMode, w, ref commitUndo);
+        RenderParamSlider(router, PossibilityAudioRouterModule.ParamCrossfadeMs, w, ref commitUndo);
+        RenderParamCheckbox(router, PossibilityAudioRouterModule.ParamBalanced, ref commitUndo);
+        ImGui.SameLine();
+        if (ImGui.Button("Reroll", new Vector2(85f, 0f)))
+        {
+            router.RouteEngine.TriggerManualReroll();
+        }
+
+        RenderSeedStepper(router, PossibilityAudioRouterModule.ParamSeed, w, ref commitUndo);
+
+        if (ImGui.TreeNode("Output Weights (W1-W4)"))
+        {
+            RenderParamSlider(router, PossibilityAudioRouterModule.ParamWeight1, w - 20f, ref commitUndo);
+            RenderParamSlider(router, PossibilityAudioRouterModule.ParamWeight2, w - 20f, ref commitUndo);
+            RenderParamSlider(router, PossibilityAudioRouterModule.ParamWeight3, w - 20f, ref commitUndo);
+            RenderParamSlider(router, PossibilityAudioRouterModule.ParamWeight4, w - 20f, ref commitUndo);
+            ImGui.TreePop();
+        }
+
+        MeterWidgets.DrawStereoHorizontalMeter(router.MeterPeakLeft, router.MeterPeakRight, w);
+    }
+
+    private static void RenderSeedStepper(IAudioModule mod, int seedParamIdx, float width, ref bool commitUndo)
+    {
+        int seed = Math.Max(0, (int)MathF.Round(mod.GetParameter(seedParamIdx)));
+        ImGui.SetNextItemWidth(width - 96f);
+        if (ImGui.InputInt("Seed##seed", ref seed, 1, 10))
+        {
+            mod.SetParameter(seedParamIdx, Math.Clamp(seed, 0, 9999));
+            commitUndo = true;
+        }
     }
 
     private static void RenderEqualizer(EqualizerModule eq, AppController controller, ref bool commitUndo)

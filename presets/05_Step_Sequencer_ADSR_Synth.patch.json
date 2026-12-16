@@ -1,0 +1,203 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "clock",
+      "customLabel": "Master Clock 124",
+      "x": 30,
+      "y": 90,
+      "bypassed": false,
+      "parameters": {
+        "bpm": 124,
+        "swing": 0.22,
+        "pulse_width": 0.5,
+        "run": 1,
+        "bpm_cv_depth": 30
+      }
+    },
+    {
+      "id": 2,
+      "typeId": "sequencer",
+      "customLabel": "8-Step Arp",
+      "x": 290,
+      "y": 50,
+      "bypassed": false,
+      "parameters": {
+        "step_count": 8,
+        "direction": 0,
+        "range_octaves": 1.0,
+        "glide_ms": 12,
+        "gate_length": 0.55
+      },
+      "customState": {
+        "steps": [
+          { "v": 0.0, "g": true, "a": true },
+          { "v": 0.25, "g": true, "a": false },
+          { "v": 0.42, "g": true, "a": false },
+          { "v": 0.58, "g": true, "a": true },
+          { "v": 1.0, "g": true, "a": false },
+          { "v": 0.58, "g": false, "a": false },
+          { "v": 0.42, "g": true, "a": false },
+          { "v": 0.25, "g": true, "a": false },
+          { "v": 0.0, "g": true, "a": false },
+          { "v": 0.0, "g": true, "a": false },
+          { "v": 0.0, "g": true, "a": false },
+          { "v": 0.0, "g": true, "a": false },
+          { "v": 0.0, "g": true, "a": false },
+          { "v": 0.0, "g": true, "a": false },
+          { "v": 0.0, "g": true, "a": false },
+          { "v": 0.0, "g": true, "a": false }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "typeId": "quantizer",
+      "customLabel": "D Min Pentatonic",
+      "x": 620,
+      "y": 40,
+      "bypassed": false,
+      "parameters": {
+        "scale": 4,
+        "root_note": 2,
+        "octave_shift": 0,
+        "input_scale": 1.0
+      }
+    },
+    {
+      "id": 4,
+      "typeId": "adsr",
+      "customLabel": "Pluck Envelope",
+      "x": 620,
+      "y": 330,
+      "bypassed": false,
+      "parameters": {
+        "attack_ms": 6,
+        "decay_ms": 190,
+        "sustain": 0.2,
+        "release_ms": 220,
+        "curve": 0.65
+      }
+    },
+    {
+      "id": 5,
+      "typeId": "oscillator",
+      "customLabel": "Lead Saw VCO",
+      "x": 910,
+      "y": 60,
+      "bypassed": false,
+      "parameters": {
+        "waveform": 2,
+        "freq_hz": 146.83,
+        "fine_cents": 0,
+        "pitch_cv_depth": 1.0,
+        "fm_depth_hz": 0,
+        "level": 0.45,
+        "amp_cv_mode": 1
+      }
+    },
+    {
+      "id": 6,
+      "typeId": "equalizer",
+      "customLabel": "Plucked CV EQ",
+      "x": 1170,
+      "y": 40,
+      "bypassed": false,
+      "parameters": {
+        "b1_freq": 90,
+        "b1_gain": 3.0,
+        "b1_q": 0.707,
+        "b2_freq": 300,
+        "b2_gain": -2.0,
+        "b2_q": 1.4,
+        "b3_freq": 1000,
+        "b3_gain": 2.0,
+        "b3_q": 2.0,
+        "b4_freq": 3200,
+        "b4_gain": 4.0,
+        "b4_q": 1.6,
+        "b5_freq": 8500,
+        "b5_gain": -5.0,
+        "b5_q": 0.707,
+        "spread_base": -0.25,
+        "spread_cv_depth": 0.9,
+        "shift_cv_depth": 1.0,
+        "band_gain_cv_depth": 0.6
+      }
+    },
+    {
+      "id": 7,
+      "typeId": "echo",
+      "x": 1520,
+      "y": 60,
+      "bypassed": false,
+      "parameters": {
+        "delay_ms": 362,
+        "feedback": 0.42,
+        "ping_pong": 1,
+        "damping_hz": 5200,
+        "mix": 0.30,
+        "time_cv_depth_ms": 200,
+        "fb_cv_depth": 0.3,
+        "mix_cv_depth": 0.3
+      }
+    },
+    {
+      "id": 8,
+      "typeId": "reverb",
+      "x": 1790,
+      "y": 60,
+      "bypassed": false,
+      "parameters": {
+        "room_size": 0.76,
+        "damping": 0.45,
+        "pre_delay_ms": 12,
+        "width": 1.0,
+        "mix": 0.28,
+        "freeze": 0,
+        "room_cv_depth": 0.25,
+        "mix_cv_depth": 0.35
+      }
+    },
+    {
+      "id": 9,
+      "typeId": "meter_scope",
+      "x": 2060,
+      "y": 60,
+      "bypassed": false,
+      "parameters": {}
+    },
+    {
+      "id": 10,
+      "typeId": "speaker_out",
+      "x": 2360,
+      "y": 60,
+      "bypassed": false,
+      "parameters": {
+        "volume_db": -3,
+        "mute": 0,
+        "soft_limit": 1
+      }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 2, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 1, "sourcePortIndex": 4, "targetNodeId": 2, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 2, "sourcePortIndex": 1, "targetNodeId": 4, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 2, "sourcePortIndex": 2, "targetNodeId": 4, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 6, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 5, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 7, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 5, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 8, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 9, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 9, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 10, "sourceNodeId": 5, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 11, "sourceNodeId": 6, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 12, "sourceNodeId": 7, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 13, "sourceNodeId": 8, "sourcePortIndex": 0, "targetNodeId": 9, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 14, "sourceNodeId": 9, "sourcePortIndex": 0, "targetNodeId": 10, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}

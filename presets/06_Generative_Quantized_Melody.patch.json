@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "lfo",
+      "customLabel": "Random S&H Melody",
+      "x": 40,
+      "y": 110,
+      "bypassed": false,
+      "parameters": {
+        "waveform": 5,
+        "rate_hz": 3.2,
+        "depth": 0.9,
+        "polarity": 0,
+        "rate_cv_depth": 1.0,
+        "phase_deg": 0
+      }
+    },
+    {
+      "id": 2,
+      "typeId": "quantizer",
+      "customLabel": "Dorian Quantizer",
+      "x": 310,
+      "y": 80,
+      "bypassed": false,
+      "parameters": {
+        "scale": 5,
+        "root_note": 0,
+        "octave_shift": 0,
+        "input_scale": 1.25
+      }
+    },
+    {
+      "id": 3,
+      "typeId": "adsr",
+      "customLabel": "Bell Pluck ADSR",
+      "x": 600,
+      "y": 320,
+      "bypassed": false,
+      "parameters": {
+        "attack_ms": 8,
+        "decay_ms": 260,
+        "sustain": 0.0,
+        "release_ms": 480,
+        "curve": 0.75
+      }
+    },
+    {
+      "id": 4,
+      "typeId": "oscillator",
+      "customLabel": "Triangle Bell VCO",
+      "x": 600,
+      "y": 50,
+      "bypassed": false,
+      "parameters": {
+        "waveform": 1,
+        "freq_hz": 261.63,
+        "fine_cents": 0,
+        "pitch_cv_depth": 1.0,
+        "fm_depth_hz": 0,
+        "level": 0.5,
+        "amp_cv_mode": 1
+      }
+    },
+    {
+      "id": 5,
+      "typeId": "echo",
+      "x": 900,
+      "y": 60,
+      "bypassed": false,
+      "parameters": {
+        "delay_ms": 468,
+        "feedback": 0.52,
+        "ping_pong": 1,
+        "damping_hz": 4800,
+        "mix": 0.36,
+        "time_cv_depth_ms": 200,
+        "fb_cv_depth": 0.3,
+        "mix_cv_depth": 0.3
+      }
+    },
+    {
+      "id": 6,
+      "typeId": "reverb",
+      "x": 1170,
+      "y": 60,
+      "bypassed": false,
+      "parameters": {
+        "room_size": 0.88,
+        "damping": 0.35,
+        "pre_delay_ms": 24,
+        "width": 1.0,
+        "mix": 0.48,
+        "freeze": 0,
+        "room_cv_depth": 0.25,
+        "mix_cv_depth": 0.35
+      }
+    },
+    {
+      "id": 7,
+      "typeId": "meter_scope",
+      "x": 1440,
+      "y": 60,
+      "bypassed": false,
+      "parameters": {}
+    },
+    {
+      "id": 8,
+      "typeId": "speaker_out",
+      "x": 1740,
+      "y": 60,
+      "bypassed": false,
+      "parameters": {
+        "volume_db": -3,
+        "mute": 0,
+        "soft_limit": 1
+      }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 2, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 2, "sourcePortIndex": 1, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 6, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 5, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 7, "sourceNodeId": 5, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 8, "sourceNodeId": 6, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 9, "sourceNodeId": 7, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}

@@ -35,6 +35,36 @@ public static class DefaultModuleRegistry
             "Extracts envelope CV from audio and scales/combines/offsets CV signals.",
             id => new CvUtilityModule(id)));
 
+        registry.Register(new ModuleRegistration(
+            "clock", "Master Clock", ModuleCategory.Cv,
+            "Master BPM clock with swing, pulse width, x1 /2 /4 x2 dividers, and synced reset trigger.",
+            id => new ClockModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "sequencer", "Step Sequencer", ModuleCategory.Cv,
+            "2-to-16 step CV & Gate sequencer with direction modes, glide, accents, and EOC trigger.",
+            id => new SequencerModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "adsr", "ADSR Envelope", ModuleCategory.Cv,
+            "Audio-rate Attack/Decay/Sustain/Release envelope generator with exponential curve shaping.",
+            id => new AdsrModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "quantizer", "Scale Quantizer", ModuleCategory.Cv,
+            "Snaps continuous 1V/Oct pitch CV to musical scales and emits a note-change trigger pulse.",
+            id => new QuantizerModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "possibility_seq", "Possibility Seq", ModuleCategory.Cv,
+            "16-step gate sequencer with undecided (?) steps, Loop/Latch/Dice modes, and balanced shuffle-bag.",
+            id => new PossibilitySeqModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "possibility_selector", "Possibility Selector", ModuleCategory.Cv,
+            "1-to-4 gate router whose routes collapse from undecided (?) or subset steps (e.g. 13, 234).",
+            id => new PossibilitySelectorModule(id)));
+
         // Effects
         registry.Register(new ModuleRegistration(
             "equalizer", "5-Band CV Equalizer", ModuleCategory.Effect,
@@ -61,6 +91,11 @@ public static class DefaultModuleRegistry
             "mixer", "4-Ch Stereo Mixer", ModuleCategory.Utility,
             "4-channel stereo mixer with per-channel fader, pan, mute, solo, and master gain.",
             id => new MixerModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "possibility_audio_router", "Possibility Audio Router", ModuleCategory.Utility,
+            "Click-free 1-to-4 stereo audio router whose routes collapse on each beat from undecided (?) or subset steps.",
+            id => new PossibilityAudioRouterModule(id)));
 
         registry.Register(new ModuleRegistration(
             "meter_scope", "Meter & Scope", ModuleCategory.Monitor,

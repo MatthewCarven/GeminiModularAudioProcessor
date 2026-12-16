@@ -303,7 +303,10 @@ public sealed class PatchCanvasView
 
     private void HandleContextMenus(AppController controller)
     {
-        bool openPopup = ImGui.IsMouseReleased(ImGuiMouseButton.Right) && NodeEditor.IsEditorHovered() && !NodeEditor.IsLinkHeld(out _);
+        bool openPopup = ImGui.IsMouseReleased(ImGuiMouseButton.Right)
+                         && NodeEditor.IsEditorHovered()
+                         && !NodeEditor.IsLinkHeld(out _)
+                         && !ImGui.IsPopupOpen(string.Empty, ImGuiPopupFlags.AnyPopupId);
         if (openPopup)
         {
             Vector2 mouseScreen = ImGui.GetMousePos();

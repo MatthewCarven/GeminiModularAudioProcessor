@@ -12,13 +12,13 @@ A native **.NET 10 (C#)** real-time **Modular Audio & Control Voltage (CV) Route
 - **Dual-Mode Disk Writer**:
   - **Live Recording**: Capture real-time routed audio (including live knob tweaks) in parallel with Speaker Out via lock-free SPSC ring buffers.
   - **Offline Fast Render**: Clones the current patch onto an isolated worker graph to export faster-than-realtime with Auto-EOF + Reverb/Echo tail or Fixed Duration to **WAV (24-bit / 32-bit Float), FLAC, MP3, OGG Vorbis, Opus, or M4A (AAC)**.
-- **13 Built-In Modules**:
+- **20 Built-In Modules**:
   - **Inputs**: `File Reader (FFmpeg)`, `Mic / System Input` (WASAPI Mic + Windows System Audio Loopback), `Oscillator & Noise` (Sine/Tri/PolyBLEP Saw/Square/White/Pink + 1V/Oct Pitch CV, FM CV, Amp CV).
-  - **Control Voltage (CV)**: `LFO` (6 waveforms + Rate/Depth CV + Normal/Inverted outputs), `Env Follower & CV Math` (audio-to-CV envelope follower + CV attenuverter/math).
+  - **Control Voltage (CV) & Possibility-Space Generation**: `LFO` (6 waveforms + Rate/Depth CV + Normal/Inverted outputs), `Env Follower & CV Math` (audio-to-CV envelope follower + CV attenuverter/math), `Master Clock` (BPM CV, MPC swing, x1 /2 /4 x2 dividers, Reset Out), `Step Sequencer` (2–16 steps, interactive step grid, Gate/Accent/EOC triggers, glide, direction modes), `ADSR Envelope` (live curve visualizer, Gate/Retrig/Velocity CV), `Scale Quantizer` (12 musical scales + custom mini-keyboard + automatic Note-Change Trigger), **`Possibility Seq`** (16-step undecided `?` gate sequencer with `Loop`/`Latch`/`Dice` modes, per-step odds, deterministic seed, and balanced width-1 shuffle-bag), **`Possibility Selector`** (1-to-4 gate router with undecided `?` and subset routes like `13` / `234`, weighted or balanced selector draws, and Sequencer/Distributor stepping contracts).
   - **Effects**: `5-Band CV Equalizer` (live frequency response curve + **`Spread CV` Pitch Separation**, `Shift CV`, and `Band 1–5 Gain CV`), `Echo / Stereo Delay` (Cubic Hermite fractional delay, ping-pong, damping, Time/Feedback/Mix CV), `Stereo Reverb` (Freeverb + Pre-Delay, Freeze, Room/Mix CV).
-  - **Utilities & Monitoring**: `Gain / Pan / VCA`, `4-Ch Stereo Mixer` (Mute/Solo/Pan/Faders), `Meter & Scope` (stereo VU/Peak-Hold + triggered dual-trace Audio & CV oscilloscope).
+  - **Utilities & Monitoring**: `Gain / Pan / VCA`, `4-Ch Stereo Mixer` (Mute/Solo/Pan/Faders), **`Possibility Audio Router`** (click-free 1-to-4 stereo audio router collapsing live audio across 4 parallel FX chains on every beat), `Meter & Scope` (stereo VU/Peak-Hold + triggered dual-trace Audio & CV oscilloscope).
   - **Outputs**: `Speaker Out` (WASAPI Pro Audio playback + soft limiter), `Disk Writer (FFmpeg)`.
-- **Presets & Editing**: Save/load `.patch.json` files, 4 starter presets in `presets/`, and Undo/Redo (`Ctrl+Z` / `Ctrl+Y`).
+- **Presets & Editing**: Save/load `.patch.json` files, 8 starter presets in `presets/`, and Undo/Redo (`Ctrl+Z` / `Ctrl+Y`).
 
 ## Requirements
 

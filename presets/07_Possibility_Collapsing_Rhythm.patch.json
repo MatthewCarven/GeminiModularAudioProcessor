@@ -1,0 +1,179 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "clock",
+      "customLabel": "Clock 128 BPM",
+      "x": 20,
+      "y": 140,
+      "bypassed": false,
+      "parameters": {
+        "bpm": 128,
+        "swing": 0.15,
+        "pulse_width": 0.45,
+        "run": 1,
+        "bpm_cv_depth": 30
+      }
+    },
+    {
+      "id": 2,
+      "typeId": "possibility_seq",
+      "customLabel": "Whether (16 Bars)",
+      "x": 270,
+      "y": 60,
+      "bypassed": false,
+      "parameters": {
+        "steps": 16,
+        "mode": 0,
+        "balanced": 1,
+        "seed": 1
+      }
+    },
+    {
+      "id": 3,
+      "typeId": "possibility_selector",
+      "customLabel": "Which Voice (65k Bars)",
+      "x": 600,
+      "y": 60,
+      "bypassed": false,
+      "parameters": {
+        "steps": 16,
+        "mode": 0,
+        "balanced": 1,
+        "seed": 1,
+        "weight1": 1.0,
+        "weight2": 1.0,
+        "weight3": 1.0,
+        "weight4": 0.6
+      }
+    },
+    {
+      "id": 4,
+      "typeId": "adsr",
+      "customLabel": "Voice 1 Env (Bass)",
+      "x": 940,
+      "y": -80,
+      "bypassed": false,
+      "parameters": { "attack_ms": 3, "decay_ms": 160, "sustain": 0.0, "release_ms": 140, "curve": 0.7 }
+    },
+    {
+      "id": 5,
+      "typeId": "adsr",
+      "customLabel": "Voice 2 Env (Mid)",
+      "x": 940,
+      "y": 160,
+      "bypassed": false,
+      "parameters": { "attack_ms": 4, "decay_ms": 120, "sustain": 0.0, "release_ms": 160, "curve": 0.7 }
+    },
+    {
+      "id": 6,
+      "typeId": "adsr",
+      "customLabel": "Voice 3 Env (Hat)",
+      "x": 940,
+      "y": 400,
+      "bypassed": false,
+      "parameters": { "attack_ms": 1, "decay_ms": 45, "sustain": 0.0, "release_ms": 40, "curve": 0.85 }
+    },
+    {
+      "id": 7,
+      "typeId": "adsr",
+      "customLabel": "Voice 4 Env (Bell)",
+      "x": 940,
+      "y": 640,
+      "bypassed": false,
+      "parameters": { "attack_ms": 5, "decay_ms": 260, "sustain": 0.0, "release_ms": 320, "curve": 0.75 }
+    },
+    {
+      "id": 8,
+      "typeId": "oscillator",
+      "customLabel": "V1 Bass (110 Hz)",
+      "x": 1210,
+      "y": -80,
+      "bypassed": false,
+      "parameters": { "waveform": 2, "freq_hz": 110, "fine_cents": 0, "pitch_cv_depth": 1, "fm_depth_hz": 0, "level": 0.45, "amp_cv_mode": 1 }
+    },
+    {
+      "id": 9,
+      "typeId": "oscillator",
+      "customLabel": "V2 Mid (220 Hz)",
+      "x": 1210,
+      "y": 160,
+      "bypassed": false,
+      "parameters": { "waveform": 1, "freq_hz": 220, "fine_cents": 0, "pitch_cv_depth": 1, "fm_depth_hz": 0, "level": 0.40, "amp_cv_mode": 1 }
+    },
+    {
+      "id": 10,
+      "typeId": "oscillator",
+      "customLabel": "V3 Hat (Noise)",
+      "x": 1210,
+      "y": 400,
+      "bypassed": false,
+      "parameters": { "waveform": 4, "freq_hz": 440, "fine_cents": 0, "pitch_cv_depth": 1, "fm_depth_hz": 0, "level": 0.25, "amp_cv_mode": 1 }
+    },
+    {
+      "id": 11,
+      "typeId": "oscillator",
+      "customLabel": "V4 Bell (330 Hz)",
+      "x": 1210,
+      "y": 640,
+      "bypassed": false,
+      "parameters": { "waveform": 0, "freq_hz": 329.63, "fine_cents": 0, "pitch_cv_depth": 1, "fm_depth_hz": 0, "level": 0.40, "amp_cv_mode": 1 }
+    },
+    {
+      "id": 12,
+      "typeId": "mixer",
+      "customLabel": "4-Voice Kit Mixer",
+      "x": 1480,
+      "y": 200,
+      "bypassed": false,
+      "parameters": {
+        "ch1_gain_db": 0, "ch1_pan": 0, "ch1_mute": 0, "ch1_solo": 0,
+        "ch2_gain_db": -2, "ch2_pan": -0.25, "ch2_mute": 0, "ch2_solo": 0,
+        "ch3_gain_db": -6, "ch3_pan": 0.3, "ch3_mute": 0, "ch3_solo": 0,
+        "ch4_gain_db": -1, "ch4_pan": 0.2, "ch4_mute": 0, "ch4_solo": 0,
+        "master_gain_db": 0
+      }
+    },
+    {
+      "id": 13,
+      "typeId": "reverb",
+      "x": 1780,
+      "y": 200,
+      "bypassed": false,
+      "parameters": { "room_size": 0.72, "damping": 0.45, "pre_delay_ms": 10, "width": 1.0, "mix": 0.25, "freeze": 0, "room_cv_depth": 0.25, "mix_cv_depth": 0.35 }
+    },
+    {
+      "id": 14,
+      "typeId": "speaker_out",
+      "x": 2050,
+      "y": 200,
+      "bypassed": false,
+      "parameters": { "volume_db": -3, "mute": 0, "soft_limit": 1 }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 2, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 1, "sourcePortIndex": 4, "targetNodeId": 2, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 1, "sourcePortIndex": 4, "targetNodeId": 3, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 6, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 7, "sourceNodeId": 3, "sourcePortIndex": 1, "targetNodeId": 5, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 8, "sourceNodeId": 3, "sourcePortIndex": 2, "targetNodeId": 6, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 9, "sourceNodeId": 3, "sourcePortIndex": 3, "targetNodeId": 7, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 10, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 11, "sourceNodeId": 5, "sourcePortIndex": 0, "targetNodeId": 9, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 12, "sourceNodeId": 6, "sourcePortIndex": 0, "targetNodeId": 10, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 13, "sourceNodeId": 7, "sourcePortIndex": 0, "targetNodeId": 11, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 14, "sourceNodeId": 8, "sourcePortIndex": 0, "targetNodeId": 12, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 15, "sourceNodeId": 9, "sourcePortIndex": 0, "targetNodeId": 12, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 16, "sourceNodeId": 10, "sourcePortIndex": 0, "targetNodeId": 12, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 17, "sourceNodeId": 11, "sourcePortIndex": 0, "targetNodeId": 12, "targetPortIndex": 3, "bendPoints": [] },
+    { "id": 18, "sourceNodeId": 12, "sourcePortIndex": 0, "targetNodeId": 13, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 19, "sourceNodeId": 13, "sourcePortIndex": 0, "targetNodeId": 14, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}
