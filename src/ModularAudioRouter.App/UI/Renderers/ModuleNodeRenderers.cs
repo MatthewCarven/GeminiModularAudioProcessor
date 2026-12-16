@@ -79,6 +79,18 @@ public static class ModuleNodeRenderers
                 case ReverbModule rev:
                     RenderReverb(rev, ref commitUndo);
                     break;
+                case CompressorModule comp:
+                    RenderCompressor(comp, ref commitUndo);
+                    break;
+                case ChorusFlangerModule ch:
+                    RenderChorus(ch, ref commitUndo);
+                    break;
+                case DistortionModule dist:
+                    RenderDistortion(dist, ref commitUndo);
+                    break;
+                case CrossfaderModule xf:
+                    RenderCrossfader(xf, ref commitUndo);
+                    break;
                 case GainPanModule gp:
                     RenderGainPan(gp, ref commitUndo);
                     break;
@@ -647,6 +659,62 @@ public static class ModuleNodeRenderers
         RenderParamSlider(rev, ReverbModule.ParamRoomCvDepth, w, ref commitUndo);
         RenderParamSlider(rev, ReverbModule.ParamMixCvDepth, w, ref commitUndo);
         MeterWidgets.DrawStereoHorizontalMeter(rev.MeterPeakLeft, rev.MeterPeakRight, w);
+    }
+
+    private static void RenderCompressor(CompressorModule comp, ref bool commitUndo)
+    {
+        const float w = 215f;
+        RenderBypassToggle(comp, ref commitUndo);
+        StudioFxWidgets.DrawCompressorCurveAndGrMeter(comp, w, 78f);
+        ImGui.TextUnformatted($"GR: -{comp.LiveGainReductionDb:0.0} dB  |  Det: {comp.LiveDetectorDb:0.0} dB");
+        RenderParamSlider(comp, CompressorModule.ParamThresholdDb, w, ref commitUndo);
+        RenderParamSlider(comp, CompressorModule.ParamRatio, w, ref commitUndo);
+        RenderParamSlider(comp, CompressorModule.ParamAttackMs, w, ref commitUndo);
+        RenderParamSlider(comp, CompressorModule.ParamReleaseMs, w, ref commitUndo);
+        RenderParamSlider(comp, CompressorModule.ParamKneeDb, w, ref commitUndo);
+        RenderParamSlider(comp, CompressorModule.ParamMakeupDb, w, ref commitUndo);
+        RenderParamSlider(comp, CompressorModule.ParamMix, w, ref commitUndo);
+        RenderParamSlider(comp, CompressorModule.ParamSidechainHpHz, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(comp.MeterPeakLeft, comp.MeterPeakRight, w);
+    }
+
+    private static void RenderChorus(ChorusFlangerModule ch, ref bool commitUndo)
+    {
+        const float w = 200f;
+        RenderBypassToggle(ch, ref commitUndo);
+        RenderParamEnum(ch, ChorusFlangerModule.ParamMode, w, ref commitUndo);
+        RenderParamSlider(ch, ChorusFlangerModule.ParamRateHz, w, ref commitUndo);
+        RenderParamSlider(ch, ChorusFlangerModule.ParamDepthMs, w, ref commitUndo);
+        RenderParamSlider(ch, ChorusFlangerModule.ParamBaseDelayMs, w, ref commitUndo);
+        RenderParamSlider(ch, ChorusFlangerModule.ParamFeedback, w, ref commitUndo);
+        RenderParamSlider(ch, ChorusFlangerModule.ParamStereoSpread, w, ref commitUndo);
+        RenderParamSlider(ch, ChorusFlangerModule.ParamMix, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(ch.MeterPeakLeft, ch.MeterPeakRight, w);
+    }
+
+    private static void RenderDistortion(DistortionModule dist, ref bool commitUndo)
+    {
+        const float w = 205f;
+        RenderBypassToggle(dist, ref commitUndo);
+        StudioFxWidgets.DrawWaveshaperCurve(dist, w, 64f);
+        RenderParamEnum(dist, DistortionModule.ParamMode, w, ref commitUndo);
+        RenderParamSlider(dist, DistortionModule.ParamDrive, w, ref commitUndo);
+        RenderParamSlider(dist, DistortionModule.ParamToneHz, w, ref commitUndo);
+        RenderParamSlider(dist, DistortionModule.ParamBitDepth, w, ref commitUndo);
+        RenderParamSlider(dist, DistortionModule.ParamDownsample, w, ref commitUndo);
+        RenderParamSlider(dist, DistortionModule.ParamMix, w, ref commitUndo);
+        RenderParamSlider(dist, DistortionModule.ParamOutputDb, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(dist.MeterPeakLeft, dist.MeterPeakRight, w);
+    }
+
+    private static void RenderCrossfader(CrossfaderModule xf, ref bool commitUndo)
+    {
+        const float w = 195f;
+        StudioFxWidgets.DrawCrossfadeBar(xf.LivePosition, w);
+        RenderParamSlider(xf, CrossfaderModule.ParamPosition, w, ref commitUndo);
+        RenderParamEnum(xf, CrossfaderModule.ParamCurve, w, ref commitUndo);
+        RenderParamSlider(xf, CrossfaderModule.ParamMorphCvDepth, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(xf.MeterPeakLeft, xf.MeterPeakRight, w);
     }
 
     private static void RenderGainPan(GainPanModule gp, ref bool commitUndo)

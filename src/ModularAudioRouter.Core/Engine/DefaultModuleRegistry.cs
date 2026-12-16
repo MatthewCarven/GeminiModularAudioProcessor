@@ -106,11 +106,31 @@ public static class DefaultModuleRegistry
             "Schroeder-Moorer algorithmic stereo reverb with Pre-Delay, Freeze, and Room/Mix CV.",
             id => new ReverbModule(id)));
 
+        registry.Register(new ModuleRegistration(
+            "compressor", "Sidechain Compressor", ModuleCategory.Effect,
+            "Stereo soft-knee dynamics compressor/limiter with external Sidechain In, live GR meter, and GR CV Out.",
+            id => new CompressorModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "chorus", "Chorus / Flanger", ModuleCategory.Effect,
+            "Multi-voice stereo Chorus, 4-voice Ensemble, and bipolar-feedback Jet Flanger with Rate/Depth/FB CV.",
+            id => new ChorusFlangerModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "distortion", "Saturation & Bitcrusher", ModuleCategory.Effect,
+            "Tube/Tape/Hard-Clip/Buchla Wavefolder saturation plus lo-fi bit-depth & downsample crusher with CV.",
+            id => new DistortionModule(id)));
+
         // Utilities & Monitoring
         registry.Register(new ModuleRegistration(
             "gain_pan", "Gain / Pan / VCA", ModuleCategory.Utility,
             "Volume, constant-power pan, phase invert, mute, and VCA/Auto-Pan CV.",
             id => new GainPanModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "crossfader", "A/B Crossfader", ModuleCategory.Utility,
+            "Equal-power / linear / DJ-cut stereo Audio & CV morpher with Morph CV input.",
+            id => new CrossfaderModule(id)));
 
         registry.Register(new ModuleRegistration(
             "mixer", "4-Ch Stereo Mixer", ModuleCategory.Utility,

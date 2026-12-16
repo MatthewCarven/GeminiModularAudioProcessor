@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "clock",
+      "customLabel": "House Clock 124",
+      "x": 20,
+      "y": 140,
+      "bypassed": false,
+      "parameters": { "bpm": 124, "swing": 0.0, "pulse_width": 0.45, "run": 1, "bpm_cv_depth": 30 }
+    },
+    {
+      "id": 2,
+      "typeId": "kick_drum",
+      "customLabel": "4-on-the-Floor Kick",
+      "x": 280,
+      "y": 20,
+      "bypassed": false,
+      "parameters": { "tune_hz": 50, "decay_ms": 240, "pitch_sweep": 0.75, "pitch_decay_ms": 24, "click": 0.40, "drive": 1.9, "level": 0.90 }
+    },
+    {
+      "id": 3,
+      "typeId": "oscillator",
+      "customLabel": "Lush Saw Pad VCO",
+      "x": 280,
+      "y": 340,
+      "bypassed": false,
+      "parameters": { "waveform": 2, "freq_hz": 130.81, "fine_cents": 0, "pitch_cv_depth": 1.0, "fm_depth_hz": 0, "level": 0.48, "amp_cv_mode": 0 }
+    },
+    {
+      "id": 4,
+      "typeId": "chorus",
+      "customLabel": "Wide Pad Ensemble",
+      "x": 540,
+      "y": 320,
+      "bypassed": false,
+      "parameters": { "mode": 1, "rate_hz": 0.55, "depth_ms": 4.2, "base_delay_ms": 11.0, "feedback": 0.15, "stereo_spread": 1.0, "mix": 0.65 }
+    },
+    {
+      "id": 5,
+      "typeId": "svf_filter",
+      "customLabel": "Warm Pad Filter",
+      "x": 810,
+      "y": 310,
+      "bypassed": false,
+      "parameters": { "mode": 0, "cutoff_hz": 1400, "resonance": 0.35, "drive": 1.4, "cutoff_cv_depth": 2.0, "res_cv_depth": 0.35 }
+    },
+    {
+      "id": 6,
+      "typeId": "compressor",
+      "customLabel": "Kick Sidechain Duck",
+      "x": 1090,
+      "y": 270,
+      "bypassed": false,
+      "parameters": { "threshold_db": -28, "ratio": 10.0, "attack_ms": 3, "release_ms": 190, "knee_db": 4, "makeup_db": 2, "mix": 1.0, "sc_hp_hz": 60 }
+    },
+    {
+      "id": 7,
+      "typeId": "mixer",
+      "customLabel": "Kick + Pumped Pad",
+      "x": 1380,
+      "y": 140,
+      "bypassed": false,
+      "parameters": {
+        "ch1_gain_db": 0, "ch1_pan": 0, "ch1_mute": 0, "ch1_solo": 0,
+        "ch2_gain_db": -1, "ch2_pan": 0, "ch2_mute": 0, "ch2_solo": 0,
+        "ch3_gain_db": -60, "ch3_pan": 0, "ch3_mute": 0, "ch3_solo": 0,
+        "ch4_gain_db": -60, "ch4_pan": 0, "ch4_mute": 0, "ch4_solo": 0,
+        "master_gain_db": 0
+      }
+    },
+    {
+      "id": 8,
+      "typeId": "meter_scope",
+      "x": 1680,
+      "y": 120,
+      "bypassed": false,
+      "parameters": {}
+    },
+    {
+      "id": 9,
+      "typeId": "speaker_out",
+      "x": 1980,
+      "y": 120,
+      "bypassed": false,
+      "parameters": { "volume_db": -3, "mute": 0, "soft_limit": 1 }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 1, "sourcePortIndex": 1, "targetNodeId": 2, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 5, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 5, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 6, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 7, "sourceNodeId": 6, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 8, "sourceNodeId": 6, "sourcePortIndex": 1, "targetNodeId": 8, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 9, "sourceNodeId": 7, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 10, "sourceNodeId": 8, "sourcePortIndex": 0, "targetNodeId": 9, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}

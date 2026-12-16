@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "file_reader",
+      "customLabel": "Drop Any Track / Video",
+      "x": 20,
+      "y": 140,
+      "bypassed": false,
+      "parameters": { "gain_db": 0, "loop": 1 }
+    },
+    {
+      "id": 2,
+      "typeId": "distortion",
+      "customLabel": "Lo-Fi Wavefolder/Crush",
+      "x": 330,
+      "y": 260,
+      "bypassed": false,
+      "parameters": { "mode": 3, "drive": 4.2, "tone_hz": 5200, "bit_depth": 7, "downsample": 4, "mix": 0.90, "output_db": -2 }
+    },
+    {
+      "id": 3,
+      "typeId": "chorus",
+      "customLabel": "Jet Flanger Sweep",
+      "x": 600,
+      "y": 260,
+      "bypassed": false,
+      "parameters": { "mode": 2, "rate_hz": 0.35, "depth_ms": 4.5, "base_delay_ms": 8.0, "feedback": -0.55, "stereo_spread": 0.90, "mix": 0.55 }
+    },
+    {
+      "id": 4,
+      "typeId": "lfo",
+      "customLabel": "Slow Morph LFO",
+      "x": 600,
+      "y": 540,
+      "bypassed": false,
+      "parameters": { "waveform": 0, "rate_hz": 0.14, "depth": 0.90, "polarity": 0, "rate_cv_depth": 1.0, "phase_deg": 0 }
+    },
+    {
+      "id": 5,
+      "typeId": "crossfader",
+      "customLabel": "Clean A <-> Lo-Fi B",
+      "x": 880,
+      "y": 180,
+      "bypassed": false,
+      "parameters": { "position": 0.5, "curve": 0, "morph_cv_depth": 0.5 }
+    },
+    {
+      "id": 6,
+      "typeId": "compressor",
+      "customLabel": "Master Bus Glue",
+      "x": 1150,
+      "y": 140,
+      "bypassed": false,
+      "parameters": { "threshold_db": -14, "ratio": 3.0, "attack_ms": 15, "release_ms": 160, "knee_db": 8, "makeup_db": 2, "mix": 1.0, "sc_hp_hz": 80 }
+    },
+    {
+      "id": 7,
+      "typeId": "speaker_out",
+      "x": 1450,
+      "y": 100,
+      "bypassed": false,
+      "parameters": { "volume_db": 0, "mute": 0, "soft_limit": 1 }
+    },
+    {
+      "id": 8,
+      "typeId": "disk_writer",
+      "x": 1450,
+      "y": 330,
+      "bypassed": false,
+      "parameters": { "gain_db": 0, "soft_limit": 1 }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 5, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 2, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 5, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 5, "targetPortIndex": 4, "bendPoints": [] },
+    { "id": 6, "sourceNodeId": 5, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 7, "sourceNodeId": 6, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 8, "sourceNodeId": 6, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}
