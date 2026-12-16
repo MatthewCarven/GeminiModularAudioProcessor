@@ -103,6 +103,19 @@ public sealed class AudioEngine : IDisposable
             if (ar > peakR) peakR = ar;
         }
 
+        if (!muted)
+        {
+            IReadOnlyList<ISpeakerSinkModule> sinks = graph.SpeakerSinks;
+            for (int s = 0; s < sinks.Count; s++)
+            {
+                if (sinks[s] is IAudioModule mod)
+                {
+                    if (mod.MeterPeakLeft > peakL) peakL = mod.MeterPeakLeft;
+                    if (mod.MeterPeakRight > peakR) peakR = mod.MeterPeakRight;
+                }
+            }
+        }
+
         long elapsedTicks = Stopwatch.GetTimestamp() - startTick;
         double elapsedSec = (double)elapsedTicks / Stopwatch.Frequency;
         double budgetSec = (double)frames / graph.SampleRate;

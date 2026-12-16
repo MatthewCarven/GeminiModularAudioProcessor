@@ -53,6 +53,32 @@ public static class WasapiDeviceEnumerator
     }
 
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    public static MMDevice? ResolveExactDevice(DataFlow flow, string deviceId)
+    {
+        if (string.IsNullOrWhiteSpace(deviceId))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var enumerator = new MMDeviceEnumerator();
+            MMDevice specific = enumerator.GetDevice(deviceId);
+            if (specific.State == DeviceState.Active && specific.DataFlow == flow)
+            {
+                return specific;
+            }
+            specific.Dispose();
+        }
+        catch
+        {
+            // Device unplugged or unavailable
+        }
+
+        return null;
+    }
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     private static IReadOnlyList<AudioDeviceInfo> Enumerate(DataFlow flow)
     {
         var list = new List<AudioDeviceInfo>();

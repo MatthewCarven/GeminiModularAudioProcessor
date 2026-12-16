@@ -149,6 +149,7 @@ public sealed class CompiledGraph
     public int SampleRate { get; }
     public int BlockSize { get; }
     public IReadOnlyList<IAudioModule> ExecutionOrder { get; }
+    public IReadOnlyList<ISpeakerSinkModule> SpeakerSinks => _speakerSinks;
     public IReadOnlyList<IOfflineFileSourceModule> FileSources => _fileSources;
 
     internal CompiledGraph(

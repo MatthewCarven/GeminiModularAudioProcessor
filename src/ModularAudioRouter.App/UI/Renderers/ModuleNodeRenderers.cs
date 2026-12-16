@@ -23,12 +23,14 @@ public static class ModuleNodeRenderers
         PossibilitySeqModule or PossibilitySelectorModule or PossibilityAudioRouterModule => 275f,
         MixerModule => 268f,
         SequencerModule => 265f,
+        VocoderModule => 250f,
+        GranularCloudModule => 245f,
         FileReaderModule or MeterScopeModule or DiskWriterModule => 230f,
-        AudioInputModule => 225f,
+        AudioInputModule or SpeakerOutModule => 225f,
         SvfFilterModule or CompressorModule or QuantizerModule => 215f,
-        AdsrModule or DistortionModule => 205f,
+        AdsrModule or DistortionModule or PitchShifterModule => 205f,
         ChorusFlangerModule => 200f,
-        EchoModule or ReverbModule or SpeakerOutModule or ClockModule or CrossfaderModule => 195f,
+        EchoModule or ReverbModule or ClockModule or CrossfaderModule => 195f,
         CvUtilityModule => 190f,
         OscillatorModule or KickDrumModule or SnareDrumModule or HiHatModule or ClapModule or GainPanModule => 185f,
         LfoModule => 180f,
@@ -114,6 +116,15 @@ public static class ModuleNodeRenderers
                     break;
                 case DistortionModule dist:
                     RenderDistortion(dist, ref commitUndo);
+                    break;
+                case VocoderModule voc:
+                    RenderVocoder(voc, ref commitUndo);
+                    break;
+                case PitchShifterModule ps:
+                    RenderPitchShifter(ps, ref commitUndo);
+                    break;
+                case GranularCloudModule gc:
+                    RenderGranularCloud(gc, ref commitUndo);
                     break;
                 case CrossfaderModule xf:
                     RenderCrossfader(xf, ref commitUndo);
@@ -737,6 +748,86 @@ public static class ModuleNodeRenderers
         MeterWidgets.DrawStereoHorizontalMeter(dist.MeterPeakLeft, dist.MeterPeakRight, w);
     }
 
+    private static void RenderVocoder(VocoderModule voc, ref bool commitUndo)
+    {
+        const float w = 250f;
+        RenderBypassToggle(voc, ref commitUndo);
+        ImGui.SameLine(0f, 12f);
+        RenderParamCheckbox(voc, VocoderModule.ParamHold, ref commitUndo);
+
+        SpectralFxWidgets.DrawVocoderBandBars(voc, w, 68f);
+        string shiftSign = voc.LiveFormantShiftOct >= 0f ? "+" : "";
+        ImGui.TextUnformatted($"Formant: {shiftSign}{voc.LiveFormantShiftOct:0.00} oct  |  16 Bands");
+
+        RenderParamSlider(voc, VocoderModule.ParamFormantShift, w, ref commitUndo);
+        RenderParamSlider(voc, VocoderModule.ParamBandQ, w, ref commitUndo);
+        RenderParamSlider(voc, VocoderModule.ParamAttackMs, w, ref commitUndo);
+        RenderParamSlider(voc, VocoderModule.ParamReleaseMs, w, ref commitUndo);
+        RenderParamSlider(voc, VocoderModule.ParamSibilance, w, ref commitUndo);
+        RenderParamSlider(voc, VocoderModule.ParamModGainDb, w, ref commitUndo);
+        RenderParamSlider(voc, VocoderModule.ParamOutputDb, w, ref commitUndo);
+        RenderParamSlider(voc, VocoderModule.ParamMix, w, ref commitUndo);
+        RenderParamSlider(voc, VocoderModule.ParamShiftCvDepth, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(voc.MeterPeakLeft, voc.MeterPeakRight, w);
+    }
+
+    private static void RenderPitchShifter(PitchShifterModule ps, ref bool commitUndo)
+    {
+        const float w = 205f;
+        RenderBypassToggle(ps, ref commitUndo);
+        SpectralFxWidgets.DrawPitchShifterMonitor(ps, w, 34f);
+
+        // One-click musical interval snap buttons
+        ReadOnlySpan<(string Label, float Semi)> snaps = [("-12", -12f), ("-7", -7f), ("0", 0f), ("+7", 7f), ("+12", 12f)];
+        const float btnW = 37f;
+        for (int i = 0; i < snaps.Length; i++)
+        {
+            if (i > 0) ImGui.SameLine(0f, 5f);
+            if (ImGui.Button(snaps[i].Label, new Vector2(btnW, 0f)))
+            {
+                ps.SetParameter(PitchShifterModule.ParamSemitones, snaps[i].Semi);
+                ps.SetParameter(PitchShifterModule.ParamFineCents, 0f);
+                commitUndo = true;
+            }
+        }
+
+        RenderParamSlider(ps, PitchShifterModule.ParamSemitones, w, ref commitUndo);
+        RenderParamSlider(ps, PitchShifterModule.ParamFineCents, w, ref commitUndo);
+        RenderParamSlider(ps, PitchShifterModule.ParamWindowMs, w, ref commitUndo);
+        RenderParamSlider(ps, PitchShifterModule.ParamFeedback, w, ref commitUndo);
+        RenderParamSlider(ps, PitchShifterModule.ParamStereoDetune, w, ref commitUndo);
+        RenderParamSlider(ps, PitchShifterModule.ParamMix, w, ref commitUndo);
+        RenderParamSlider(ps, PitchShifterModule.ParamPitchCvDepth, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(ps.MeterPeakLeft, ps.MeterPeakRight, w);
+    }
+
+    private static void RenderGranularCloud(GranularCloudModule gc, ref bool commitUndo)
+    {
+        const float w = 245f;
+        RenderBypassToggle(gc, ref commitUndo);
+        ImGui.SameLine(0f, 12f);
+        bool freeze = gc.GetParameter(GranularCloudModule.ParamFreeze) >= 0.5f;
+        if (ImGui.Button(freeze ? "UNFREEZE BUFFER" : "FREEZE BUFFER", new Vector2(158f, 0f)))
+        {
+            gc.SetParameter(GranularCloudModule.ParamFreeze, freeze ? 0f : 1f);
+            commitUndo = true;
+        }
+
+        SpectralFxWidgets.DrawGranularCloudVisualizer(gc, w, 66f);
+        ImGui.TextUnformatted($"Grains: {gc.LiveActiveGrains,2}/{GranularCloudModule.MaxGrains}  |  4.0s {(gc.LiveFrozen ? "[FROZEN]" : "[LIVE]")}");
+
+        RenderParamSlider(gc, GranularCloudModule.ParamPosition, w, ref commitUndo);
+        RenderParamSlider(gc, GranularCloudModule.ParamGrainSizeMs, w, ref commitUndo);
+        RenderParamSlider(gc, GranularCloudModule.ParamDensityHz, w, ref commitUndo);
+        RenderParamSlider(gc, GranularCloudModule.ParamSpray, w, ref commitUndo);
+        RenderParamSlider(gc, GranularCloudModule.ParamPitchSt, w, ref commitUndo);
+        RenderParamSlider(gc, GranularCloudModule.ParamPitchJitter, w, ref commitUndo);
+        RenderParamSlider(gc, GranularCloudModule.ParamReverseProb, w, ref commitUndo);
+        RenderParamSlider(gc, GranularCloudModule.ParamStereoSpread, w, ref commitUndo);
+        RenderParamSlider(gc, GranularCloudModule.ParamMix, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(gc.MeterPeakLeft, gc.MeterPeakRight, w);
+    }
+
     private static void RenderCrossfader(CrossfaderModule xf, ref bool commitUndo)
     {
         const float w = 195f;
@@ -889,12 +980,63 @@ public static class ModuleNodeRenderers
 
     private static void RenderSpeakerOut(SpeakerOutModule spk, AppController controller, ref bool commitUndo)
     {
-        const float w = 195f;
-        ImGui.TextUnformatted(Truncate(controller.OutputDriver.ActiveDeviceName, 26));
+        const float w = 225f;
+        IReadOnlyList<AudioDeviceInfo> devices = controller.RenderDevices;
+
+        string fullDeviceLabel;
+        string comboPreview;
+        if (string.IsNullOrEmpty(spk.DeviceId))
+        {
+            fullDeviceLabel = $"Default ({controller.OutputDriver.ActiveDeviceName})";
+            comboPreview = Truncate($"Def: {controller.OutputDriver.ActiveDeviceName}", 22);
+        }
+        else
+        {
+            AudioDeviceInfo? match = devices.FirstOrDefault(d => d.Id == spk.DeviceId);
+            fullDeviceLabel = match?.FriendlyName ?? (string.IsNullOrEmpty(spk.DeviceName) ? "(Selected Device)" : $"{spk.DeviceName} (Offline)");
+            comboPreview = Truncate(fullDeviceLabel, 22);
+        }
+
+        ImGui.SetNextItemWidth(w - 52f);
+        if (ImGui.BeginCombo("##spkdev", comboPreview))
+        {
+            if (ImGui.Selectable($"(Default: {controller.OutputDriver.ActiveDeviceName})", string.IsNullOrEmpty(spk.DeviceId)))
+            {
+                controller.SetSpeakerOutputDevice(spk, null, null);
+                commitUndo = true;
+            }
+            foreach (AudioDeviceInfo dev in devices)
+            {
+                string label = dev.IsDefault ? $"{dev.FriendlyName} [Default]" : dev.FriendlyName;
+                if (ImGui.Selectable(label, spk.DeviceId == dev.Id))
+                {
+                    controller.SetSpeakerOutputDevice(spk, dev.Id, dev.FriendlyName);
+                    commitUndo = true;
+                }
+            }
+            ImGui.EndCombo();
+        }
+        if (ImGui.IsItemHovered())
+        {
+            ImGui.SetTooltip(fullDeviceLabel);
+        }
+
+        ImGui.SameLine(0f, 6f);
+        if (ImGui.Button("Scan", new Vector2(46f, 0f)))
+        {
+            controller.RefreshAudioDevices();
+        }
+
         RenderParamSlider(spk, SpeakerOutModule.ParamVolumeDb, w, ref commitUndo);
         RenderParamCheckbox(spk, SpeakerOutModule.ParamMute, ref commitUndo);
         ImGui.SameLine();
         RenderParamCheckbox(spk, SpeakerOutModule.ParamSoftLimit, ref commitUndo);
+
+        if (!string.IsNullOrEmpty(spk.StatusError))
+        {
+            ImGui.TextColored(new Vector4(1f, 0.4f, 0.4f, 1f), Truncate(spk.StatusError, 30));
+        }
+
         MeterWidgets.DrawStereoHorizontalMeter(spk.MeterPeakLeft, spk.MeterPeakRight, w, 9f);
         if (spk.Clipped)
         {

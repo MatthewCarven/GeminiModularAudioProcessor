@@ -1,6 +1,14 @@
 # Gemini Modular Audio Router
 
+[![Build, Test & Release Windows Executable](https://github.com/MatthewCarven/GeminiModularAudioProcessor/actions/workflows/build-and-release.yml/badge.svg)](https://github.com/MatthewCarven/GeminiModularAudioProcessor/actions/workflows/build-and-release.yml)
+
 A native **.NET 10 (C#)** real-time **Modular Audio & Control Voltage (CV) Router** with an interactive visual patchbay canvas powered by [ImPatch](https://github.com/MatthewCarven/ImPatch) (`Hexa.NET.ImGui 2.2.9` + SDL3 + OpenGL3), Windows WASAPI I/O via `NAudio.Wasapi 3.3.0`, and audio-only media decoding & multi-format disk writing via **FFmpeg**.
+
+## Download Pre-Built Windows `.exe` (No Dev Environment Needed)
+
+Grab the latest portable Windows x64 zip directly from **[GitHub Releases](https://github.com/MatthewCarven/GeminiModularAudioProcessor/releases)**:
+- **`GeminiModularAudioRouter-win-x64-standalone.zip`** (~35 MB) — **Recommended**: self-contained with .NET 10 bundled. Extract and double-click `ModularAudioRouter.App.exe`.
+- **`GeminiModularAudioRouter-win-x64-lite.zip`** (~4.5 MB) — Tiny download for slow connections if you already have the .NET 10 Runtime installed.
 
 ## Features
 
@@ -12,13 +20,13 @@ A native **.NET 10 (C#)** real-time **Modular Audio & Control Voltage (CV) Route
 - **Dual-Mode Disk Writer & Batch Folder Renderer**:
   - **Live Recording**: Capture real-time routed audio (including live knob tweaks) in parallel with Speaker Out via lock-free SPSC ring buffers.
   - **Offline Fast Render & Batch Folder Render**: Clones the current patch onto an isolated worker graph to export single files or an entire folder of audio/video files faster-than-realtime with Auto-EOF + Reverb/Echo tail or Fixed Duration to **WAV (24-bit / 32-bit Float), FLAC, MP3, OGG Vorbis, Opus, or M4A (AAC)**.
-- **31 Built-In Modules**:
+- **34 Built-In Modules**:
   - **Inputs & Drum Synths**: `File Reader (FFmpeg)`, `Mic / System Input` (WASAPI Mic + Windows System Audio Loopback), `Oscillator & Noise`, `Kick Drum`, `Snare Drum`, `Hi-Hat (808 Metal)`, `Hand Clap`.
-  - **Control Voltage (CV), Playability & Possibility-Space**: `LFO`, `Env Follower & CV Math`, `Master Clock`, `Step Sequencer`, `ADSR Envelope`, `Scale Quantizer`, `Possibility Seq`, `Possibility Selector`, **`Keyboard / MIDI CV`** (playable 2-octave on-screen piano, QWERTY keyboard `Z..M` / `Q..I`, and native Windows USB MIDI input via `NAudio.Midi`).
-  - **Effects**: `Resonant SVF Filter`, `5-Band CV Equalizer` (`Spread CV` Pitch Separation, `Shift CV`, `Band 1–5 Gain CV`), `Echo / Stereo Delay`, `Stereo Reverb`, `Sidechain Compressor`, `Chorus / Flanger`, `Saturation & Bitcrusher`.
+  - **Control Voltage (CV), Playability & Possibility-Space**: `LFO`, `Env Follower & CV Math`, `Master Clock`, `Step Sequencer`, `ADSR Envelope`, `Scale Quantizer`, `Possibility Seq`, `Possibility Selector`, **`Keyboard / MIDI CV`** (playable 2-octave on-screen piano, QWERTY keyboard `Z..M` / `Q..I`, and native Windows USB MIDI input via `NAudio.WinMM`).
+  - **Effects**: `Resonant SVF Filter`, `5-Band CV Equalizer` (`Spread CV` Pitch Separation, `Shift CV`, `Band 1–5 Gain CV`), `Echo / Stereo Delay`, `Stereo Reverb`, `Sidechain Compressor`, `Chorus / Flanger`, `Saturation & Bitcrusher`, **`16-Band Analog Vocoder`** (Carrier + Modulator 24 dB/oct SVF filterbank, Formant Shift CV, Vowel Freeze, consonant pass-through, live 16-band analyzer), **`Pitch Shifter`** (stereo dual-head Hann-windowed harmonizer, 1V/Oct Pitch CV, shimmer feedback, MicroPitch detune), **`Granular Cloud`** (4-second rolling/freeze stereo cloud looper with 24 overlapping grains, reverse spray, live waveform + grain visualizer).
   - **Utilities & Monitoring**: `Gain / Pan / VCA`, `A/B Crossfader`, `4-Ch Stereo Mixer`, `Possibility Audio Router`, `Meter & Scope`, **`FFT Spectrum Analyzer`** (2048-pt 20 Hz – 20 kHz spectrum with peak hold & dominant musical note readout).
-  - **Outputs**: `Speaker Out` (WASAPI Pro Audio playback + soft limiter), `Disk Writer (FFmpeg)`.
-- **Presets & Editing**: Save/load `.patch.json` files, 13 starter presets in `presets/`, and Undo/Redo (`Ctrl+Z` / `Ctrl+Y`).
+  - **Outputs**: `Speaker Out` (per-node Windows WASAPI output device selector with simultaneous multi-device routing + soft limiter), `Disk Writer (FFmpeg)`.
+- **Presets & Editing**: Save/load `.patch.json` files, 15 starter presets in `presets/`, and Undo/Redo (`Ctrl+Z` / `Ctrl+Y`).
 
 ## Requirements
 

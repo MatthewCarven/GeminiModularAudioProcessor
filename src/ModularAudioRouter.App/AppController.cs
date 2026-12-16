@@ -12,9 +12,12 @@ public sealed class AppController : IDisposable
     public ModuleRegistry Registry { get; }
     public AudioEngine Engine { get; }
     public WasapiOutputDriver OutputDriver { get; }
+    public WasapiSpeakerOutputManager SpeakerOutputManager { get; }
     public WasapiInputManager InputManager { get; }
     public MidiInputManager MidiManager { get; }
     public UndoHistory History { get; } = new();
+
+    private readonly bool _hardwareAudioEnabled;
 
     public IReadOnlyList<AudioDeviceInfo> RenderDevices { get; private set; } = [];
     public IReadOnlyList<AudioDeviceInfo> CaptureDevices { get; private set; } = [];
@@ -62,9 +65,11 @@ public sealed class AppController : IDisposable
 
     public AppController(bool startHardwareAudio = true)
     {
+        _hardwareAudioEnabled = startHardwareAudio;
         Registry = DefaultModuleRegistry.Create();
         Engine = new AudioEngine(AudioConstants.DefaultSampleRate, AudioConstants.DefaultBlockSize);
         OutputDriver = new WasapiOutputDriver(Engine);
+        SpeakerOutputManager = new WasapiSpeakerOutputManager(() => Engine.MasterMuted);
         InputManager = new WasapiInputManager();
         MidiManager = new MidiInputManager();
 
@@ -98,6 +103,27 @@ public sealed class AppController : IDisposable
         {
             SetStatus($"MIDI connect failed: {error}");
         }
+    }
+
+    public void SetSpeakerOutputDevice(SpeakerOutModule spk, string? deviceId, string? deviceName)
+    {
+        spk.DeviceId = deviceId ?? string.Empty;
+        spk.DeviceName = deviceName ?? string.Empty;
+        if (SpeakerOutputManager.ConfigureNode(spk, Engine.SampleRate, OutputDriver.LatencyMs, _hardwareAudioEnabled))
+        {
+            SetStatus(string.IsNullOrEmpty(spk.DeviceId)
+                ? $"Speaker Out -> (Default: {OutputDriver.ActiveDeviceName})"
+                : $"Speaker Out -> {spk.DeviceName}");
+        }
+        else
+        {
+            SetStatus($"Speaker Out device failed: {spk.StatusError}");
+        }
+    }
+
+    public void ReconcileSpeakerOutputs()
+    {
+        SpeakerOutputManager.ReconcileGraph(Engine.Graph, Engine.SampleRate, OutputDriver.LatencyMs, _hardwareAudioEnabled);
     }
 
     public void SetStatus(string message, double durationSeconds = 6.0)
@@ -138,6 +164,7 @@ public sealed class AppController : IDisposable
     public void RemoveNode(int nodeId, bool recordUndo = true)
     {
         InputManager.StopCapture(nodeId);
+        SpeakerOutputManager.StopNode(nodeId);
         MidiManager.Disconnect(nodeId);
         if (Engine.Graph.RemoveNode(nodeId, disposeModule: true))
         {
@@ -163,6 +190,11 @@ public sealed class AppController : IDisposable
             copy.Module.SetParameter(i, existing.Module.GetParameter(i));
         }
         copy.Module.Bypassed = existing.Module.Bypassed;
+        if (existing.Module is SpeakerOutModule srcSpk && copy.Module is SpeakerOutModule dstSpk &&
+            !string.IsNullOrEmpty(srcSpk.DeviceId))
+        {
+            SetSpeakerOutputDevice(dstSpk, srcSpk.DeviceId, srcSpk.DeviceName);
+        }
         Engine.RebuildGraph();
         CommitUndoSnapshot();
         return copy;
@@ -315,6 +347,7 @@ public sealed class AppController : IDisposable
     public void ReplaceGraphFromJson(string json, bool recordUndo)
     {
         InputManager.StopAll();
+        SpeakerOutputManager.StopAll();
         MidiManager.DisconnectAll();
         using PatchGraph loaded = PatchSerializer.Deserialize(json, Registry, out int sr, out int bs);
 
@@ -360,6 +393,7 @@ public sealed class AppController : IDisposable
             Engine.RebuildGraph();
         }
 
+        ReconcileSpeakerOutputs();
         MarkAllNodePositionsForSync();
         if (recordUndo)
         {
@@ -370,6 +404,7 @@ public sealed class AppController : IDisposable
     public void NewEmptyPatch()
     {
         InputManager.StopAll();
+        SpeakerOutputManager.StopAll();
         Engine.Graph.Clear(disposeModules: true);
         AddModule("speaker_out", new Vector2(620f, 220f), recordUndo: false);
         CurrentPatchFilePath = null;
@@ -381,6 +416,7 @@ public sealed class AppController : IDisposable
     public void BuildStarterDefaultPatch()
     {
         InputManager.StopAll();
+        SpeakerOutputManager.StopAll();
         Engine.Graph.Clear(disposeModules: true);
 
         PatchNode reader = AddModule("file_reader", new Vector2(40f, 120f), recordUndo: false);
@@ -587,6 +623,7 @@ public sealed class AppController : IDisposable
 
         MidiManager.Dispose();
         InputManager.Dispose();
+        SpeakerOutputManager.Dispose();
         OutputDriver.Dispose();
         Engine.Dispose();
     }

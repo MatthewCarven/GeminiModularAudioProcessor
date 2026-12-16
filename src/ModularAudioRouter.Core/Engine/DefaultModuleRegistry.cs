@@ -126,6 +126,21 @@ public static class DefaultModuleRegistry
             "Tube/Tape/Hard-Clip/Buchla Wavefolder saturation plus lo-fi bit-depth & downsample crusher with CV.",
             id => new DistortionModule(id)));
 
+        registry.Register(new ModuleRegistration(
+            "vocoder", "16-Band Analog Vocoder", ModuleCategory.Effect,
+            "16-band cascaded SVF channel vocoder with Formant Shift CV, Vowel Freeze, consonant pass-through, and live band meter.",
+            id => new VocoderModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "pitch_shifter", "Pitch Shifter", ModuleCategory.Effect,
+            "Real-time stereo dual-head Hann-windowed pitch shifter & shimmer harmonizer with 1V/Oct Pitch CV and MicroPitch detune.",
+            id => new PitchShifterModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "granular_cloud", "Granular Cloud", ModuleCategory.Effect,
+            "4-second stereo granular freeze & cloud texture looper with 24 overlapping grains, reverse spray, and Position/Pitch/Freeze CV.",
+            id => new GranularCloudModule(id)));
+
         // Utilities & Monitoring
         registry.Register(new ModuleRegistration(
             "gain_pan", "Gain / Pan / VCA", ModuleCategory.Utility,

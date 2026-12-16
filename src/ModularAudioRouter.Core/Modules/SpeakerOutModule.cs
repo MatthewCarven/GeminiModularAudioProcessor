@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ModularAudioRouter.Core.Dsp;
 using ModularAudioRouter.Core.Engine;
 
@@ -11,10 +12,17 @@ public sealed class SpeakerOutModule : ModuleBase, ISpeakerSinkModule
     public const int ParamMute = 1;
     public const int ParamSoftLimit = 2;
 
+    private readonly SpscRingBuffer _dedicatedRing = new(48000 * 2); // ~680ms stereo headroom (pow2=65536)
     private float[] _renderedL = new float[AudioConstants.DefaultBlockSize];
     private float[] _renderedR = new float[AudioConstants.DefaultBlockSize];
+    private float[] _interleavedScratch = new float[AudioConstants.DefaultBlockSize * 2];
     private ParameterSmoother _volSmoother;
     private volatile bool _clipped;
+    private volatile bool _useDedicatedOutput;
+
+    private string _deviceId = string.Empty;
+    private string _deviceName = string.Empty;
+    private string? _statusError;
 
     public override string TypeId => "speaker_out";
     public override string DisplayName => "Speaker Out";
@@ -22,6 +30,38 @@ public sealed class SpeakerOutModule : ModuleBase, ISpeakerSinkModule
 
     public bool Clipped => _clipped;
     public void ResetClip() => _clipped = false;
+
+    /// <summary>
+    /// Selected Windows WASAPI Render Device ID. Empty string routes to the primary/default output bus.
+    /// </summary>
+    public string DeviceId
+    {
+        get => _deviceId;
+        set => _deviceId = value ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Cached friendly name of the selected output device for display &amp; saved-patch fallback.
+    /// </summary>
+    public string DeviceName
+    {
+        get => _deviceName;
+        set => _deviceName = value ?? string.Empty;
+    }
+
+    public string? StatusError
+    {
+        get => Volatile.Read(ref _statusError);
+        set => Volatile.Write(ref _statusError, value);
+    }
+
+    /// <summary>
+    /// True while a dedicated per-node WASAPI player is actively pulling this module's stereo ring buffer.
+    /// When true, audio is isolated to that device instead of being summed into the primary master bus.
+    /// </summary>
+    public bool UseDedicatedOutput => _useDedicatedOutput;
+
+    public int DedicatedAvailableToRead => _dedicatedRing.AvailableToRead;
 
     public SpeakerOutModule(int id)
         : base(
@@ -40,6 +80,16 @@ public sealed class SpeakerOutModule : ModuleBase, ISpeakerSinkModule
         Reset();
     }
 
+    public void SetDedicatedOutputActive(bool active)
+    {
+        _dedicatedRing.Clear();
+        _useDedicatedOutput = active;
+    }
+
+    public int ReadDedicatedInterleavedStereo(Span<float> destination) => _dedicatedRing.Read(destination);
+
+    public int DiscardDedicatedInterleavedStereo(int floatCount) => _dedicatedRing.Discard(floatCount);
+
     public override void Prepare(int sampleRate, int blockSize)
     {
         base.Prepare(sampleRate, blockSize);
@@ -49,6 +99,10 @@ public sealed class SpeakerOutModule : ModuleBase, ISpeakerSinkModule
             _renderedL = new float[blockSize];
             _renderedR = new float[blockSize];
         }
+        if (_interleavedScratch.Length < blockSize * 2)
+        {
+            _interleavedScratch = new float[blockSize * 2];
+        }
     }
 
     public override void Reset()
@@ -56,6 +110,7 @@ public sealed class SpeakerOutModule : ModuleBase, ISpeakerSinkModule
         base.Reset();
         Array.Clear(_renderedL);
         Array.Clear(_renderedR);
+        _dedicatedRing.Clear();
         _volSmoother.Reset(AudioConstants.DbToLinear(GetParameter(ParamVolumeDb)));
         _clipped = false;
     }
@@ -100,16 +155,56 @@ public sealed class SpeakerOutModule : ModuleBase, ISpeakerSinkModule
             peakR = MathF.Max(peakR, MathF.Abs(r));
         }
 
+        if (_useDedicatedOutput && !ctx.IsOfflineRender)
+        {
+            int count = ctx.BlockSize * 2;
+            for (int i = 0; i < ctx.BlockSize; i++)
+            {
+                _interleavedScratch[i * 2] = _renderedL[i];
+                _interleavedScratch[i * 2 + 1] = _renderedR[i];
+            }
+            _dedicatedRing.Write(_interleavedScratch.AsSpan(0, count));
+        }
+
         SetRawAudioMeterPeaks(peakL, peakR);
     }
 
     public void ConsumeRenderedOutput(Span<float> mixLeft, Span<float> mixRight)
     {
+        if (_useDedicatedOutput)
+        {
+            return;
+        }
+
         int n = Math.Min(_renderedL.Length, Math.Min(mixLeft.Length, mixRight.Length));
         for (int i = 0; i < n; i++)
         {
             mixLeft[i] += _renderedL[i];
             mixRight[i] += _renderedR[i];
+        }
+    }
+
+    public override void WriteCustomState(Utf8JsonWriter writer)
+    {
+        if (!string.IsNullOrEmpty(_deviceId))
+        {
+            writer.WriteString("deviceId", _deviceId);
+        }
+        if (!string.IsNullOrEmpty(_deviceName))
+        {
+            writer.WriteString("deviceName", _deviceName);
+        }
+    }
+
+    public override void ReadCustomState(JsonElement element)
+    {
+        if (element.TryGetProperty("deviceId", out JsonElement idEl) && idEl.ValueKind == JsonValueKind.String)
+        {
+            _deviceId = idEl.GetString() ?? string.Empty;
+        }
+        if (element.TryGetProperty("deviceName", out JsonElement nameEl) && nameEl.ValueKind == JsonValueKind.String)
+        {
+            _deviceName = nameEl.GetString() ?? string.Empty;
         }
     }
 }

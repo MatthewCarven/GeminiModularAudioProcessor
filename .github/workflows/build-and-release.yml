@@ -1,0 +1,140 @@
+name: Build, Test & Release Windows Executable
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-test-release:
+    name: Windows x64 Build, Test & Portable Release
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository (with ImPatch submodule)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Ensure FFmpeg is available for integration tests
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg --no-progress -y
+            $env:Path = [System.Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path","User")
+            "$env:ProgramData\chocolatey\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          }
+          ffmpeg -version | Select-Object -First 2
+
+      - name: Restore dependencies
+        run: dotnet restore ModularAudioRouter.slnx
+
+      - name: Build & run full test suite (Release)
+        run: dotnet test ModularAudioRouter.slnx -c Release --no-restore --verbosity minimal
+
+      - name: Publish Standalone Portable Windows x64 bundle (no .NET required)
+        shell: pwsh
+        run: |
+          $outDir = "artifacts/standalone"
+          dotnet publish src/ModularAudioRouter.App/ModularAudioRouter.App.csproj `
+            -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=false `
+            -p:EnableCompressionInSingleFile=true `
+            -p:DebugType=none -p:DebugSymbols=false `
+            -o $outDir
+
+          $quickstart = @'
+          Gemini Modular Audio Router - Portable Windows x64 Edition
+          ==========================================================
+
+          Quick Start:
+          1. Extract ALL files in this zip to a folder (keep the .dll files and the presets/ folder next to the .exe).
+          2. Double-click ModularAudioRouter.App.exe to launch.
+             (If Windows SmartScreen warns about an unsigned indie app, click "More info" -> "Run anyway".)
+          3. Try File -> Starter Presets to explore all 15 built-in patches, or press Tab / Ctrl+K to quick-add modules.
+
+          Optional FFmpeg (only needed for File Reader & Disk Writer):
+          - All synths, drums, live Mic/System Input, effects, Vocoder, Pitch Shifter, Granular Cloud,
+            USB MIDI/QWERTY Keyboard, and multi-device Speaker Out work out of the box with no extra installs.
+          - To decode audio/video files or export MP3/FLAC/WAV/OGG/Opus/M4A via Disk Writer, install FFmpeg:
+              winget install Gyan.FFmpeg
+            (or point to ffmpeg.exe inside Audio -> Audio & Cable Settings...).
+          '@
+          Set-Content -Path "$outDir/QUICKSTART.txt" -Value $quickstart -Encoding utf8
+
+          New-Item -ItemType Directory -Force -Path "artifacts/zips" | Out-Null
+          Compress-Archive -Path "$outDir/*" -DestinationPath "artifacts/zips/GeminiModularAudioRouter-win-x64-standalone.zip" -CompressionLevel Optimal
+
+      - name: Publish Lite Windows x64 bundle (tiny download — requires .NET 10 Runtime)
+        shell: pwsh
+        run: |
+          $outDir = "artifacts/lite"
+          dotnet publish src/ModularAudioRouter.App/ModularAudioRouter.App.csproj `
+            -c Release -r win-x64 --self-contained false `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=false `
+            -p:DebugType=none -p:DebugSymbols=false `
+            -o $outDir
+
+          Copy-Item "artifacts/standalone/QUICKSTART.txt" "$outDir/QUICKSTART.txt"
+          Compress-Archive -Path "$outDir/*" -DestinationPath "artifacts/zips/GeminiModularAudioRouter-win-x64-lite.zip" -CompressionLevel Optimal
+
+      - name: Show published archive sizes
+        shell: pwsh
+        run: |
+          Get-ChildItem artifacts/zips/*.zip | ForEach-Object {
+            "{0,-52} {1,6:N2} MB" -f $_.Name, ($_.Length / 1MB)
+          }
+
+      - name: Upload workflow build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: GeminiModularAudioRouter-win-x64
+          path: artifacts/zips/*.zip
+          retention-days: 90
+
+      - name: Publish versioned GitHub Release (on v* tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: artifacts/zips/*.zip
+
+      - name: Update 'latest' tag to current main commit
+        if: github.event_name != 'pull_request' && !startsWith(github.ref, 'refs/tags/v') && github.ref == 'refs/heads/main'
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f latest
+          git push -f origin latest
+
+      - name: Update rolling 'latest' GitHub Release (on main push or manual dispatch)
+        if: github.event_name != 'pull_request' && !startsWith(github.ref, 'refs/tags/v') && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Latest Windows Build (main)
+          prerelease: false
+          make_latest: true
+          body: |
+            Automated Windows x64 build from `main` (commit `${{ github.sha }}`).
+
+            ### Which file should I download?
+            - **`GeminiModularAudioRouter-win-x64-standalone.zip`** (~35 MB) — **Recommended!** Includes the .NET 10 runtime. Unzip and double-click `ModularAudioRouter.App.exe` with zero dev tools or SDK required.
+            - **`GeminiModularAudioRouter-win-x64-lite.zip`** (~4.5 MB) — Ultra-small download for slow connections if you already have the [.NET 10 Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) installed.
+
+            *(Keep the `.dll` files and `presets/` folder next to `ModularAudioRouter.App.exe` when extracting.)*
+          files: artifacts/zips/*.zip

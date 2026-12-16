@@ -97,6 +97,24 @@ public sealed class SpscRingBuffer
         return toRead;
     }
 
+    public int Discard(int count)
+    {
+        if (count <= 0)
+        {
+            return 0;
+        }
+
+        long r = Volatile.Read(ref _readPos);
+        long w = Volatile.Read(ref _writePos);
+        int available = (int)(w - r);
+        int toDiscard = Math.Min(count, Math.Max(0, available));
+        if (toDiscard > 0)
+        {
+            Volatile.Write(ref _readPos, r + toDiscard);
+        }
+        return toDiscard;
+    }
+
     public void Clear()
     {
         // Advance read position to write position cleanly (consumer-side reset or stopped reset)

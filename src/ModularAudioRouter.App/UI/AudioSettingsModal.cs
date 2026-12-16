@@ -67,6 +67,7 @@ public sealed class AudioSettingsModal
         if (ImGui.Button("Apply Latency"))
         {
             controller.OutputDriver.SwitchDevice(controller.OutputDriver.ActiveDeviceId, _latencyMs);
+            controller.ReconcileSpeakerOutputs();
         }
 
         int[] sampleRates = [44100, 48000, 96000];
@@ -79,6 +80,7 @@ public sealed class AudioSettingsModal
                 {
                     controller.Engine.ConfigureFormat(sr, controller.Engine.BlockSize);
                     controller.OutputDriver.SwitchDevice(controller.OutputDriver.ActiveDeviceId, _latencyMs);
+                    controller.ReconcileSpeakerOutputs();
                 }
             }
             ImGui.EndCombo();
