@@ -80,6 +80,7 @@ unsafe
     using var controller = new AppController(startHardwareAudio: true);
     var canvasView = new PatchCanvasView();
     var offlineModal = new OfflineRenderModal();
+    var batchModal = new BatchRenderModal();
     var settingsModal = new AudioSettingsModal();
 
     try
@@ -153,6 +154,7 @@ unsafe
             ImGui.End();
 
             offlineModal.Render(controller);
+            batchModal.Render(controller);
             settingsModal.Render(controller);
 
             ImGui.Render();

@@ -42,6 +42,7 @@ public static class PatchTheme
         io.HoldLinksOnClick = true;
         io.EditableLinkPoints = true;
         io.LooseLinkEnds = true;
+        io.LinkBranchModifier = ModifierKey.Shift; // Shift+drag off any cable to create an ImPatch junction branch!
         io.SwingingLinks = true;
         io.LinkDetachWithModifierClick = ModifierKey.Alt;
         io.MultipleSelectModifier = ModifierKey.Ctrl;

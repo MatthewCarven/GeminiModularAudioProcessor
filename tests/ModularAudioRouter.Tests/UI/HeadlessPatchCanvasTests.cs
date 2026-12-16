@@ -71,22 +71,28 @@ public sealed class HeadlessPatchCanvasTests
                 PinIdCodec.Encode(created["meter_scope"].Id, PortDirection.Output, MeterScopeModule.OutAudioThru),
                 PinIdCodec.Encode(created["disk_writer"].Id, PortDirection.Input, DiskWriterModule.InAudio));
 
-            // Also test bend points & loose cable
-            controller.Engine.Graph.Cables[0].BendPoints.Add(new Vector2(200f, 150f));
+            // Also test bend points, junction branch, & loose cable
+            PatchCable trunk = controller.Engine.Graph.Cables[0];
+            trunk.BendPoints.Add(new Vector2(200f, 150f));
+            PatchCable branch = controller.Engine.Graph.Cables[1];
+            branch.TrunkLinkId = trunk.Id;
+            branch.TrunkPointIndex = 0;
+
             controller.AddLooseCable(
                 PinIdCodec.Encode(created["lfo"].Id, PortDirection.Output, LfoModule.OutInvCv),
                 new Vector2(300f, 400f));
 
-            // Process a couple of audio blocks so meters, EQ curve, and scope have live data
+            // Process a couple of audio blocks so meters, EQ curve, spectrum, and scope have live data
             float[] audioOut = new float[controller.Engine.BlockSize * 2];
             controller.Engine.ProcessBlockInterleaved(audioOut);
             controller.Engine.ProcessBlockInterleaved(audioOut);
 
             var canvas = new PatchCanvasView();
             var offlineModal = new OfflineRenderModal();
+            var batchModal = new BatchRenderModal();
             var settingsModal = new AudioSettingsModal();
 
-            // Render 3 full frames headless (warms ImPatch pools & exercises swing/sag/labels/minimap)
+            // Render 3 full frames headless (warms ImPatch pools & exercises swing/sag/junctions/labels/minimap)
             for (int frame = 0; frame < 3; frame++)
             {
                 ImGui.NewFrame();
@@ -101,11 +107,12 @@ public sealed class HeadlessPatchCanvasTests
                 }
                 ImGui.End();
                 offlineModal.Render(controller);
+                batchModal.Render(controller);
                 settingsModal.Render(controller);
                 ImGui.Render();
             }
 
-            Assert.Equal(29, controller.Engine.Graph.Nodes.Count);
+            Assert.Equal(31, controller.Engine.Graph.Nodes.Count);
             Assert.Contains(controller.Engine.Graph.Cables, c => c.IsFeedback);
         }
         finally

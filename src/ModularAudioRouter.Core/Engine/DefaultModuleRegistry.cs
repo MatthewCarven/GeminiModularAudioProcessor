@@ -85,6 +85,11 @@ public static class DefaultModuleRegistry
             "1-to-4 gate router whose routes collapse from undecided (?) or subset steps (e.g. 13, 234).",
             id => new PossibilitySelectorModule(id)));
 
+        registry.Register(new ModuleRegistration(
+            "keyboard_cv", "Keyboard / MIDI CV", ModuleCategory.Cv,
+            "Playable 2-octave on-screen piano, QWERTY keyboard, and Windows USB MIDI-to-CV controller.",
+            id => new KeyboardCvModule(id)));
+
         // Effects
         registry.Register(new ModuleRegistration(
             "svf_filter", "Resonant SVF Filter", ModuleCategory.Effect,
@@ -146,6 +151,11 @@ public static class DefaultModuleRegistry
             "meter_scope", "Meter & Scope", ModuleCategory.Monitor,
             "Pass-through stereo VU/RMS meter and triggered dual-trace Audio + CV oscilloscope.",
             id => new MeterScopeModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "spectrum_analyzer", "FFT Spectrum Analyzer", ModuleCategory.Monitor,
+            "Real-time 2048-pt 20 Hz - 20 kHz FFT spectrum analyzer with peak hold and dominant pitch readout.",
+            id => new SpectrumAnalyzerModule(id)));
 
         // Outputs
         registry.Register(new ModuleRegistration(

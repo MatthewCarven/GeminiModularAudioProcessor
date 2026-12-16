@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using Hexa.NET.ImGui;
 using ImPatch;
 using ModularAudioRouter.App.UI.Renderers;
+using ModularAudioRouter.App.UI.Widgets;
 using ModularAudioRouter.Core.Engine;
 
 namespace ModularAudioRouter.App.UI;
@@ -18,9 +19,15 @@ public sealed class PatchCanvasView
     private Vector2 _contextSpawnGridPos = new(120f, 120f);
     private bool _pendingCommitUndo;
 
+    // Quick-Add fuzzy search palette state (Tab or Ctrl+K)
+    private bool _openQuickAddPending;
+    private string _quickAddQuery = string.Empty;
+    private bool _quickAddFocusInput;
+
     public void Render(AppController controller, float deltaTime)
     {
         PatchTheme.SyncInteractivePreferences(controller, deltaTime);
+        KeyboardWidget.PollQwertyKeyboard(controller);
 
         PatchGraph graph = controller.Engine.Graph;
         IReadOnlyList<PatchNode> nodes = graph.Nodes;
@@ -107,7 +114,7 @@ public sealed class PatchCanvasView
             NodeEditor.EndNode();
         }
 
-        // Submit connected patch cables
+        // Submit connected patch cables (supporting ImPatch LinkJunction branches!)
         IReadOnlyList<PatchCable> cables = graph.Cables;
         for (int i = 0; i < cables.Count; i++)
         {
@@ -118,6 +125,16 @@ public sealed class PatchCanvasView
             }
 
             ReadOnlySpan<Vector2> bends = CollectionsMarshal.AsSpan(cable.BendPoints);
+            if (cable.TrunkLinkId.HasValue)
+            {
+                PatchCable? trunk = graph.FindCable(cable.TrunkLinkId.Value);
+                if (trunk is not null && (uint)cable.TrunkPointIndex < (uint)trunk.BendPoints.Count)
+                {
+                    NodeEditor.Link(cable.Id, cable.StartPinId, cable.EndPinId, bends, new LinkJunction(trunk.Id, cable.TrunkPointIndex));
+                    continue;
+                }
+            }
+
             NodeEditor.Link(cable.Id, cable.StartPinId, cable.EndPinId, bends);
         }
 
@@ -154,10 +171,11 @@ public sealed class PatchCanvasView
             }
         }
 
-        // Process ImPatch link creation, destruction, loose ends, and bend-point edits
+        // Process ImPatch link creation (including Shift+drag junction branching!), destruction, loose ends, and bend-point edits
+        bool isBranching = NodeEditor.IsLinkBranching(out int branchTrunkId, out int branchPtIdx);
         if (NodeEditor.IsLinkCreated(out int startPin, out int endPin))
         {
-            controller.TryCreateCable(startPin, endPin);
+            controller.TryCreateCable(startPin, endPin, isBranching ? branchTrunkId : null, branchPtIdx);
         }
 
         if (NodeEditor.IsLinkDestroyed(out int destroyedLinkId))
@@ -188,8 +206,52 @@ public sealed class PatchCanvasView
             controller.CommitUndoSnapshot();
         }
 
+        RenderHoveredPinTooltip(graph);
         HandleKeyboardShortcuts(controller);
         HandleContextMenus(controller);
+        RenderQuickAddPalette(controller);
+    }
+
+    private static void RenderHoveredPinTooltip(PatchGraph graph)
+    {
+        if (!NodeEditor.IsPinHovered(out int hoveredPinId))
+        {
+            return;
+        }
+
+        var (nodeId, dir, portIdx) = PinIdCodec.Decode(hoveredPinId);
+        PatchNode? node = graph.FindNode(nodeId);
+        if (node is null)
+        {
+            return;
+        }
+
+        IReadOnlyList<PortDescriptor> ports = dir == PortDirection.Input ? node.Module.Inputs : node.Module.Outputs;
+        if ((uint)portIdx >= (uint)ports.Count)
+        {
+            return;
+        }
+
+        PortDescriptor port = ports[portIdx];
+        string kindLabel = port.Kind == PortKind.Audio ? "Stereo Audio (Circle)" : "Audio-Rate CV (Triangle)";
+        string dirLabel = dir == PortDirection.Input ? "Input" : "Output";
+
+        ImGui.BeginTooltip();
+        ImGui.TextUnformatted($"{node.Module.DisplayName} -> {port.Name}");
+        ImGui.TextDisabled($"{dirLabel} | {kindLabel}");
+        if (!string.IsNullOrWhiteSpace(port.Tooltip))
+        {
+            ImGui.TextUnformatted(port.Tooltip);
+        }
+        if (port.Kind == PortKind.Audio)
+        {
+            ImGui.TextDisabled($"Module Audio Peak: L {AudioConstants.LinearToDb(node.Module.MeterPeakLeft):0.0} dB | R {AudioConstants.LinearToDb(node.Module.MeterPeakRight):0.0} dB");
+        }
+        else
+        {
+            ImGui.TextDisabled($"Module Live CV: {node.Module.MeterCv:+0.000;-0.000; 0.000} V");
+        }
+        ImGui.EndTooltip();
     }
 
     private static void ApplyLinkPointEdits(PatchGraph graph, ReadOnlySpan<LinkPointEdit> edits)
@@ -259,6 +321,18 @@ public sealed class PatchCanvasView
         if (io.KeyCtrl && ImGui.IsKeyPressed(ImGuiKey.Y))
         {
             controller.Redo();
+            return;
+        }
+
+        if ((ImGui.IsKeyPressed(ImGuiKey.Tab) && !io.KeyCtrl && !io.KeyAlt) || (io.KeyCtrl && ImGui.IsKeyPressed(ImGuiKey.K)))
+        {
+            Vector2 mouseScreen = ImGui.GetMousePos();
+            Vector2 winPos = ImGui.GetWindowPos();
+            Vector2 pan = NodeEditor.EditorContextGetPanning();
+            _contextSpawnGridPos = mouseScreen - winPos - pan;
+            _quickAddQuery = string.Empty;
+            _quickAddFocusInput = true;
+            _openQuickAddPending = true;
             return;
         }
 
@@ -405,5 +479,96 @@ public sealed class PatchCanvasView
             }
             ImGui.EndPopup();
         }
+    }
+
+    private void RenderQuickAddPalette(AppController controller)
+    {
+        if (_openQuickAddPending)
+        {
+            _openQuickAddPending = false;
+            ImGui.OpenPopup("QuickAddModulePalette");
+        }
+
+        if (!ImGui.BeginPopup("QuickAddModulePalette"))
+        {
+            return;
+        }
+
+        ImGui.TextUnformatted("Quick Add Module (Enter = Spawn Top Match)");
+        if (_quickAddFocusInput)
+        {
+            ImGui.SetKeyboardFocusHere();
+            _quickAddFocusInput = false;
+        }
+
+        ImGui.SetNextItemWidth(320f);
+        bool enterPressed = ImGui.InputText("##qsearch", ref _quickAddQuery, 128, ImGuiInputTextFlags.EnterReturnsTrue);
+        ImGui.Separator();
+
+        string q = _quickAddQuery.Trim();
+        ModuleRegistration? firstMatch = null;
+        int shown = 0;
+
+        foreach (ModuleRegistration reg in controller.Registry.Registrations)
+        {
+            if (!MatchesQuery(reg, q)) continue;
+            firstMatch ??= reg;
+            shown++;
+
+            string tag = PatchTheme.GetCategoryTag(reg.Category);
+            if (ImGui.Selectable($"{tag} {reg.DisplayName}##qa_{reg.TypeId}"))
+            {
+                controller.AddModule(reg.TypeId, _contextSpawnGridPos);
+                ImGui.CloseCurrentPopup();
+            }
+            if (ImGui.IsItemHovered())
+            {
+                ImGui.SetTooltip(reg.Description);
+            }
+
+            if (shown >= 14) break;
+        }
+
+        if (shown == 0)
+        {
+            ImGui.TextDisabled("No matching modules.");
+        }
+
+        if (enterPressed && firstMatch is not null)
+        {
+            controller.AddModule(firstMatch.TypeId, _contextSpawnGridPos);
+            ImGui.CloseCurrentPopup();
+        }
+
+        if (ImGui.IsKeyPressed(ImGuiKey.Escape))
+        {
+            ImGui.CloseCurrentPopup();
+        }
+
+        ImGui.EndPopup();
+    }
+
+    private static bool MatchesQuery(ModuleRegistration reg, string query)
+    {
+        if (string.IsNullOrEmpty(query)) return true;
+        if (reg.DisplayName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+            reg.TypeId.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+            reg.Category.ToString().Contains(query, StringComparison.OrdinalIgnoreCase) ||
+            reg.Description.Contains(query, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        // Subsequence fuzzy match (e.g. "pseq" -> "Possibility Seq", "svf" -> "Resonant SVF Filter")
+        int qi = 0;
+        string hay = reg.DisplayName;
+        for (int i = 0; i < hay.Length && qi < query.Length; i++)
+        {
+            if (char.ToLowerInvariant(hay[i]) == char.ToLowerInvariant(query[qi]))
+            {
+                qi++;
+            }
+        }
+        return qi == query.Length;
     }
 }

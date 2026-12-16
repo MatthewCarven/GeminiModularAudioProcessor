@@ -27,6 +27,10 @@ public sealed class PatchCable
     public List<Vector2> BendPoints { get; } = [];
     public bool IsFeedback { get; internal set; }
 
+    /// <summary>Optional ImPatch junction branching off a trunk cable's bend point.</summary>
+    public int? TrunkLinkId { get; set; }
+    public int TrunkPointIndex { get; set; }
+
     public int StartPinId => PinIdCodec.Encode(SourceNodeId, PortDirection.Output, SourcePortIndex);
     public int EndPinId => PinIdCodec.Encode(TargetNodeId, PortDirection.Input, TargetPortIndex);
 
@@ -156,6 +160,15 @@ public sealed class PatchGraph : IDisposable
         int removed = _cables.RemoveAll(c => c.Id == cableId);
         if (removed > 0)
         {
+            // Detach any branches that referenced the removed trunk cable so they remain valid standalone cables
+            foreach (PatchCable remaining in _cables)
+            {
+                if (remaining.TrunkLinkId == cableId)
+                {
+                    remaining.TrunkLinkId = null;
+                    remaining.TrunkPointIndex = 0;
+                }
+            }
             return true;
         }
 

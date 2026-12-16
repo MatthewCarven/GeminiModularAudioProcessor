@@ -32,6 +32,8 @@ public sealed class PatchCableDto
     public int TargetNodeId { get; set; }
     public int TargetPortIndex { get; set; }
     public List<PointDto> BendPoints { get; set; } = [];
+    public int? TrunkLinkId { get; set; }
+    public int? TrunkPointIndex { get; set; }
 }
 
 public sealed class LooseCableDto

@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "keyboard_cv",
+      "customLabel": "Playable Synth Keyboard",
+      "x": 20,
+      "y": 90,
+      "bypassed": false,
+      "parameters": { "octave": 4, "glide_ms": 14, "bend_semis": 2, "qwerty_armed": 1 }
+    },
+    {
+      "id": 2,
+      "typeId": "adsr",
+      "customLabel": "Synth Pluck/Pad Env",
+      "x": 360,
+      "y": 290,
+      "bypassed": false,
+      "parameters": { "attack_ms": 12, "decay_ms": 280, "sustain": 0.60, "release_ms": 420, "curve": 0.65 }
+    },
+    {
+      "id": 3,
+      "typeId": "oscillator",
+      "customLabel": "Lead Saw (C4=261.63Hz)",
+      "x": 360,
+      "y": 30,
+      "bypassed": false,
+      "parameters": { "waveform": 2, "freq_hz": 261.63, "fine_cents": 0, "pitch_cv_depth": 1.0, "fm_depth_hz": 0, "level": 0.50, "amp_cv_mode": 1 }
+    },
+    {
+      "id": 4,
+      "typeId": "svf_filter",
+      "customLabel": "Playable SVF Filter",
+      "x": 640,
+      "y": 60,
+      "bypassed": false,
+      "parameters": { "mode": 0, "cutoff_hz": 600, "resonance": 0.48, "drive": 1.8, "cutoff_cv_depth": 2.8, "res_cv_depth": 0.35 }
+    },
+    {
+      "id": 5,
+      "typeId": "chorus",
+      "customLabel": "Stereo Synth Chorus",
+      "x": 920,
+      "y": 60,
+      "bypassed": false,
+      "parameters": { "mode": 0, "rate_hz": 0.65, "depth_ms": 3.0, "base_delay_ms": 9.0, "feedback": 0.15, "stereo_spread": 0.90, "mix": 0.45 }
+    },
+    {
+      "id": 6,
+      "typeId": "reverb",
+      "x": 1190,
+      "y": 60,
+      "bypassed": false,
+      "parameters": { "room_size": 0.78, "damping": 0.40, "pre_delay_ms": 14, "width": 1.0, "mix": 0.30, "freeze": 0, "room_cv_depth": 0.25, "mix_cv_depth": 0.35 }
+    },
+    {
+      "id": 7,
+      "typeId": "spectrum_analyzer",
+      "customLabel": "Live 20Hz-20kHz FFT",
+      "x": 1460,
+      "y": 50,
+      "bypassed": false,
+      "parameters": {}
+    },
+    {
+      "id": 8,
+      "typeId": "speaker_out",
+      "x": 1820,
+      "y": 60,
+      "bypassed": false,
+      "parameters": { "volume_db": -3, "mute": 0, "soft_limit": 1 }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 1, "sourcePortIndex": 1, "targetNodeId": 2, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 1, "sourcePortIndex": 4, "targetNodeId": 2, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 1, "sourcePortIndex": 2, "targetNodeId": 2, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 1, "sourcePortIndex": 3, "targetNodeId": 4, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 6, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 7, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 8, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 9, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 5, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 10, "sourceNodeId": 5, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 11, "sourceNodeId": 6, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 12, "sourceNodeId": 7, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}

@@ -13,10 +13,12 @@ public sealed class AppController : IDisposable
     public AudioEngine Engine { get; }
     public WasapiOutputDriver OutputDriver { get; }
     public WasapiInputManager InputManager { get; }
+    public MidiInputManager MidiManager { get; }
     public UndoHistory History { get; } = new();
 
     public IReadOnlyList<AudioDeviceInfo> RenderDevices { get; private set; } = [];
     public IReadOnlyList<AudioDeviceInfo> CaptureDevices { get; private set; } = [];
+    public IReadOnlyList<MidiDeviceInfo> MidiDevices { get; private set; } = [];
 
     // Cable physics & UI preferences (respecting ImPatch defaults!)
     public bool CableSagEnabled { get; set; } = true;
@@ -38,13 +40,24 @@ public sealed class AppController : IDisposable
     private OfflineRenderProgress _offlineProgress = new(0, null, 0f, "Idle");
     private OfflineRenderResult? _lastOfflineResult;
 
+    // Batch folder render background task state
+    private CancellationTokenSource? _batchCts;
+    private Task<BatchFolderRenderResult>? _batchTask;
+    private BatchFolderRenderProgress _batchProgress = new(0, 0, "Idle", 0f);
+    private BatchFolderRenderResult? _lastBatchResult;
+
     public bool IsOfflineRendering => _offlineTask is { IsCompleted: false };
     public OfflineRenderProgress OfflineProgress => _offlineProgress;
     public OfflineRenderResult? LastOfflineResult => _lastOfflineResult;
 
+    public bool IsBatchRendering => _batchTask is { IsCompleted: false };
+    public BatchFolderRenderProgress BatchProgress => _batchProgress;
+    public BatchFolderRenderResult? LastBatchResult => _lastBatchResult;
+
     // Modal triggers
     public bool OpenAudioSettingsRequested { get; set; }
     public bool OpenOfflineRenderRequested { get; set; }
+    public bool OpenBatchRenderRequested { get; set; }
     public int OfflineRenderTargetNodeId { get; set; }
 
     public AppController(bool startHardwareAudio = true)
@@ -53,6 +66,7 @@ public sealed class AppController : IDisposable
         Engine = new AudioEngine(AudioConstants.DefaultSampleRate, AudioConstants.DefaultBlockSize);
         OutputDriver = new WasapiOutputDriver(Engine);
         InputManager = new WasapiInputManager();
+        MidiManager = new MidiInputManager();
 
         RefreshAudioDevices();
         BuildStarterDefaultPatch();
@@ -71,6 +85,19 @@ public sealed class AppController : IDisposable
     {
         RenderDevices = WasapiDeviceEnumerator.GetRenderDevices();
         CaptureDevices = WasapiDeviceEnumerator.GetCaptureDevices();
+        MidiDevices = MidiInputManager.GetMidiInputDevices();
+    }
+
+    public void ConnectMidiToKeyboard(KeyboardCvModule kbd, int deviceIndex)
+    {
+        if (MidiManager.Connect(kbd, deviceIndex, out string? error))
+        {
+            SetStatus(deviceIndex < 0 ? "MIDI disconnected (Mouse/QWERTY active)" : $"Connected MIDI: {kbd.MidiDeviceName}");
+        }
+        else
+        {
+            SetStatus($"MIDI connect failed: {error}");
+        }
     }
 
     public void SetStatus(string message, double durationSeconds = 6.0)
@@ -111,6 +138,7 @@ public sealed class AppController : IDisposable
     public void RemoveNode(int nodeId, bool recordUndo = true)
     {
         InputManager.StopCapture(nodeId);
+        MidiManager.Disconnect(nodeId);
         if (Engine.Graph.RemoveNode(nodeId, disposeModule: true))
         {
             Engine.RebuildGraph();
@@ -140,7 +168,7 @@ public sealed class AppController : IDisposable
         return copy;
     }
 
-    public bool TryCreateCable(int startPinId, int endPinId)
+    public bool TryCreateCable(int startPinId, int endPinId, int? trunkLinkId = null, int trunkPointIndex = 0)
     {
         if (!PinIdCodec.TryNormalizeConnection(startPinId, endPinId, out int srcNode, out int srcPort, out int dstNode, out int dstPort))
         {
@@ -152,6 +180,12 @@ public sealed class AppController : IDisposable
         if (added is null)
         {
             return false;
+        }
+
+        if (trunkLinkId.HasValue)
+        {
+            added.TrunkLinkId = trunkLinkId.Value;
+            added.TrunkPointIndex = trunkPointIndex;
         }
 
         Engine.RebuildGraph();
@@ -281,6 +315,7 @@ public sealed class AppController : IDisposable
     public void ReplaceGraphFromJson(string json, bool recordUndo)
     {
         InputManager.StopAll();
+        MidiManager.DisconnectAll();
         using PatchGraph loaded = PatchSerializer.Deserialize(json, Registry, out int sr, out int bs);
 
         // Transfer nodes/cables into Engine.Graph cleanly without double-disposing loaded modules
@@ -296,6 +331,8 @@ public sealed class AppController : IDisposable
             if (added is not null)
             {
                 added.BendPoints.AddRange(cable.BendPoints);
+                added.TrunkLinkId = cable.TrunkLinkId;
+                added.TrunkPointIndex = cable.TrunkPointIndex;
             }
         }
         foreach (LoosePatchCable loose in loaded.LooseCables)
@@ -477,6 +514,55 @@ public sealed class AppController : IDisposable
         try { _offlineCts?.Cancel(); } catch { }
     }
 
+    public void StartBatchFolderRender(
+        string inputDir,
+        string outputDir,
+        OutputAudioFormat format,
+        int bitrateKbps,
+        double tailSeconds,
+        bool includeSubdirectories)
+    {
+        if (IsBatchRendering)
+        {
+            return;
+        }
+
+        string patchJson = PatchSerializer.Serialize(Engine.Graph, Engine.SampleRate, Engine.BlockSize);
+        var req = new BatchFolderRenderRequest(
+            PatchJson: patchJson,
+            InputDirectory: inputDir,
+            OutputDirectory: outputDir,
+            OutputFormat: format,
+            SampleRate: Engine.SampleRate,
+            BlockSize: Engine.BlockSize,
+            BitrateKbps: bitrateKbps,
+            TailSeconds: tailSeconds,
+            IncludeSubdirectories: includeSubdirectories);
+
+        _lastBatchResult = null;
+        _batchProgress = new BatchFolderRenderProgress(0, 0, "Scanning folder...", 0f);
+        _batchCts?.Dispose();
+        _batchCts = new CancellationTokenSource();
+        CancellationToken ct = _batchCts.Token;
+
+        var progress = new Progress<BatchFolderRenderProgress>(p => _batchProgress = p);
+
+        _batchTask = Task.Run(() =>
+        {
+            BatchFolderRenderResult res = BatchFolderRenderer.RenderFolder(req, Registry, progress, ct);
+            _lastBatchResult = res;
+            SetStatus(res.Cancelled
+                ? $"Batch cancelled ({res.SucceededCount}/{res.TotalFiles} completed)."
+                : $"Batch finished: {res.SucceededCount}/{res.TotalFiles} succeeded, {res.FailedCount} failed.");
+            return res;
+        }, ct);
+    }
+
+    public void CancelBatchRender()
+    {
+        try { _batchCts?.Cancel(); } catch { }
+    }
+
     public IReadOnlyList<string> DiscoverBuiltInPresets()
     {
         string baseDir = Path.Combine(AppContext.BaseDirectory, "presets");
@@ -493,9 +579,13 @@ public sealed class AppController : IDisposable
     public void Dispose()
     {
         CancelOfflineRender();
+        CancelBatchRender();
         try { _offlineTask?.Wait(3000); } catch { }
+        try { _batchTask?.Wait(3000); } catch { }
         _offlineCts?.Dispose();
+        _batchCts?.Dispose();
 
+        MidiManager.Dispose();
         InputManager.Dispose();
         OutputDriver.Dispose();
         Engine.Dispose();

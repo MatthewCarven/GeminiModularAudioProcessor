@@ -67,6 +67,9 @@ public static class ModuleNodeRenderers
                 case PossibilityAudioRouterModule prouter:
                     RenderPossibilityAudioRouter(prouter, ref commitUndo);
                     break;
+                case KeyboardCvModule kbd:
+                    RenderKeyboardCv(kbd, controller, ref commitUndo);
+                    break;
                 case SvfFilterModule svf:
                     RenderSvfFilter(svf, controller, ref commitUndo);
                     break;
@@ -99,6 +102,9 @@ public static class ModuleNodeRenderers
                     break;
                 case MeterScopeModule ms:
                     RenderMeterScope(ms);
+                    break;
+                case SpectrumAnalyzerModule spec:
+                    RenderSpectrumAnalyzer(spec, controller);
                     break;
                 case SpeakerOutModule spk:
                     RenderSpeakerOut(spk, controller, ref commitUndo);
@@ -782,6 +788,79 @@ public static class ModuleNodeRenderers
                 ms.ResetPeakHoldAndClip();
             }
         }
+    }
+
+    private static void RenderSpectrumAnalyzer(SpectrumAnalyzerModule spec, AppController controller)
+    {
+        const float w = 290f;
+        SpectrumWidget.DrawSpectrum(spec, controller.Engine.SampleRate, w, 118f);
+        MeterWidgets.DrawStereoHorizontalMeter(spec.MeterPeakLeft, spec.MeterPeakRight, w, 6f);
+    }
+
+    private static void RenderKeyboardCv(KeyboardCvModule kbd, AppController controller, ref bool commitUndo)
+    {
+        const float w = 285f;
+        KeyboardWidget.DrawTwoOctavePiano(kbd, w, 58f);
+
+        string gateStr = kbd.IsGateHigh ? "GATE ON" : "idle";
+        ImGui.TextUnformatted($"Note: {kbd.FormatActiveNoteName()} ({kbd.MeterCv:+0.000;-0.000; 0.000} V) | {gateStr}");
+
+        int oct = Math.Clamp((int)MathF.Round(kbd.GetParameter(KeyboardCvModule.ParamOctave)), 1, 6);
+        if (ImGui.Button("Oct -", new Vector2(56f, 0f)) && oct > 1)
+        {
+            kbd.SetParameter(KeyboardCvModule.ParamOctave, oct - 1);
+            commitUndo = true;
+        }
+        ImGui.SameLine();
+        ImGui.TextUnformatted($"C{oct}-C{oct + 2}");
+        ImGui.SameLine();
+        if (ImGui.Button("Oct +", new Vector2(56f, 0f)) && oct < 6)
+        {
+            kbd.SetParameter(KeyboardCvModule.ParamOctave, oct + 1);
+            commitUndo = true;
+        }
+        ImGui.SameLine();
+        if (ImGui.Button("Panic", new Vector2(56f, 0f)))
+        {
+            kbd.AllNotesOff();
+        }
+
+        // USB MIDI device selector
+        ImGui.SetNextItemWidth(w - 58f);
+        if (ImGui.BeginCombo("##mididev", Truncate(kbd.MidiDeviceName, 26)))
+        {
+            if (ImGui.Selectable("None (Mouse / QWERTY)", kbd.MidiDeviceIndex < 0))
+            {
+                controller.ConnectMidiToKeyboard(kbd, -1);
+                commitUndo = true;
+            }
+            foreach (MidiDeviceInfo dev in controller.MidiDevices)
+            {
+                if (ImGui.Selectable(dev.ProductName, kbd.MidiDeviceIndex == dev.DeviceIndex))
+                {
+                    controller.ConnectMidiToKeyboard(kbd, dev.DeviceIndex);
+                    commitUndo = true;
+                }
+            }
+            ImGui.EndCombo();
+        }
+        ImGui.SameLine();
+        if (ImGui.Button("Scan"))
+        {
+            controller.RefreshAudioDevices();
+        }
+
+        float mod = kbd.ModWheelValue;
+        ImGui.SetNextItemWidth(w);
+        if (ImGui.SliderFloat("##modw", ref mod, 0f, 1f, "Mod Wheel: %.2f"))
+        {
+            kbd.ModWheelValue = mod;
+        }
+
+        RenderParamCheckbox(kbd, KeyboardCvModule.ParamQwertyArmed, ref commitUndo);
+        ImGui.TextDisabled("QWERTY: Z..M (low oct) | Q..I (high oct)");
+        RenderParamSlider(kbd, KeyboardCvModule.ParamGlideMs, w, ref commitUndo);
+        RenderParamSlider(kbd, KeyboardCvModule.ParamBendSemitones, w, ref commitUndo);
     }
 
     private static void RenderSpeakerOut(SpeakerOutModule spk, AppController controller, ref bool commitUndo)

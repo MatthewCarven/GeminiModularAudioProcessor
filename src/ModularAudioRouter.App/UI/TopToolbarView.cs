@@ -126,6 +126,10 @@ public static class TopToolbarView
                 controller.OfflineRenderTargetNodeId = firstDw?.Id ?? 0;
                 controller.OpenOfflineRenderRequested = true;
             }
+            if (ImGui.MenuItem("Batch Folder Offline Render..."))
+            {
+                controller.OpenBatchRenderRequested = true;
+            }
             ImGui.Separator();
             if (ImGui.MenuItem("Reset All DSP Buffers (Panic)"))
             {

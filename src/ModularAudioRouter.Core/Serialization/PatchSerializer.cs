@@ -60,6 +60,8 @@ public static class PatchSerializer
                 SourcePortIndex = cable.SourcePortIndex,
                 TargetNodeId = cable.TargetNodeId,
                 TargetPortIndex = cable.TargetPortIndex,
+                TrunkLinkId = cable.TrunkLinkId,
+                TrunkPointIndex = cable.TrunkLinkId.HasValue ? cable.TrunkPointIndex : null,
             };
 
             foreach (Vector2 pt in cable.BendPoints)
@@ -157,11 +159,16 @@ public static class PatchSerializer
                     cableDto.TargetPortIndex,
                     cableDto.Id);
 
-                if (cable is not null && cableDto.BendPoints is not null)
+                if (cable is not null)
                 {
-                    foreach (PointDto pt in cableDto.BendPoints)
+                    cable.TrunkLinkId = cableDto.TrunkLinkId;
+                    cable.TrunkPointIndex = cableDto.TrunkPointIndex ?? 0;
+                    if (cableDto.BendPoints is not null)
                     {
-                        cable.BendPoints.Add(new Vector2(pt.X, pt.Y));
+                        foreach (PointDto pt in cableDto.BendPoints)
+                        {
+                            cable.BendPoints.Add(new Vector2(pt.X, pt.Y));
+                        }
                     }
                 }
             }
