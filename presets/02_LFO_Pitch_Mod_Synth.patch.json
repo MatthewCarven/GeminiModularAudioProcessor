@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "lfo",
+      "customLabel": "Pitch LFO",
+      "x": 40,
+      "y": 80,
+      "bypassed": false,
+      "parameters": {
+        "waveform": 0,
+        "rate_hz": 2.2,
+        "depth": 0.35,
+        "polarity": 0,
+        "rate_cv_depth": 1.0,
+        "phase_deg": 0
+      }
+    },
+    {
+      "id": 2,
+      "typeId": "oscillator",
+      "customLabel": "Main VCO",
+      "x": 300,
+      "y": 80,
+      "bypassed": false,
+      "parameters": {
+        "waveform": 2,
+        "freq_hz": 165,
+        "fine_cents": 0,
+        "pitch_cv_depth": 0.65,
+        "fm_depth_hz": 0,
+        "level": 0.28,
+        "amp_cv_mode": 1
+      }
+    },
+    {
+      "id": 3,
+      "typeId": "equalizer",
+      "customLabel": "CV-Spread EQ",
+      "x": 570,
+      "y": 50,
+      "bypassed": false,
+      "parameters": {
+        "b1_freq": 80,
+        "b1_gain": 3.0,
+        "b1_q": 0.8,
+        "b2_freq": 280,
+        "b2_gain": -4.0,
+        "b2_q": 1.8,
+        "b3_freq": 1000,
+        "b3_gain": 8.0,
+        "b3_q": 2.5,
+        "b4_freq": 3200,
+        "b4_gain": 6.0,
+        "b4_q": 2.0,
+        "b5_freq": 9000,
+        "b5_gain": -6.0,
+        "b5_q": 0.707,
+        "spread_base": 0.0,
+        "spread_cv_depth": 1.1,
+        "shift_cv_depth": 1.0,
+        "band_gain_cv_depth": 1.0
+      }
+    },
+    {
+      "id": 4,
+      "typeId": "reverb",
+      "x": 920,
+      "y": 60,
+      "bypassed": false,
+      "parameters": {
+        "room_size": 0.82,
+        "damping": 0.4,
+        "pre_delay_ms": 18,
+        "width": 1.0,
+        "mix": 0.38,
+        "freeze": 0,
+        "room_cv_depth": 0.25,
+        "mix_cv_depth": 0.35
+      }
+    },
+    {
+      "id": 5,
+      "typeId": "meter_scope",
+      "x": 1190,
+      "y": 60,
+      "bypassed": false,
+      "parameters": {}
+    },
+    {
+      "id": 6,
+      "typeId": "speaker_out",
+      "x": 1490,
+      "y": 60,
+      "bypassed": false,
+      "parameters": {
+        "volume_db": -3,
+        "mute": 0,
+        "soft_limit": 1
+      }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 2, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 5, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 6, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 5, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 7, "sourceNodeId": 5, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}

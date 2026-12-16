@@ -1,0 +1,503 @@
+using System.Numerics;
+using ModularAudioRouter.Audio.Windows;
+using ModularAudioRouter.Core.Engine;
+using ModularAudioRouter.Core.Media;
+using ModularAudioRouter.Core.Modules;
+using ModularAudioRouter.Core.Serialization;
+
+namespace ModularAudioRouter.App;
+
+public sealed class AppController : IDisposable
+{
+    public ModuleRegistry Registry { get; }
+    public AudioEngine Engine { get; }
+    public WasapiOutputDriver OutputDriver { get; }
+    public WasapiInputManager InputManager { get; }
+    public UndoHistory History { get; } = new();
+
+    public IReadOnlyList<AudioDeviceInfo> RenderDevices { get; private set; } = [];
+    public IReadOnlyList<AudioDeviceInfo> CaptureDevices { get; private set; } = [];
+
+    // Cable physics & UI preferences (respecting ImPatch defaults!)
+    public bool CableSagEnabled { get; set; } = true;
+    public float CableSlackFraction { get; set; } = 0.08f;
+    public bool CableSwingEnabled { get; set; } = true;
+    public bool ShowMiniMap { get; set; } = true;
+
+    public string? CurrentPatchFilePath { get; set; }
+    public string StatusMessage { get; private set; } = "Ready";
+    public double StatusMessageUntilTime { get; private set; }
+
+    // Node positions pending one-time push to ImPatch after load/add
+    private readonly HashSet<int> _pendingPositionSyncNodeIds = [];
+    public bool PendingSettleLinks { get; set; }
+
+    // Offline render background task state
+    private CancellationTokenSource? _offlineCts;
+    private Task<OfflineRenderResult>? _offlineTask;
+    private OfflineRenderProgress _offlineProgress = new(0, null, 0f, "Idle");
+    private OfflineRenderResult? _lastOfflineResult;
+
+    public bool IsOfflineRendering => _offlineTask is { IsCompleted: false };
+    public OfflineRenderProgress OfflineProgress => _offlineProgress;
+    public OfflineRenderResult? LastOfflineResult => _lastOfflineResult;
+
+    // Modal triggers
+    public bool OpenAudioSettingsRequested { get; set; }
+    public bool OpenOfflineRenderRequested { get; set; }
+    public int OfflineRenderTargetNodeId { get; set; }
+
+    public AppController(bool startHardwareAudio = true)
+    {
+        Registry = DefaultModuleRegistry.Create();
+        Engine = new AudioEngine(AudioConstants.DefaultSampleRate, AudioConstants.DefaultBlockSize);
+        OutputDriver = new WasapiOutputDriver(Engine);
+        InputManager = new WasapiInputManager();
+
+        RefreshAudioDevices();
+        BuildStarterDefaultPatch();
+
+        if (startHardwareAudio)
+        {
+            OutputDriver.Start();
+            if (!string.IsNullOrEmpty(OutputDriver.LastError))
+            {
+                SetStatus(OutputDriver.LastError);
+            }
+        }
+    }
+
+    public void RefreshAudioDevices()
+    {
+        RenderDevices = WasapiDeviceEnumerator.GetRenderDevices();
+        CaptureDevices = WasapiDeviceEnumerator.GetCaptureDevices();
+    }
+
+    public void SetStatus(string message, double durationSeconds = 6.0)
+    {
+        StatusMessage = message;
+        StatusMessageUntilTime = Environment.TickCount64 * 0.001 + durationSeconds;
+    }
+
+    public bool ConsumePendingPositionSync(int nodeId) => _pendingPositionSyncNodeIds.Remove(nodeId);
+
+    public void MarkAllNodePositionsForSync()
+    {
+        _pendingPositionSyncNodeIds.Clear();
+        foreach (PatchNode node in Engine.Graph.Nodes)
+        {
+            _pendingPositionSyncNodeIds.Add(node.Id);
+        }
+        PendingSettleLinks = true;
+    }
+
+    public PatchNode AddModule(string typeId, Vector2 gridPosition, bool recordUndo = true)
+    {
+        int id = Engine.Graph.AllocateNodeId();
+        IAudioModule module = Registry.Create(typeId, id);
+        PatchNode node = Engine.Graph.AddNode(module, gridPosition);
+        _pendingPositionSyncNodeIds.Add(node.Id);
+        Engine.RebuildGraph();
+
+        if (recordUndo)
+        {
+            CommitUndoSnapshot();
+        }
+
+        SetStatus($"Added {module.DisplayName}");
+        return node;
+    }
+
+    public void RemoveNode(int nodeId, bool recordUndo = true)
+    {
+        InputManager.StopCapture(nodeId);
+        if (Engine.Graph.RemoveNode(nodeId, disposeModule: true))
+        {
+            Engine.RebuildGraph();
+            if (recordUndo)
+            {
+                CommitUndoSnapshot();
+            }
+        }
+    }
+
+    public PatchNode? DuplicateNode(int nodeId)
+    {
+        PatchNode? existing = Engine.Graph.FindNode(nodeId);
+        if (existing is null)
+        {
+            return null;
+        }
+
+        PatchNode copy = AddModule(existing.Module.TypeId, existing.GridPosition + new Vector2(40f, 40f), recordUndo: false);
+        for (int i = 0; i < existing.Module.Parameters.Count; i++)
+        {
+            copy.Module.SetParameter(i, existing.Module.GetParameter(i));
+        }
+        copy.Module.Bypassed = existing.Module.Bypassed;
+        Engine.RebuildGraph();
+        CommitUndoSnapshot();
+        return copy;
+    }
+
+    public bool TryCreateCable(int startPinId, int endPinId)
+    {
+        if (!PinIdCodec.TryNormalizeConnection(startPinId, endPinId, out int srcNode, out int srcPort, out int dstNode, out int dstPort))
+        {
+            SetStatus("Cannot connect Input to Input or Output to Output.");
+            return false;
+        }
+
+        PatchCable? added = Engine.Graph.AddCable(srcNode, srcPort, dstNode, dstPort);
+        if (added is null)
+        {
+            return false;
+        }
+
+        Engine.RebuildGraph();
+        CommitUndoSnapshot();
+        if (added.IsFeedback)
+        {
+            SetStatus("Feedback loop patched (1-block delay applied automatically).");
+        }
+        return true;
+    }
+
+    public void RemoveCable(int cableId, bool recordUndo = true)
+    {
+        if (Engine.Graph.RemoveCable(cableId))
+        {
+            Engine.RebuildGraph();
+            if (recordUndo)
+            {
+                CommitUndoSnapshot();
+            }
+        }
+    }
+
+    public void AddLooseCable(int startedAtPinId, Vector2 endGridPos)
+    {
+        var (nodeId, dir, portIdx) = PinIdCodec.Decode(startedAtPinId);
+        if (dir != PortDirection.Output)
+        {
+            return;
+        }
+
+        if (Engine.Graph.AddLooseCable(nodeId, portIdx, endGridPos) is not null)
+        {
+            CommitUndoSnapshot();
+        }
+    }
+
+    public void HandleDroppedFile(string filePath, Vector2 spawnGridPos)
+    {
+        if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
+        {
+            return;
+        }
+
+        if (filePath.EndsWith(".patch.json", StringComparison.OrdinalIgnoreCase) ||
+            filePath.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+        {
+            LoadPatchFromFile(filePath);
+            return;
+        }
+
+        PatchNode node = AddModule("file_reader", spawnGridPos, recordUndo: false);
+        var reader = (FileReaderModule)node.Module;
+        if (reader.LoadFile(filePath, autoPlay: true))
+        {
+            // If a Speaker Out exists and has no connections yet, wire convenience audio link
+            PatchNode? spk = Engine.Graph.Nodes.FirstOrDefault(n => n.Module is SpeakerOutModule);
+            if (spk is not null && !Engine.Graph.Cables.Any(c => c.TargetNodeId == spk.Id))
+            {
+                Engine.Graph.AddCable(node.Id, FileReaderModule.OutAudio, spk.Id, SpeakerOutModule.InAudio);
+                Engine.RebuildGraph();
+            }
+            SetStatus($"Loaded audio from {Path.GetFileName(filePath)}");
+        }
+        else
+        {
+            SetStatus($"Failed to load media: {reader.StatusError}");
+        }
+        CommitUndoSnapshot();
+    }
+
+    public void CommitUndoSnapshot()
+    {
+        History.Commit(PatchSerializer.Serialize(Engine.Graph, Engine.SampleRate, Engine.BlockSize));
+    }
+
+    public void Undo()
+    {
+        string? snapshot = History.Undo();
+        if (snapshot is not null)
+        {
+            ReplaceGraphFromJson(snapshot, recordUndo: false);
+            SetStatus("Undo");
+        }
+    }
+
+    public void Redo()
+    {
+        string? snapshot = History.Redo();
+        if (snapshot is not null)
+        {
+            ReplaceGraphFromJson(snapshot, recordUndo: false);
+            SetStatus("Redo");
+        }
+    }
+
+    public void SavePatchToFile(string path)
+    {
+        try
+        {
+            string json = PatchSerializer.Serialize(Engine.Graph, Engine.SampleRate, Engine.BlockSize);
+            File.WriteAllText(path, json);
+            CurrentPatchFilePath = path;
+            SetStatus($"Saved patch: {Path.GetFileName(path)}");
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Save failed: {ex.Message}");
+        }
+    }
+
+    public void LoadPatchFromFile(string path)
+    {
+        try
+        {
+            string json = File.ReadAllText(path);
+            ReplaceGraphFromJson(json, recordUndo: true);
+            CurrentPatchFilePath = path;
+            SetStatus($"Loaded patch: {Path.GetFileName(path)}");
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Load failed: {ex.Message}");
+        }
+    }
+
+    public void ReplaceGraphFromJson(string json, bool recordUndo)
+    {
+        InputManager.StopAll();
+        using PatchGraph loaded = PatchSerializer.Deserialize(json, Registry, out int sr, out int bs);
+
+        // Transfer nodes/cables into Engine.Graph cleanly without double-disposing loaded modules
+        Engine.Graph.Clear(disposeModules: true);
+        foreach (PatchNode node in loaded.Nodes.ToList())
+        {
+            PatchNode added = Engine.Graph.AddNode(node.Module, node.GridPosition);
+            added.CustomLabel = node.CustomLabel;
+        }
+        foreach (PatchCable cable in loaded.Cables)
+        {
+            PatchCable? added = Engine.Graph.AddCable(cable.SourceNodeId, cable.SourcePortIndex, cable.TargetNodeId, cable.TargetPortIndex, cable.Id);
+            if (added is not null)
+            {
+                added.BendPoints.AddRange(cable.BendPoints);
+            }
+        }
+        foreach (LoosePatchCable loose in loaded.LooseCables)
+        {
+            LoosePatchCable? added = Engine.Graph.AddLooseCable(loose.SourceNodeId, loose.SourcePortIndex, loose.FreeEndGridPosition, loose.Id);
+            if (added is not null)
+            {
+                added.BendPoints.AddRange(loose.BendPoints);
+            }
+        }
+
+        // Prevent `using loaded` from disposing modules now owned by Engine.Graph
+        loaded.Clear(disposeModules: false);
+
+        if (sr != Engine.SampleRate || bs != Engine.BlockSize)
+        {
+            Engine.ConfigureFormat(sr, bs);
+            if (OutputDriver.IsRunning)
+            {
+                OutputDriver.SwitchDevice(OutputDriver.ActiveDeviceId, OutputDriver.LatencyMs);
+            }
+        }
+        else
+        {
+            Engine.RebuildGraph();
+        }
+
+        MarkAllNodePositionsForSync();
+        if (recordUndo)
+        {
+            History.Reset(PatchSerializer.Serialize(Engine.Graph, Engine.SampleRate, Engine.BlockSize));
+        }
+    }
+
+    public void NewEmptyPatch()
+    {
+        InputManager.StopAll();
+        Engine.Graph.Clear(disposeModules: true);
+        AddModule("speaker_out", new Vector2(620f, 220f), recordUndo: false);
+        CurrentPatchFilePath = null;
+        MarkAllNodePositionsForSync();
+        History.Reset(PatchSerializer.Serialize(Engine.Graph, Engine.SampleRate, Engine.BlockSize));
+        SetStatus("Created new patch");
+    }
+
+    public void BuildStarterDefaultPatch()
+    {
+        InputManager.StopAll();
+        Engine.Graph.Clear(disposeModules: true);
+
+        PatchNode reader = AddModule("file_reader", new Vector2(40f, 120f), recordUndo: false);
+        PatchNode eq = AddModule("equalizer", new Vector2(360f, 80f), recordUndo: false);
+        PatchNode echo = AddModule("echo", new Vector2(720f, 80f), recordUndo: false);
+        PatchNode reverb = AddModule("reverb", new Vector2(1020f, 80f), recordUndo: false);
+        PatchNode speaker = AddModule("speaker_out", new Vector2(1330f, 60f), recordUndo: false);
+        PatchNode disk = AddModule("disk_writer", new Vector2(1330f, 280f), recordUndo: false);
+
+        Engine.Graph.AddCable(reader.Id, FileReaderModule.OutAudio, eq.Id, EqualizerModule.InAudio);
+        Engine.Graph.AddCable(eq.Id, EqualizerModule.OutAudio, echo.Id, EchoModule.InAudio);
+        Engine.Graph.AddCable(echo.Id, EchoModule.OutAudio, reverb.Id, ReverbModule.InAudio);
+        Engine.Graph.AddCable(reverb.Id, ReverbModule.OutAudio, speaker.Id, SpeakerOutModule.InAudio);
+        Engine.Graph.AddCable(reverb.Id, ReverbModule.OutAudio, disk.Id, DiskWriterModule.InAudio);
+
+        Engine.RebuildGraph();
+        MarkAllNodePositionsForSync();
+        History.Reset(PatchSerializer.Serialize(Engine.Graph, Engine.SampleRate, Engine.BlockSize));
+    }
+
+    public void PlayAllFileReaders()
+    {
+        foreach (PatchNode node in Engine.Graph.Nodes)
+        {
+            if (node.Module is FileReaderModule fr)
+            {
+                fr.Play();
+            }
+        }
+    }
+
+    public void PauseAllFileReaders()
+    {
+        foreach (PatchNode node in Engine.Graph.Nodes)
+        {
+            if (node.Module is FileReaderModule fr)
+            {
+                fr.Pause();
+            }
+        }
+    }
+
+    public void StopAllFileReaders()
+    {
+        foreach (PatchNode node in Engine.Graph.Nodes)
+        {
+            if (node.Module is FileReaderModule fr)
+            {
+                fr.Stop();
+            }
+        }
+    }
+
+    public void ToggleAudioInputCapture(AudioInputModule module)
+    {
+        if (module.IsCapturing)
+        {
+            InputManager.StopCapture(module.Id);
+            SetStatus($"Stopped {module.DisplayName}");
+        }
+        else
+        {
+            if (InputManager.StartCapture(module, Engine.SampleRate))
+            {
+                SetStatus($"Capturing ({module.CaptureMode})");
+            }
+            else
+            {
+                SetStatus($"Capture failed: {module.StatusError}");
+            }
+        }
+    }
+
+    public void StartOfflineRender(
+        int targetDiskWriterNodeId,
+        string outputPath,
+        OutputAudioFormat format,
+        int bitrateKbps,
+        OfflineDurationMode durationMode,
+        double fixedDurationSeconds,
+        double tailSeconds)
+    {
+        if (IsOfflineRendering)
+        {
+            return;
+        }
+
+        string patchJson = PatchSerializer.Serialize(Engine.Graph, Engine.SampleRate, Engine.BlockSize);
+        var request = new OfflineRenderRequest(
+            PatchJson: patchJson,
+            TargetDiskWriterNodeId: targetDiskWriterNodeId,
+            OutputPath: outputPath,
+            Format: format,
+            SampleRate: Engine.SampleRate,
+            BlockSize: Engine.BlockSize,
+            BitrateKbps: bitrateKbps,
+            DurationMode: durationMode,
+            FixedDurationSeconds: fixedDurationSeconds,
+            TailSeconds: tailSeconds);
+
+        _lastOfflineResult = null;
+        _offlineProgress = new OfflineRenderProgress(0, null, 0f, "Starting...");
+        _offlineCts?.Dispose();
+        _offlineCts = new CancellationTokenSource();
+        CancellationToken ct = _offlineCts.Token;
+
+        var progress = new Progress<OfflineRenderProgress>(p => _offlineProgress = p);
+
+        _offlineTask = Task.Run(() =>
+        {
+            OfflineRenderResult res = OfflineRenderer.Render(request, Registry, progress, ct);
+            _lastOfflineResult = res;
+            if (res.Succeeded)
+            {
+                SetStatus($"Offline render complete ({res.RenderedSeconds:0.0}s) -> {Path.GetFileName(res.OutputPath)}");
+            }
+            else if (res.Cancelled)
+            {
+                SetStatus("Offline render cancelled.");
+            }
+            else
+            {
+                SetStatus($"Offline render failed: {res.ErrorMessage}");
+            }
+            return res;
+        }, ct);
+    }
+
+    public void CancelOfflineRender()
+    {
+        try { _offlineCts?.Cancel(); } catch { }
+    }
+
+    public IReadOnlyList<string> DiscoverBuiltInPresets()
+    {
+        string baseDir = Path.Combine(AppContext.BaseDirectory, "presets");
+        if (!Directory.Exists(baseDir))
+        {
+            return [];
+        }
+
+        return Directory.GetFiles(baseDir, "*.patch.json")
+            .OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+    }
+
+    public void Dispose()
+    {
+        CancelOfflineRender();
+        try { _offlineTask?.Wait(3000); } catch { }
+        _offlineCts?.Dispose();
+
+        InputManager.Dispose();
+        OutputDriver.Dispose();
+        Engine.Dispose();
+    }
+}

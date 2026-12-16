@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>ModularAudioRouter.App</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Hexa.NET.ImGui" Version="2.2.9" />
+    <PackageReference Include="Hexa.NET.ImGui.Backends" Version="1.0.18" />
+    <PackageReference Include="Hexa.NET.ImGui.Backends.SDL3" Version="1.0.18" />
+    <PackageReference Include="Hexa.NET.SDL3" Version="1.2.17" />
+    <PackageReference Include="Hexa.NET.OpenGL3" Version="1.1.0" />
+    <PackageReference Include="Hexa.NET.Utilities" Version="2.2.12" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\external\ImPatch\src\ImPatch\ImPatch.csproj" />
+    <ProjectReference Include="..\ModularAudioRouter.Core\ModularAudioRouter.Core.csproj" />
+    <ProjectReference Include="..\ModularAudioRouter.Audio.Windows\ModularAudioRouter.Audio.Windows.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\presets\**\*" LinkBase="presets" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\presets')" />
+  </ItemGroup>
+
+</Project>

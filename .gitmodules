@@ -1,0 +1,3 @@
+[submodule "external/ImPatch"]
+	path = external/ImPatch
+	url = https://github.com/MatthewCarven/ImPatch

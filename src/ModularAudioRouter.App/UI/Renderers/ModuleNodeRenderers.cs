@@ -1,0 +1,619 @@
+using System.Numerics;
+using Hexa.NET.ImGui;
+using ModularAudioRouter.App.Platform;
+using ModularAudioRouter.App.UI.Widgets;
+using ModularAudioRouter.Audio.Windows;
+using ModularAudioRouter.Core.Engine;
+using ModularAudioRouter.Core.Media;
+using ModularAudioRouter.Core.Modules;
+
+namespace ModularAudioRouter.App.UI.Renderers;
+
+public static class ModuleNodeRenderers
+{
+    public static void RenderModuleBody(IAudioModule module, AppController controller, out bool commitUndo)
+    {
+        commitUndo = false;
+        ImGui.PushID(module.Id);
+        try
+        {
+            switch (module)
+            {
+                case FileReaderModule fr:
+                    RenderFileReader(fr, controller, ref commitUndo);
+                    break;
+                case AudioInputModule ai:
+                    RenderAudioInput(ai, controller, ref commitUndo);
+                    break;
+                case OscillatorModule osc:
+                    RenderOscillator(osc, ref commitUndo);
+                    break;
+                case LfoModule lfo:
+                    RenderLfo(lfo, ref commitUndo);
+                    break;
+                case CvUtilityModule cvu:
+                    RenderCvUtility(cvu, ref commitUndo);
+                    break;
+                case EqualizerModule eq:
+                    RenderEqualizer(eq, controller, ref commitUndo);
+                    break;
+                case EchoModule echo:
+                    RenderEcho(echo, ref commitUndo);
+                    break;
+                case ReverbModule rev:
+                    RenderReverb(rev, ref commitUndo);
+                    break;
+                case GainPanModule gp:
+                    RenderGainPan(gp, ref commitUndo);
+                    break;
+                case MixerModule mix:
+                    RenderMixer(mix, ref commitUndo);
+                    break;
+                case MeterScopeModule ms:
+                    RenderMeterScope(ms);
+                    break;
+                case SpeakerOutModule spk:
+                    RenderSpeakerOut(spk, controller, ref commitUndo);
+                    break;
+                case DiskWriterModule dw:
+                    RenderDiskWriter(dw, controller, ref commitUndo);
+                    break;
+                default:
+                    RenderGenericParameters(module, 180f, ref commitUndo);
+                    break;
+            }
+        }
+        finally
+        {
+            ImGui.PopID();
+        }
+    }
+
+    private static void RenderFileReader(FileReaderModule fr, AppController controller, ref bool commitUndo)
+    {
+        const float w = 230f;
+        string name = string.IsNullOrEmpty(fr.FilePath) ? "(Drop media file or Browse)" : Path.GetFileName(fr.FilePath);
+        ImGui.TextUnformatted(Truncate(name, 30));
+
+        if (ImGui.Button("Open File...", new Vector2(105f, 0f)))
+        {
+            string? picked = NativeFileDialog.OpenFile(
+                "Select Audio or Video File (FFmpeg Audio-Only Decode)",
+                "All Media Files\0*.mp3;*.wav;*.flac;*.ogg;*.opus;*.m4a;*.aac;*.wma;*.mp4;*.mkv;*.mov;*.webm;*.avi\0All Files (*.*)\0*.*\0\0");
+            if (!string.IsNullOrWhiteSpace(picked))
+            {
+                fr.LoadFile(picked, autoPlay: true);
+                commitUndo = true;
+            }
+        }
+
+        ImGui.SameLine();
+        if (fr.IsPlaying)
+        {
+            if (ImGui.Button("Pause", new Vector2(56f, 0f))) fr.Pause();
+        }
+        else
+        {
+            if (ImGui.Button("Play", new Vector2(56f, 0f))) fr.Play();
+        }
+
+        ImGui.SameLine();
+        if (ImGui.Button("Stop", new Vector2(52f, 0f))) fr.Stop();
+
+        // Track selector if media has multiple audio streams (e.g. MKV/MP4)
+        MediaProbeResult? probe = fr.ProbeResult;
+        if (probe is not null && probe.AudioStreams.Count > 1)
+        {
+            ImGui.SetNextItemWidth(w);
+            string preview = probe.AudioStreams[Math.Clamp(fr.SelectedTrackIndex, 0, probe.AudioStreams.Count - 1)].DisplayLabel;
+            if (ImGui.BeginCombo("##track", Truncate(preview, 28)))
+            {
+                for (int i = 0; i < probe.AudioStreams.Count; i++)
+                {
+                    if (ImGui.Selectable(probe.AudioStreams[i].DisplayLabel, i == fr.SelectedTrackIndex))
+                    {
+                        fr.SelectTrack(i);
+                        commitUndo = true;
+                    }
+                }
+                ImGui.EndCombo();
+            }
+        }
+
+        // Scrub bar
+        float dur = (float)Math.Max(0.01, fr.DurationSeconds);
+        float pos = Math.Clamp((float)fr.PositionSeconds, 0f, dur);
+        ImGui.SetNextItemWidth(w);
+        if (ImGui.SliderFloat("##seek", ref pos, 0f, dur, $"{FormatTime(pos)} / {FormatTime(dur)}"))
+        {
+            fr.Seek(pos);
+        }
+
+        RenderParamSlider(fr, FileReaderModule.ParamGainDb, w, ref commitUndo);
+        RenderParamCheckbox(fr, FileReaderModule.ParamLoop, ref commitUndo);
+
+        if (!string.IsNullOrEmpty(fr.StatusError))
+        {
+            ImGui.TextColored(new Vector4(1f, 0.4f, 0.4f, 1f), Truncate(fr.StatusError, 32));
+        }
+
+        MeterWidgets.DrawStereoHorizontalMeter(fr.MeterPeakLeft, fr.MeterPeakRight, w);
+    }
+
+    private static void RenderAudioInput(AudioInputModule ai, AppController controller, ref bool commitUndo)
+    {
+        const float w = 220f;
+        int modeIdx = (int)ai.CaptureMode;
+        string modeLabel = modeIdx == 0 ? "Microphone" : "System Audio (Loopback)";
+        ImGui.SetNextItemWidth(w);
+        if (ImGui.BeginCombo("Mode##aimode", modeLabel))
+        {
+            if (ImGui.Selectable("Microphone", modeIdx == 0))
+            {
+                bool wasCap = ai.IsCapturing;
+                controller.InputManager.StopCapture(ai.Id);
+                ai.CaptureMode = AudioCaptureMode.Microphone;
+                ai.DeviceId = string.Empty;
+                if (wasCap) controller.ToggleAudioInputCapture(ai);
+                commitUndo = true;
+            }
+            if (ImGui.Selectable("System Audio (Loopback)", modeIdx == 1))
+            {
+                bool wasCap = ai.IsCapturing;
+                controller.InputManager.StopCapture(ai.Id);
+                ai.CaptureMode = AudioCaptureMode.SystemLoopback;
+                ai.DeviceId = string.Empty;
+                if (wasCap) controller.ToggleAudioInputCapture(ai);
+                commitUndo = true;
+            }
+            ImGui.EndCombo();
+        }
+
+        IReadOnlyList<AudioDeviceInfo> devices = ai.CaptureMode == AudioCaptureMode.SystemLoopback
+            ? controller.RenderDevices
+            : controller.CaptureDevices;
+
+        string currentDevName = string.IsNullOrEmpty(ai.DeviceId)
+            ? "(Default Device)"
+            : devices.FirstOrDefault(d => d.Id == ai.DeviceId)?.FriendlyName ?? "(Selected)";
+
+        ImGui.SetNextItemWidth(w);
+        if (ImGui.BeginCombo("##aidev", Truncate(currentDevName, 26)))
+        {
+            if (ImGui.Selectable("(Default Device)", string.IsNullOrEmpty(ai.DeviceId)))
+            {
+                ai.DeviceId = string.Empty;
+                if (ai.IsCapturing) { controller.InputManager.StopCapture(ai.Id); controller.ToggleAudioInputCapture(ai); }
+                commitUndo = true;
+            }
+            foreach (AudioDeviceInfo dev in devices)
+            {
+                if (ImGui.Selectable(dev.FriendlyName, ai.DeviceId == dev.Id))
+                {
+                    ai.DeviceId = dev.Id;
+                    if (ai.IsCapturing) { controller.InputManager.StopCapture(ai.Id); controller.ToggleAudioInputCapture(ai); }
+                    commitUndo = true;
+                }
+            }
+            ImGui.EndCombo();
+        }
+
+        string btnText = ai.IsCapturing ? "Stop Capture" : "Start Capture";
+        if (ImGui.Button(btnText, new Vector2(w, 0f)))
+        {
+            controller.ToggleAudioInputCapture(ai);
+        }
+
+        RenderParamSlider(ai, AudioInputModule.ParamGainDb, w, ref commitUndo);
+        RenderParamCheckbox(ai, AudioInputModule.ParamMute, ref commitUndo);
+
+        if (!string.IsNullOrEmpty(ai.StatusError))
+        {
+            ImGui.TextColored(new Vector4(1f, 0.4f, 0.4f, 1f), Truncate(ai.StatusError, 30));
+        }
+
+        MeterWidgets.DrawStereoHorizontalMeter(ai.MeterPeakLeft, ai.MeterPeakRight, w);
+    }
+
+    private static void RenderOscillator(OscillatorModule osc, ref bool commitUndo)
+    {
+        const float w = 185f;
+        RenderParamEnum(osc, OscillatorModule.ParamWaveform, w, ref commitUndo);
+        RenderParamSlider(osc, OscillatorModule.ParamFreqHz, w, ref commitUndo);
+        RenderParamSlider(osc, OscillatorModule.ParamFineCents, w, ref commitUndo);
+        RenderParamSlider(osc, OscillatorModule.ParamPitchCvDepth, w, ref commitUndo);
+        RenderParamSlider(osc, OscillatorModule.ParamFmDepthHz, w, ref commitUndo);
+        RenderParamSlider(osc, OscillatorModule.ParamLevel, w, ref commitUndo);
+        RenderParamEnum(osc, OscillatorModule.ParamAmpCvMode, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(osc.MeterPeakLeft, osc.MeterPeakRight, w);
+    }
+
+    private static void RenderLfo(LfoModule lfo, ref bool commitUndo)
+    {
+        const float w = 180f;
+        RenderParamEnum(lfo, LfoModule.ParamWaveform, w, ref commitUndo);
+        RenderParamSlider(lfo, LfoModule.ParamRateHz, w, ref commitUndo);
+        RenderParamSlider(lfo, LfoModule.ParamDepth, w, ref commitUndo);
+        RenderParamEnum(lfo, LfoModule.ParamPolarity, w, ref commitUndo);
+        RenderParamSlider(lfo, LfoModule.ParamRateCvDepth, w, ref commitUndo);
+        RenderParamSlider(lfo, LfoModule.ParamPhaseDeg, w, ref commitUndo);
+        MeterWidgets.DrawCvBar(lfo.MeterCv, w);
+        ImGui.TextUnformatted($"CV: {lfo.MeterCv:+0.00;-0.00; 0.00}");
+    }
+
+    private static void RenderCvUtility(CvUtilityModule cvu, ref bool commitUndo)
+    {
+        const float w = 190f;
+        ImGui.TextUnformatted("-- Envelope Follower --");
+        RenderParamSlider(cvu, CvUtilityModule.ParamAttackMs, w, ref commitUndo);
+        RenderParamSlider(cvu, CvUtilityModule.ParamReleaseMs, w, ref commitUndo);
+        RenderParamSlider(cvu, CvUtilityModule.ParamEnvGain, w, ref commitUndo);
+        ImGui.TextUnformatted("-- CV Math / Attenuverter --");
+        RenderParamEnum(cvu, CvUtilityModule.ParamMathOp, w, ref commitUndo);
+        RenderParamSlider(cvu, CvUtilityModule.ParamScale, w, ref commitUndo);
+        RenderParamSlider(cvu, CvUtilityModule.ParamOffset, w, ref commitUndo);
+        RenderParamEnum(cvu, CvUtilityModule.ParamClamp, w, ref commitUndo);
+        MeterWidgets.DrawCvBar(cvu.MeterCv, w);
+    }
+
+    private static void RenderEqualizer(EqualizerModule eq, AppController controller, ref bool commitUndo)
+    {
+        const float w = 275f;
+        RenderBypassToggle(eq, ref commitUndo);
+
+        // Real-time CV-modulated frequency response plot
+        EqCurveWidget.DrawResponseCurve(eq, controller.Engine.SampleRate, w, 92f);
+
+        // Compact 5-band gain sliders + Freq/Q row
+        string[] labels = ["B1 Low", "B2 LoM", "B3 Mid", "B4 HiM", "B5 Hi "];
+        for (int b = 0; b < EqualizerModule.BandCount; b++)
+        {
+            ImGui.PushID(b);
+            float gain = eq.GetParameter(EqualizerModule.BandGainParam(b));
+            float freq = eq.GetParameter(EqualizerModule.BandFreqParam(b));
+
+            ImGui.SetNextItemWidth(135f);
+            if (ImGui.SliderFloat($"##g", ref gain, -18f, 18f, $"{labels[b]} {gain:+0.0;-0.0;0.0} dB"))
+            {
+                eq.SetParameter(EqualizerModule.BandGainParam(b), gain);
+            }
+            if (ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+
+            ImGui.SameLine();
+            ImGui.SetNextItemWidth(85f);
+            if (ImGui.SliderFloat("##f", ref freq, 20f, 18000f, $"{freq:0}Hz", ImGuiSliderFlags.Logarithmic))
+            {
+                eq.SetParameter(EqualizerModule.BandFreqParam(b), freq);
+            }
+            if (ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+
+            ImGui.SameLine();
+            float q = eq.GetParameter(EqualizerModule.BandQParam(b));
+            ImGui.SetNextItemWidth(42f);
+            if (ImGui.SliderFloat("##q", ref q, 0.3f, 10f, $"Q{q:0.0}", ImGuiSliderFlags.Logarithmic))
+            {
+                eq.SetParameter(EqualizerModule.BandQParam(b), q);
+            }
+            if (ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+            ImGui.PopID();
+        }
+
+        ImGui.Separator();
+        ImGui.TextUnformatted("CV Pitch Separation & Shift");
+        RenderParamSlider(eq, EqualizerModule.ParamSpreadBase, w, ref commitUndo);
+        RenderParamSlider(eq, EqualizerModule.ParamSpreadCvDepth, w, ref commitUndo);
+        RenderParamSlider(eq, EqualizerModule.ParamShiftCvDepth, w, ref commitUndo);
+        RenderParamSlider(eq, EqualizerModule.ParamBandGainCvDepth, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(eq.MeterPeakLeft, eq.MeterPeakRight, w);
+    }
+
+    private static void RenderEcho(EchoModule echo, ref bool commitUndo)
+    {
+        const float w = 195f;
+        RenderBypassToggle(echo, ref commitUndo);
+        RenderParamSlider(echo, EchoModule.ParamDelayMs, w, ref commitUndo);
+        RenderParamSlider(echo, EchoModule.ParamFeedback, w, ref commitUndo);
+        RenderParamSlider(echo, EchoModule.ParamDampingHz, w, ref commitUndo);
+        RenderParamSlider(echo, EchoModule.ParamMix, w, ref commitUndo);
+        RenderParamCheckbox(echo, EchoModule.ParamPingPong, ref commitUndo);
+        RenderParamSlider(echo, EchoModule.ParamTimeCvDepthMs, w, ref commitUndo);
+        RenderParamSlider(echo, EchoModule.ParamFeedbackCvDepth, w, ref commitUndo);
+        RenderParamSlider(echo, EchoModule.ParamMixCvDepth, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(echo.MeterPeakLeft, echo.MeterPeakRight, w);
+    }
+
+    private static void RenderReverb(ReverbModule rev, ref bool commitUndo)
+    {
+        const float w = 195f;
+        RenderBypassToggle(rev, ref commitUndo);
+        RenderParamSlider(rev, ReverbModule.ParamRoomSize, w, ref commitUndo);
+        RenderParamSlider(rev, ReverbModule.ParamDamping, w, ref commitUndo);
+        RenderParamSlider(rev, ReverbModule.ParamPreDelayMs, w, ref commitUndo);
+        RenderParamSlider(rev, ReverbModule.ParamWidth, w, ref commitUndo);
+        RenderParamSlider(rev, ReverbModule.ParamMix, w, ref commitUndo);
+        RenderParamCheckbox(rev, ReverbModule.ParamFreeze, ref commitUndo);
+        RenderParamSlider(rev, ReverbModule.ParamRoomCvDepth, w, ref commitUndo);
+        RenderParamSlider(rev, ReverbModule.ParamMixCvDepth, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(rev.MeterPeakLeft, rev.MeterPeakRight, w);
+    }
+
+    private static void RenderGainPan(GainPanModule gp, ref bool commitUndo)
+    {
+        const float w = 185f;
+        RenderBypassToggle(gp, ref commitUndo);
+        RenderParamSlider(gp, GainPanModule.ParamGainDb, w, ref commitUndo);
+        RenderParamSlider(gp, GainPanModule.ParamPan, w, ref commitUndo);
+        RenderParamEnum(gp, GainPanModule.ParamGainCvMode, w, ref commitUndo);
+        RenderParamSlider(gp, GainPanModule.ParamGainCvDepth, w, ref commitUndo);
+        RenderParamSlider(gp, GainPanModule.ParamPanCvDepth, w, ref commitUndo);
+        RenderParamCheckbox(gp, GainPanModule.ParamMute, ref commitUndo);
+        ImGui.SameLine();
+        RenderParamCheckbox(gp, GainPanModule.ParamPhaseInvert, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(gp.MeterPeakLeft, gp.MeterPeakRight, w);
+    }
+
+    private static void RenderMixer(MixerModule mix, ref bool commitUndo)
+    {
+        const float w = 230f;
+        for (int ch = 0; ch < MixerModule.ChannelCount; ch++)
+        {
+            ImGui.PushID(ch);
+            float g = mix.GetParameter(MixerModule.ChGainParam(ch));
+            ImGui.SetNextItemWidth(120f);
+            if (ImGui.SliderFloat("##cg", ref g, -60f, 12f, $"Ch{ch + 1} {g:+0.0;-0.0;0.0}dB"))
+            {
+                mix.SetParameter(MixerModule.ChGainParam(ch), g);
+            }
+            if (ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+
+            ImGui.SameLine();
+            bool mute = mix.GetParameter(MixerModule.ChMuteParam(ch)) >= 0.5f;
+            if (ImGui.Checkbox("M", ref mute))
+            {
+                mix.SetParameter(MixerModule.ChMuteParam(ch), mute ? 1f : 0f);
+                commitUndo = true;
+            }
+            ImGui.SameLine();
+            bool solo = mix.GetParameter(MixerModule.ChSoloParam(ch)) >= 0.5f;
+            if (ImGui.Checkbox("S", ref solo))
+            {
+                mix.SetParameter(MixerModule.ChSoloParam(ch), solo ? 1f : 0f);
+                commitUndo = true;
+            }
+            ImGui.PopID();
+        }
+
+        ImGui.Separator();
+        RenderParamSlider(mix, MixerModule.ParamMasterGainDb, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(mix.MeterPeakLeft, mix.MeterPeakRight, w);
+    }
+
+    private static void RenderMeterScope(MeterScopeModule ms)
+    {
+        const float w = 230f;
+        ScopeWidget.DrawDualScope(ms, w, 90f);
+        MeterWidgets.DrawStereoHorizontalMeter(ms.MeterPeakLeft, ms.MeterPeakRight, w, 8f, ms.PeakHoldLeft, ms.PeakHoldRight);
+        ImGui.TextUnformatted($"L:{AudioConstants.LinearToDb(ms.MeterPeakLeft):0.0}dB  R:{AudioConstants.LinearToDb(ms.MeterPeakRight):0.0}dB");
+        ImGui.TextUnformatted($"CV: {ms.MeterCv:+0.00;-0.00; 0.00}  [{ms.CvMin:+0.00}..{ms.CvMax:+0.00}]");
+        if (ms.Clipped)
+        {
+            if (ImGui.Button("CLIP! (Click to Reset)", new Vector2(w, 0f)))
+            {
+                ms.ResetPeakHoldAndClip();
+            }
+        }
+    }
+
+    private static void RenderSpeakerOut(SpeakerOutModule spk, AppController controller, ref bool commitUndo)
+    {
+        const float w = 195f;
+        ImGui.TextUnformatted(Truncate(controller.OutputDriver.ActiveDeviceName, 26));
+        RenderParamSlider(spk, SpeakerOutModule.ParamVolumeDb, w, ref commitUndo);
+        RenderParamCheckbox(spk, SpeakerOutModule.ParamMute, ref commitUndo);
+        ImGui.SameLine();
+        RenderParamCheckbox(spk, SpeakerOutModule.ParamSoftLimit, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(spk.MeterPeakLeft, spk.MeterPeakRight, w, 9f);
+        if (spk.Clipped)
+        {
+            if (ImGui.Button("CLIPPED - Reset", new Vector2(w, 0f)))
+            {
+                spk.ResetClip();
+            }
+        }
+    }
+
+    private static void RenderDiskWriter(DiskWriterModule dw, AppController controller, ref bool commitUndo)
+    {
+        const float w = 230f;
+        string displayFile = string.IsNullOrWhiteSpace(dw.OutputPath) ? "(Choose output file)" : Path.GetFileName(dw.OutputPath);
+        ImGui.TextUnformatted(Truncate(displayFile, 28));
+
+        if (ImGui.Button("Browse Output...", new Vector2(w, 0f)))
+        {
+            string ext = OutputAudioFormatInfo.GetExtension(dw.Format);
+            string? picked = NativeFileDialog.SaveFile(
+                "Choose Output Audio File",
+                "Audio Files\0*.wav;*.flac;*.mp3;*.ogg;*.opus;*.m4a\0All Files (*.*)\0*.*\0\0",
+                ext,
+                Path.GetFileName(dw.OutputPath));
+            if (!string.IsNullOrWhiteSpace(picked))
+            {
+                dw.OutputPath = picked;
+                commitUndo = true;
+            }
+        }
+
+        // Format dropdown
+        ImGui.SetNextItemWidth(w);
+        if (ImGui.BeginCombo("##dwfmt", OutputAudioFormatInfo.GetDisplayName(dw.Format)))
+        {
+            foreach (OutputAudioFormat fmt in OutputAudioFormatInfo.AllFormats)
+            {
+                if (ImGui.Selectable(OutputAudioFormatInfo.GetDisplayName(fmt), dw.Format == fmt))
+                {
+                    dw.Format = fmt;
+                    dw.BitrateKbps = OutputAudioFormatInfo.GetDefaultBitrateKbps(fmt);
+                    commitUndo = true;
+                }
+            }
+            ImGui.EndCombo();
+        }
+
+        if (OutputAudioFormatInfo.UsesBitrate(dw.Format))
+        {
+            int[] rates = [128, 192, 256, 320];
+            ImGui.SetNextItemWidth(w);
+            if (ImGui.BeginCombo("##dwbr", $"{dw.BitrateKbps} kbps"))
+            {
+                foreach (int r in rates)
+                {
+                    if (ImGui.Selectable($"{r} kbps", dw.BitrateKbps == r))
+                    {
+                        dw.BitrateKbps = r;
+                        commitUndo = true;
+                    }
+                }
+                ImGui.EndCombo();
+            }
+        }
+
+        // Live Record / Stop button
+        if (dw.IsRecording)
+        {
+            if (ImGui.Button($"STOP REC ({FormatTime((float)dw.RecordedSeconds)})", new Vector2(w, 0f)))
+            {
+                dw.StopLiveRecording();
+                controller.SetStatus($"Saved live recording -> {Path.GetFileName(dw.OutputPath)}");
+            }
+        }
+        else
+        {
+            if (ImGui.Button("Record Live", new Vector2(110f, 0f)))
+            {
+                if (dw.StartLiveRecording())
+                {
+                    controller.SetStatus($"Recording live to {Path.GetFileName(dw.OutputPath)}");
+                }
+            }
+
+            ImGui.SameLine();
+            if (ImGui.Button("Offline Render...", new Vector2(112f, 0f)))
+            {
+                controller.OfflineRenderTargetNodeId = dw.Id;
+                controller.OpenOfflineRenderRequested = true;
+            }
+        }
+
+        RenderParamSlider(dw, DiskWriterModule.ParamGainDb, w, ref commitUndo);
+        RenderParamCheckbox(dw, DiskWriterModule.ParamSoftLimit, ref commitUndo);
+
+        if (dw.DroppedSamples > 0)
+        {
+            ImGui.TextColored(new Vector4(1f, 0.7f, 0.2f, 1f), $"Dropped: {dw.DroppedSamples}");
+        }
+        if (!string.IsNullOrEmpty(dw.StatusError))
+        {
+            ImGui.TextColored(new Vector4(1f, 0.4f, 0.4f, 1f), Truncate(dw.StatusError, 30));
+        }
+
+        MeterWidgets.DrawStereoHorizontalMeter(dw.MeterPeakLeft, dw.MeterPeakRight, w);
+    }
+
+    private static void RenderGenericParameters(IAudioModule module, float width, ref bool commitUndo)
+    {
+        if (module.SupportsBypass)
+        {
+            RenderBypassToggle(module, ref commitUndo);
+        }
+
+        for (int i = 0; i < module.Parameters.Count; i++)
+        {
+            ParameterDescriptor desc = module.Parameters[i];
+            switch (desc.Scale)
+            {
+                case ParameterScale.Bool:
+                    RenderParamCheckbox(module, i, ref commitUndo);
+                    break;
+                case ParameterScale.Enum:
+                    RenderParamEnum(module, i, width, ref commitUndo);
+                    break;
+                default:
+                    RenderParamSlider(module, i, width, ref commitUndo);
+                    break;
+            }
+        }
+    }
+
+    private static void RenderBypassToggle(IAudioModule module, ref bool commitUndo)
+    {
+        bool bypassed = module.Bypassed;
+        if (ImGui.Checkbox("Bypass", ref bypassed))
+        {
+            module.Bypassed = bypassed;
+            commitUndo = true;
+        }
+    }
+
+    private static void RenderParamSlider(IAudioModule module, int paramIdx, float width, ref bool commitUndo)
+    {
+        ParameterDescriptor p = module.Parameters[paramIdx];
+        float v = module.GetParameter(paramIdx);
+        ImGuiSliderFlags flags = p.Scale == ParameterScale.Logarithmic ? ImGuiSliderFlags.Logarithmic : ImGuiSliderFlags.None;
+        string unit = string.IsNullOrEmpty(p.Unit) ? "" : $" {p.Unit}";
+        string fmt = MathF.Abs(p.Max - p.Min) >= 100f ? $"{p.Name}: %.0f{unit}" : $"{p.Name}: %.2f{unit}";
+
+        ImGui.SetNextItemWidth(width);
+        if (ImGui.SliderFloat($"##p{paramIdx}", ref v, p.Min, p.Max, fmt, flags))
+        {
+            module.SetParameter(paramIdx, v);
+        }
+        if (ImGui.IsItemDeactivatedAfterEdit())
+        {
+            commitUndo = true;
+        }
+    }
+
+    private static void RenderParamCheckbox(IAudioModule module, int paramIdx, ref bool commitUndo)
+    {
+        ParameterDescriptor p = module.Parameters[paramIdx];
+        bool v = module.GetParameter(paramIdx) >= 0.5f;
+        if (ImGui.Checkbox($"{p.Name}##p{paramIdx}", ref v))
+        {
+            module.SetParameter(paramIdx, v ? 1f : 0f);
+            commitUndo = true;
+        }
+    }
+
+    private static void RenderParamEnum(IAudioModule module, int paramIdx, float width, ref bool commitUndo)
+    {
+        ParameterDescriptor p = module.Parameters[paramIdx];
+        string[] labels = p.EnumLabels ?? [];
+        int idx = Math.Clamp((int)MathF.Round(module.GetParameter(paramIdx)), 0, Math.Max(0, labels.Length - 1));
+        string preview = idx < labels.Length ? labels[idx] : idx.ToString();
+
+        ImGui.SetNextItemWidth(width);
+        if (ImGui.BeginCombo($"##p{paramIdx}", $"{p.Name}: {preview}"))
+        {
+            for (int i = 0; i < labels.Length; i++)
+            {
+                if (ImGui.Selectable(labels[i], i == idx))
+                {
+                    module.SetParameter(paramIdx, i);
+                    commitUndo = true;
+                }
+            }
+            ImGui.EndCombo();
+        }
+    }
+
+    private static string FormatTime(float seconds)
+    {
+        int total = Math.Max(0, (int)seconds);
+        int mins = total / 60;
+        int secs = total % 60;
+        return $"{mins:00}:{secs:00}";
+    }
+
+    private static string Truncate(string text, int maxLen) =>
+        text.Length <= maxLen ? text : string.Concat(text.AsSpan(0, maxLen - 3), "...");
+}

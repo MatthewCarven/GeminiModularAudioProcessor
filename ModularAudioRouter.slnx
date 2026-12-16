@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/external/">
+    <Project Path="external/ImPatch/src/ImPatch/ImPatch.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/ModularAudioRouter.Core/ModularAudioRouter.Core.csproj" />
+    <Project Path="src/ModularAudioRouter.Audio.Windows/ModularAudioRouter.Audio.Windows.csproj" />
+    <Project Path="src/ModularAudioRouter.App/ModularAudioRouter.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ModularAudioRouter.Tests/ModularAudioRouter.Tests.csproj" />
+  </Folder>
+</Solution>

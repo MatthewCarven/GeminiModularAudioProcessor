@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "file_reader",
+      "x": 40,
+      "y": 140,
+      "bypassed": false,
+      "parameters": {
+        "gain_db": 0,
+        "loop": 1
+      }
+    },
+    {
+      "id": 2,
+      "typeId": "cv_utility",
+      "customLabel": "Auto-Wah Env",
+      "x": 340,
+      "y": 320,
+      "bypassed": false,
+      "parameters": {
+        "env_attack_ms": 8,
+        "env_release_ms": 140,
+        "env_gain": 3.5,
+        "math_op": 0,
+        "scale": 1.0,
+        "offset": 0.0,
+        "clamp": 2
+      }
+    },
+    {
+      "id": 3,
+      "typeId": "equalizer",
+      "customLabel": "Dynamic CV EQ",
+      "x": 640,
+      "y": 60,
+      "bypassed": false,
+      "parameters": {
+        "b1_freq": 90,
+        "b1_gain": 2.0,
+        "b1_q": 0.707,
+        "b2_freq": 300,
+        "b2_gain": -3.0,
+        "b2_q": 1.6,
+        "b3_freq": 1000,
+        "b3_gain": -4.0,
+        "b3_q": 2.2,
+        "b4_freq": 3200,
+        "b4_gain": 4.0,
+        "b4_q": 1.8,
+        "b5_freq": 9500,
+        "b5_gain": 1.0,
+        "b5_q": 0.707,
+        "spread_base": -0.2,
+        "spread_cv_depth": 1.2,
+        "shift_cv_depth": 1.0,
+        "band_gain_cv_depth": 0.75
+      }
+    },
+    {
+      "id": 4,
+      "typeId": "meter_scope",
+      "x": 1000,
+      "y": 80,
+      "bypassed": false,
+      "parameters": {}
+    },
+    {
+      "id": 5,
+      "typeId": "speaker_out",
+      "x": 1300,
+      "y": 80,
+      "bypassed": false,
+      "parameters": {
+        "volume_db": 0,
+        "mute": 0,
+        "soft_limit": 1
+      }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 2, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 5, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 6, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 7, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 5, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}
