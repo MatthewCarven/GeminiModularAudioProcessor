@@ -11,6 +11,30 @@ namespace ModularAudioRouter.App.UI.Renderers;
 
 public static class ModuleNodeRenderers
 {
+    /// <summary>
+    /// Deterministic inner content width for each module node so right-aligned output pin labels
+    /// sit flush against the right edge of the node with zero frame-to-frame width creep.
+    /// </summary>
+    public static float GetNodeBodyWidth(IAudioModule module) => module switch
+    {
+        EqualizerModule => 308f,
+        SpectrumAnalyzerModule => 290f,
+        KeyboardCvModule => 285f,
+        PossibilitySeqModule or PossibilitySelectorModule or PossibilityAudioRouterModule => 275f,
+        MixerModule => 268f,
+        SequencerModule => 265f,
+        FileReaderModule or MeterScopeModule or DiskWriterModule => 230f,
+        AudioInputModule => 225f,
+        SvfFilterModule or CompressorModule or QuantizerModule => 215f,
+        AdsrModule or DistortionModule => 205f,
+        ChorusFlangerModule => 200f,
+        EchoModule or ReverbModule or SpeakerOutModule or ClockModule or CrossfaderModule => 195f,
+        CvUtilityModule => 190f,
+        OscillatorModule or KickDrumModule or SnareDrumModule or HiHatModule or ClapModule or GainPanModule => 185f,
+        LfoModule => 180f,
+        _ => 180f,
+    };
+
     public static void RenderModuleBody(IAudioModule module, AppController controller, out bool commitUndo)
     {
         commitUndo = false;
@@ -196,11 +220,11 @@ public static class ModuleNodeRenderers
 
     private static void RenderAudioInput(AudioInputModule ai, AppController controller, ref bool commitUndo)
     {
-        const float w = 220f;
+        const float w = 225f;
         int modeIdx = (int)ai.CaptureMode;
         string modeLabel = modeIdx == 0 ? "Microphone" : "System Audio (Loopback)";
         ImGui.SetNextItemWidth(w);
-        if (ImGui.BeginCombo("Mode##aimode", modeLabel))
+        if (ImGui.BeginCombo("##aimode", $"Mode: {modeLabel}"))
         {
             if (ImGui.Selectable("Microphone", modeIdx == 0))
             {
@@ -588,13 +612,13 @@ public static class ModuleNodeRenderers
 
     private static void RenderEqualizer(EqualizerModule eq, AppController controller, ref bool commitUndo)
     {
-        const float w = 275f;
+        const float w = 308f;
         RenderBypassToggle(eq, ref commitUndo);
 
         // Real-time CV-modulated frequency response plot
-        EqCurveWidget.DrawResponseCurve(eq, controller.Engine.SampleRate, w, 92f);
+        EqCurveWidget.DrawResponseCurve(eq, controller.Engine.SampleRate, w, 96f);
 
-        // Compact 5-band gain sliders + Freq/Q row
+        // Compact 5-band gain sliders + Freq/Q row with clean horizontal breathing room
         string[] labels = ["B1 Low", "B2 LoM", "B3 Mid", "B4 HiM", "B5 Hi "];
         for (int b = 0; b < EqualizerModule.BandCount; b++)
         {
@@ -602,25 +626,25 @@ public static class ModuleNodeRenderers
             float gain = eq.GetParameter(EqualizerModule.BandGainParam(b));
             float freq = eq.GetParameter(EqualizerModule.BandFreqParam(b));
 
-            ImGui.SetNextItemWidth(135f);
-            if (ImGui.SliderFloat($"##g", ref gain, -18f, 18f, $"{labels[b]} {gain:+0.0;-0.0;0.0} dB"))
+            ImGui.SetNextItemWidth(142f);
+            if (ImGui.SliderFloat("##g", ref gain, -18f, 18f, $"{labels[b]} {gain:+0.0;-0.0;0.0} dB"))
             {
                 eq.SetParameter(EqualizerModule.BandGainParam(b), gain);
             }
             if (ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
 
-            ImGui.SameLine();
-            ImGui.SetNextItemWidth(85f);
-            if (ImGui.SliderFloat("##f", ref freq, 20f, 18000f, $"{freq:0}Hz", ImGuiSliderFlags.Logarithmic))
+            ImGui.SameLine(0f, 6f);
+            ImGui.SetNextItemWidth(94f);
+            if (ImGui.SliderFloat("##f", ref freq, 20f, 18000f, $"{freq:0} Hz", ImGuiSliderFlags.Logarithmic))
             {
                 eq.SetParameter(EqualizerModule.BandFreqParam(b), freq);
             }
             if (ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
 
-            ImGui.SameLine();
+            ImGui.SameLine(0f, 6f);
             float q = eq.GetParameter(EqualizerModule.BandQParam(b));
-            ImGui.SetNextItemWidth(42f);
-            if (ImGui.SliderFloat("##q", ref q, 0.3f, 10f, $"Q{q:0.0}", ImGuiSliderFlags.Logarithmic))
+            ImGui.SetNextItemWidth(60f);
+            if (ImGui.SliderFloat("##q", ref q, 0.3f, 10f, $"Q {q:0.0}", ImGuiSliderFlags.Logarithmic))
             {
                 eq.SetParameter(EqualizerModule.BandQParam(b), q);
             }
@@ -740,26 +764,26 @@ public static class ModuleNodeRenderers
 
     private static void RenderMixer(MixerModule mix, ref bool commitUndo)
     {
-        const float w = 230f;
+        const float w = 268f;
         for (int ch = 0; ch < MixerModule.ChannelCount; ch++)
         {
             ImGui.PushID(ch);
             float g = mix.GetParameter(MixerModule.ChGainParam(ch));
-            ImGui.SetNextItemWidth(120f);
-            if (ImGui.SliderFloat("##cg", ref g, -60f, 12f, $"Ch{ch + 1} {g:+0.0;-0.0;0.0}dB"))
+            ImGui.SetNextItemWidth(164f);
+            if (ImGui.SliderFloat("##cg", ref g, -60f, 12f, $"Ch {ch + 1}: {g:+0.0;-0.0;0.0} dB"))
             {
                 mix.SetParameter(MixerModule.ChGainParam(ch), g);
             }
             if (ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
 
-            ImGui.SameLine();
+            ImGui.SameLine(0f, 8f);
             bool mute = mix.GetParameter(MixerModule.ChMuteParam(ch)) >= 0.5f;
             if (ImGui.Checkbox("M", ref mute))
             {
                 mix.SetParameter(MixerModule.ChMuteParam(ch), mute ? 1f : 0f);
                 commitUndo = true;
             }
-            ImGui.SameLine();
+            ImGui.SameLine(0f, 6f);
             bool solo = mix.GetParameter(MixerModule.ChSoloParam(ch)) >= 0.5f;
             if (ImGui.Checkbox("S", ref solo))
             {

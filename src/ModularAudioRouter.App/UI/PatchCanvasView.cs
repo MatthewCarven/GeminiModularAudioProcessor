@@ -98,7 +98,8 @@ public sealed class PatchCanvasView
                 anyUndoCommit = true;
             }
 
-            // Output pins (Circle = Audio, Triangle = CV)
+            // Output pins (Circle = Audio, Triangle = CV) — right-aligned flush beside the right-edge output pins
+            float bodyWidth = ModuleNodeRenderers.GetNodeBodyWidth(mod);
             for (int p = 0; p < mod.Outputs.Count; p++)
             {
                 PortDescriptor port = mod.Outputs[p];
@@ -107,6 +108,15 @@ public sealed class PatchCanvasView
                 string label = port.Kind == PortKind.Cv && !port.Name.Contains("CV", StringComparison.OrdinalIgnoreCase)
                     ? $"{port.Name} [CV]"
                     : port.Name;
+
+                float textWidth = ImGui.CalcTextSize(label).X;
+                float pad = MathF.Max(0f, bodyWidth - textWidth);
+                if (pad > 1f)
+                {
+                    ImGui.Dummy(new Vector2(pad, 0f));
+                    ImGui.SameLine(0f, 0f);
+                }
+
                 ImGui.TextUnformatted(label);
                 NodeEditor.EndOutputAttribute();
             }
