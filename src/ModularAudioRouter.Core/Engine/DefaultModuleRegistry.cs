@@ -24,6 +24,26 @@ public static class DefaultModuleRegistry
             "Anti-aliased oscillator & noise source with 1V/Oct Pitch CV, FM CV, and Amp CV.",
             id => new OscillatorModule(id)));
 
+        registry.Register(new ModuleRegistration(
+            "kick_drum", "Kick Drum", ModuleCategory.Input,
+            "Analog 808/909 kick drum with exponential pitch sweep, beater click, drive, and 1V/Oct pitch CV.",
+            id => new KickDrumModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "snare_drum", "Snare Drum", ModuleCategory.Input,
+            "Analog snare drum combining dual-modal resonant shell tone and SVF-filtered snare wires.",
+            id => new SnareDrumModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "hihat_drum", "Hi-Hat (808 Metal)", ModuleCategory.Input,
+            "TR-808 6-oscillator metallic hi-hat with separate Closed/Open triggers and authentic choke.",
+            id => new HiHatModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "clap_drum", "Hand Clap", ModuleCategory.Input,
+            "Multi-burst analog hand clap with staggered micro-slaps and stereo resonant tail.",
+            id => new ClapModule(id)));
+
         // Control Voltage (CV)
         registry.Register(new ModuleRegistration(
             "lfo", "LFO", ModuleCategory.Cv,
@@ -66,6 +86,11 @@ public static class DefaultModuleRegistry
             id => new PossibilitySelectorModule(id)));
 
         // Effects
+        registry.Register(new ModuleRegistration(
+            "svf_filter", "Resonant SVF Filter", ModuleCategory.Effect,
+            "Zero-delay feedback Cytomic TPT filter with simultaneous LP/BP/HP/Notch, Cutoff/Res CV, and live curve.",
+            id => new SvfFilterModule(id)));
+
         registry.Register(new ModuleRegistration(
             "equalizer", "5-Band CV Equalizer", ModuleCategory.Effect,
             "5-band EQ with Spread CV (pitch separation), Shift CV, per-band loudness CV, and live response curve.",

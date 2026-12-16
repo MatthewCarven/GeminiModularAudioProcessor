@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "clock",
+      "customLabel": "Acid Clock 132",
+      "x": 20,
+      "y": 90,
+      "bypassed": false,
+      "parameters": { "bpm": 132, "swing": 0.12, "pulse_width": 0.45, "run": 1, "bpm_cv_depth": 30 }
+    },
+    {
+      "id": 2,
+      "typeId": "sequencer",
+      "customLabel": "303 Bass Pattern",
+      "x": 270,
+      "y": 50,
+      "bypassed": false,
+      "parameters": { "step_count": 8, "direction": 0, "range_octaves": 1.0, "glide_ms": 22, "gate_length": 0.50 },
+      "customState": {
+        "steps": [
+          { "v": 0.0, "g": true, "a": true },
+          { "v": 0.0, "g": true, "a": false },
+          { "v": 0.25, "g": true, "a": false },
+          { "v": 0.58, "g": true, "a": true },
+          { "v": 0.0, "g": false, "a": false },
+          { "v": 0.42, "g": true, "a": false },
+          { "v": 0.83, "g": true, "a": true },
+          { "v": 0.25, "g": true, "a": false },
+          { "v": 0.0, "g": true, "a": false },
+          { "v": 0.0, "g": true, "a": false },
+          { "v": 0.0, "g": true, "a": false },
+          { "v": 0.0, "g": true, "a": false },
+          { "v": 0.0, "g": true, "a": false },
+          { "v": 0.0, "g": true, "a": false },
+          { "v": 0.0, "g": true, "a": false },
+          { "v": 0.0, "g": true, "a": false }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "typeId": "quantizer",
+      "customLabel": "Minor Pentatonic",
+      "x": 600,
+      "y": 40,
+      "bypassed": false,
+      "parameters": { "scale": 4, "root_note": 0, "octave_shift": 0, "input_scale": 1.0 }
+    },
+    {
+      "id": 4,
+      "typeId": "adsr",
+      "customLabel": "Filter + VCA Env",
+      "x": 600,
+      "y": 330,
+      "bypassed": false,
+      "parameters": { "attack_ms": 4, "decay_ms": 165, "sustain": 0.12, "release_ms": 180, "curve": 0.72 }
+    },
+    {
+      "id": 5,
+      "typeId": "lfo",
+      "customLabel": "Slow Res Sweep",
+      "x": 880,
+      "y": 370,
+      "bypassed": false,
+      "parameters": { "waveform": 0, "rate_hz": 0.22, "depth": 0.45, "polarity": 0, "rate_cv_depth": 1.0, "phase_deg": 0 }
+    },
+    {
+      "id": 6,
+      "typeId": "oscillator",
+      "customLabel": "Saw Bass VCO",
+      "x": 880,
+      "y": 60,
+      "bypassed": false,
+      "parameters": { "waveform": 2, "freq_hz": 82.41, "fine_cents": 0, "pitch_cv_depth": 1.0, "fm_depth_hz": 0, "level": 0.55, "amp_cv_mode": 1 }
+    },
+    {
+      "id": 7,
+      "typeId": "svf_filter",
+      "customLabel": "Acid TPT SVF",
+      "x": 1150,
+      "y": 60,
+      "bypassed": false,
+      "parameters": { "mode": 0, "cutoff_hz": 240, "resonance": 0.72, "drive": 2.8, "cutoff_cv_depth": 3.5, "res_cv_depth": 0.25 }
+    },
+    {
+      "id": 8,
+      "typeId": "echo",
+      "x": 1440,
+      "y": 60,
+      "bypassed": false,
+      "parameters": { "delay_ms": 341, "feedback": 0.45, "ping_pong": 1, "damping_hz": 4200, "mix": 0.28, "time_cv_depth_ms": 200, "fb_cv_depth": 0.3, "mix_cv_depth": 0.3 }
+    },
+    {
+      "id": 9,
+      "typeId": "reverb",
+      "x": 1700,
+      "y": 60,
+      "bypassed": false,
+      "parameters": { "room_size": 0.70, "damping": 0.50, "pre_delay_ms": 10, "width": 1.0, "mix": 0.22, "freeze": 0, "room_cv_depth": 0.25, "mix_cv_depth": 0.35 }
+    },
+    {
+      "id": 10,
+      "typeId": "meter_scope",
+      "x": 1960,
+      "y": 60,
+      "bypassed": false,
+      "parameters": {}
+    },
+    {
+      "id": 11,
+      "typeId": "speaker_out",
+      "x": 2250,
+      "y": 60,
+      "bypassed": false,
+      "parameters": { "volume_db": -3, "mute": 0, "soft_limit": 1 }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 2, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 1, "sourcePortIndex": 4, "targetNodeId": 2, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 2, "sourcePortIndex": 1, "targetNodeId": 4, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 2, "sourcePortIndex": 2, "targetNodeId": 4, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 6, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 7, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 8, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 9, "sourceNodeId": 5, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 10, "sourceNodeId": 6, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 11, "sourceNodeId": 7, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 12, "sourceNodeId": 8, "sourcePortIndex": 0, "targetNodeId": 9, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 13, "sourceNodeId": 9, "sourcePortIndex": 0, "targetNodeId": 10, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 14, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 10, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 15, "sourceNodeId": 10, "sourcePortIndex": 0, "targetNodeId": 11, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}

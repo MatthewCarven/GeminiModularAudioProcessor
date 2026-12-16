@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "clock",
+      "customLabel": "Kit Clock 128 BPM",
+      "x": 20,
+      "y": 180,
+      "bypassed": false,
+      "parameters": { "bpm": 128, "swing": 0.18, "pulse_width": 0.45, "run": 1, "bpm_cv_depth": 30 }
+    },
+    {
+      "id": 2,
+      "typeId": "possibility_seq",
+      "customLabel": "Whether (16 Bars)",
+      "x": 270,
+      "y": 110,
+      "bypassed": false,
+      "parameters": { "steps": 16, "mode": 0, "balanced": 1, "seed": 1 }
+    },
+    {
+      "id": 3,
+      "typeId": "possibility_selector",
+      "customLabel": "Kick/Snare/Hat/Clap",
+      "x": 600,
+      "y": 110,
+      "bypassed": false,
+      "parameters": {
+        "steps": 16, "mode": 0, "balanced": 1, "seed": 1,
+        "weight1": 1.0, "weight2": 1.0, "weight3": 1.0, "weight4": 0.45
+      }
+    },
+    {
+      "id": 4,
+      "typeId": "kick_drum",
+      "customLabel": "808 Kick",
+      "x": 960,
+      "y": -100,
+      "bypassed": false,
+      "parameters": { "tune_hz": 50, "decay_ms": 280, "pitch_sweep": 0.78, "pitch_decay_ms": 26, "click": 0.35, "drive": 2.0, "level": 0.90 }
+    },
+    {
+      "id": 5,
+      "typeId": "snare_drum",
+      "customLabel": "808 Snare",
+      "x": 960,
+      "y": 150,
+      "bypassed": false,
+      "parameters": { "tone_hz": 190, "snappy": 0.78, "decay_ms": 175, "wire_bright_hz": 2600, "drive": 1.6, "level": 0.80 }
+    },
+    {
+      "id": 6,
+      "typeId": "hihat_drum",
+      "customLabel": "808 Hi-Hat",
+      "x": 960,
+      "y": 380,
+      "bypassed": false,
+      "parameters": { "closed_decay_ms": 48, "open_decay_ms": 340, "metal_tone_hz": 265, "brightness_hz": 7400, "noise_mix": 0.35, "level": 0.60 }
+    },
+    {
+      "id": 7,
+      "typeId": "clap_drum",
+      "customLabel": "808 Clap",
+      "x": 960,
+      "y": 610,
+      "bypassed": false,
+      "parameters": { "tone_hz": 1250, "resonance": 0.48, "spread_ms": 11, "decay_ms": 220, "stereo_width": 0.70, "level": 0.80 }
+    },
+    {
+      "id": 8,
+      "typeId": "mixer",
+      "customLabel": "Drum Bus Mixer",
+      "x": 1250,
+      "y": 210,
+      "bypassed": false,
+      "parameters": {
+        "ch1_gain_db": 1.0, "ch1_pan": 0.0, "ch1_mute": 0, "ch1_solo": 0,
+        "ch2_gain_db": 0.0, "ch2_pan": -0.1, "ch2_mute": 0, "ch2_solo": 0,
+        "ch3_gain_db": -3.0, "ch3_pan": 0.25, "ch3_mute": 0, "ch3_solo": 0,
+        "ch4_gain_db": -1.0, "ch4_pan": -0.2, "ch4_mute": 0, "ch4_solo": 0,
+        "master_gain_db": 0.0
+      }
+    },
+    {
+      "id": 9,
+      "typeId": "reverb",
+      "customLabel": "Room Glue Reverb",
+      "x": 1540,
+      "y": 210,
+      "bypassed": false,
+      "parameters": { "room_size": 0.55, "damping": 0.55, "pre_delay_ms": 8, "width": 1.0, "mix": 0.15, "freeze": 0, "room_cv_depth": 0.25, "mix_cv_depth": 0.35 }
+    },
+    {
+      "id": 10,
+      "typeId": "meter_scope",
+      "x": 1800,
+      "y": 140,
+      "bypassed": false,
+      "parameters": {}
+    },
+    {
+      "id": 11,
+      "typeId": "speaker_out",
+      "x": 2090,
+      "y": 120,
+      "bypassed": false,
+      "parameters": { "volume_db": -2, "mute": 0, "soft_limit": 1 }
+    },
+    {
+      "id": 12,
+      "typeId": "disk_writer",
+      "x": 2090,
+      "y": 350,
+      "bypassed": false,
+      "parameters": { "gain_db": 0, "soft_limit": 1 }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 2, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 1, "sourcePortIndex": 4, "targetNodeId": 2, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 1, "sourcePortIndex": 4, "targetNodeId": 3, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 6, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 7, "sourceNodeId": 3, "sourcePortIndex": 1, "targetNodeId": 5, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 8, "sourceNodeId": 3, "sourcePortIndex": 2, "targetNodeId": 6, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 9, "sourceNodeId": 3, "sourcePortIndex": 3, "targetNodeId": 7, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 10, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 11, "sourceNodeId": 5, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 12, "sourceNodeId": 6, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 13, "sourceNodeId": 7, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 3, "bendPoints": [] },
+    { "id": 14, "sourceNodeId": 8, "sourcePortIndex": 0, "targetNodeId": 9, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 15, "sourceNodeId": 9, "sourcePortIndex": 0, "targetNodeId": 10, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 16, "sourceNodeId": 10, "sourcePortIndex": 0, "targetNodeId": 11, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 17, "sourceNodeId": 10, "sourcePortIndex": 0, "targetNodeId": 12, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}

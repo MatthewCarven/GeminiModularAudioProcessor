@@ -28,6 +28,18 @@ public static class ModuleNodeRenderers
                 case OscillatorModule osc:
                     RenderOscillator(osc, ref commitUndo);
                     break;
+                case KickDrumModule kick:
+                    RenderKickDrum(kick, ref commitUndo);
+                    break;
+                case SnareDrumModule snare:
+                    RenderSnareDrum(snare, ref commitUndo);
+                    break;
+                case HiHatModule hh:
+                    RenderHiHat(hh, ref commitUndo);
+                    break;
+                case ClapModule clap:
+                    RenderClap(clap, ref commitUndo);
+                    break;
                 case LfoModule lfo:
                     RenderLfo(lfo, ref commitUndo);
                     break;
@@ -54,6 +66,9 @@ public static class ModuleNodeRenderers
                     break;
                 case PossibilityAudioRouterModule prouter:
                     RenderPossibilityAudioRouter(prouter, ref commitUndo);
+                    break;
+                case SvfFilterModule svf:
+                    RenderSvfFilter(svf, controller, ref commitUndo);
                     break;
                 case EqualizerModule eq:
                     RenderEqualizer(eq, controller, ref commitUndo);
@@ -247,6 +262,76 @@ public static class ModuleNodeRenderers
         RenderParamSlider(osc, OscillatorModule.ParamLevel, w, ref commitUndo);
         RenderParamEnum(osc, OscillatorModule.ParamAmpCvMode, w, ref commitUndo);
         MeterWidgets.DrawStereoHorizontalMeter(osc.MeterPeakLeft, osc.MeterPeakRight, w);
+    }
+
+    private static void RenderKickDrum(KickDrumModule kick, ref bool commitUndo)
+    {
+        const float w = 185f;
+        if (ImGui.Button("Hit Kick", new Vector2(w, 0f))) kick.TriggerManualHit();
+        RenderParamSlider(kick, KickDrumModule.ParamTuneHz, w, ref commitUndo);
+        RenderParamSlider(kick, KickDrumModule.ParamDecayMs, w, ref commitUndo);
+        RenderParamSlider(kick, KickDrumModule.ParamPitchSweep, w, ref commitUndo);
+        RenderParamSlider(kick, KickDrumModule.ParamPitchDecayMs, w, ref commitUndo);
+        RenderParamSlider(kick, KickDrumModule.ParamClick, w, ref commitUndo);
+        RenderParamSlider(kick, KickDrumModule.ParamDrive, w, ref commitUndo);
+        RenderParamSlider(kick, KickDrumModule.ParamLevel, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(kick.MeterPeakLeft, kick.MeterPeakRight, w);
+    }
+
+    private static void RenderSnareDrum(SnareDrumModule snare, ref bool commitUndo)
+    {
+        const float w = 185f;
+        if (ImGui.Button("Hit Snare", new Vector2(w, 0f))) snare.TriggerManualHit();
+        RenderParamSlider(snare, SnareDrumModule.ParamToneHz, w, ref commitUndo);
+        RenderParamSlider(snare, SnareDrumModule.ParamSnappy, w, ref commitUndo);
+        RenderParamSlider(snare, SnareDrumModule.ParamDecayMs, w, ref commitUndo);
+        RenderParamSlider(snare, SnareDrumModule.ParamWireBrightHz, w, ref commitUndo);
+        RenderParamSlider(snare, SnareDrumModule.ParamDrive, w, ref commitUndo);
+        RenderParamSlider(snare, SnareDrumModule.ParamLevel, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(snare.MeterPeakLeft, snare.MeterPeakRight, w);
+    }
+
+    private static void RenderHiHat(HiHatModule hh, ref bool commitUndo)
+    {
+        const float w = 185f;
+        if (ImGui.Button("Closed", new Vector2(89f, 0f))) hh.TriggerManualClosed();
+        ImGui.SameLine();
+        if (ImGui.Button("Open", new Vector2(88f, 0f))) hh.TriggerManualOpen();
+        RenderParamSlider(hh, HiHatModule.ParamClosedDecayMs, w, ref commitUndo);
+        RenderParamSlider(hh, HiHatModule.ParamOpenDecayMs, w, ref commitUndo);
+        RenderParamSlider(hh, HiHatModule.ParamMetalToneHz, w, ref commitUndo);
+        RenderParamSlider(hh, HiHatModule.ParamBrightnessHz, w, ref commitUndo);
+        RenderParamSlider(hh, HiHatModule.ParamNoiseMix, w, ref commitUndo);
+        RenderParamSlider(hh, HiHatModule.ParamLevel, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(hh.MeterPeakLeft, hh.MeterPeakRight, w);
+    }
+
+    private static void RenderClap(ClapModule clap, ref bool commitUndo)
+    {
+        const float w = 185f;
+        if (ImGui.Button("Hit Clap", new Vector2(w, 0f))) clap.TriggerManualHit();
+        RenderParamSlider(clap, ClapModule.ParamToneHz, w, ref commitUndo);
+        RenderParamSlider(clap, ClapModule.ParamResonance, w, ref commitUndo);
+        RenderParamSlider(clap, ClapModule.ParamSpreadMs, w, ref commitUndo);
+        RenderParamSlider(clap, ClapModule.ParamDecayMs, w, ref commitUndo);
+        RenderParamSlider(clap, ClapModule.ParamStereoWidth, w, ref commitUndo);
+        RenderParamSlider(clap, ClapModule.ParamLevel, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(clap.MeterPeakLeft, clap.MeterPeakRight, w);
+    }
+
+    private static void RenderSvfFilter(SvfFilterModule svf, AppController controller, ref bool commitUndo)
+    {
+        const float w = 215f;
+        RenderBypassToggle(svf, ref commitUndo);
+        FilterCurveWidget.DrawFilterResponse(svf, controller.Engine.SampleRate, w, 78f);
+        ImGui.TextUnformatted($"Live: {svf.LiveCutoffHz:0} Hz | Res {svf.LiveResonance:0.00}");
+        RenderParamEnum(svf, SvfFilterModule.ParamMode, w, ref commitUndo);
+        RenderParamSlider(svf, SvfFilterModule.ParamCutoffHz, w, ref commitUndo);
+        RenderParamSlider(svf, SvfFilterModule.ParamResonance, w, ref commitUndo);
+        RenderParamSlider(svf, SvfFilterModule.ParamDrive, w, ref commitUndo);
+        RenderParamSlider(svf, SvfFilterModule.ParamCutoffCvDepth, w, ref commitUndo);
+        RenderParamSlider(svf, SvfFilterModule.ParamResCvDepth, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(svf.MeterPeakLeft, svf.MeterPeakRight, w);
     }
 
     private static void RenderLfo(LfoModule lfo, ref bool commitUndo)
