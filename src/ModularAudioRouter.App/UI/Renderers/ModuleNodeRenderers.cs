@@ -25,9 +25,11 @@ public static class ModuleNodeRenderers
         SequencerModule => 265f,
         VocoderModule => 250f,
         GranularCloudModule => 245f,
+        ChordSynthModule => 235f,
         FileReaderModule or MeterScopeModule or DiskWriterModule => 230f,
         AudioInputModule or SpeakerOutModule => 225f,
-        SvfFilterModule or CompressorModule or QuantizerModule => 215f,
+        FmVoiceModule => 220f,
+        SvfFilterModule or CompressorModule or QuantizerModule or PluckedStringModule => 215f,
         AdsrModule or DistortionModule or PitchShifterModule => 205f,
         ChorusFlangerModule => 200f,
         EchoModule or ReverbModule or ClockModule or CrossfaderModule => 195f,
@@ -65,6 +67,15 @@ public static class ModuleNodeRenderers
                     break;
                 case ClapModule clap:
                     RenderClap(clap, ref commitUndo);
+                    break;
+                case PluckedStringModule harp:
+                    RenderPluckedString(harp, ref commitUndo);
+                    break;
+                case ChordSynthModule chord:
+                    RenderChordSynth(chord, ref commitUndo);
+                    break;
+                case FmVoiceModule fm:
+                    RenderFmVoice(fm, ref commitUndo);
                     break;
                 case LfoModule lfo:
                     RenderLfo(lfo, ref commitUndo);
@@ -213,10 +224,15 @@ public static class ModuleNodeRenderers
         float dur = (float)Math.Max(0.01, fr.DurationSeconds);
         float pos = Math.Clamp((float)fr.PositionSeconds, 0f, dur);
         ImGui.SetNextItemWidth(w);
-        if (ImGui.SliderFloat("##seek", ref pos, 0f, dur, $"{FormatTime(pos)} / {FormatTime(dur)}"))
+        if (ImGui.SliderFloat("##seek", ref pos, 0f, dur, $"{FormatTime(pos)} / {FormatTime(dur)}", ImGuiSliderFlags.NoInput))
         {
             fr.Seek(pos);
         }
+        ValueInputPopup.AttachToLastSlider(
+            $"{fr.DisplayName} — Seek Position",
+            pos, 0f, dur, 0f, ValueInputKind.Float, "s",
+            val => fr.Seek(val),
+            commitUndo: false);
 
         RenderParamSlider(fr, FileReaderModule.ParamGainDb, w, ref commitUndo);
         RenderParamCheckbox(fr, FileReaderModule.ParamLoop, ref commitUndo);
@@ -372,6 +388,106 @@ public static class ModuleNodeRenderers
         MeterWidgets.DrawStereoHorizontalMeter(clap.MeterPeakLeft, clap.MeterPeakRight, w);
     }
 
+    private static void RenderPluckedString(PluckedStringModule harp, ref bool commitUndo)
+    {
+        const float w = 215f;
+        if (ImGui.Button("Pluck String", new Vector2(w, 0f))) harp.TriggerManualPluck();
+        SynthPackWidgets.DrawPluckedStringsVisualizer(harp, w, 50f);
+        RenderParamSlider(harp, PluckedStringModule.ParamTuneHz, w, ref commitUndo);
+        RenderParamSlider(harp, PluckedStringModule.ParamDecaySec, w, ref commitUndo);
+        RenderParamSlider(harp, PluckedStringModule.ParamDamping, w, ref commitUndo);
+        RenderParamSlider(harp, PluckedStringModule.ParamPluckPos, w, ref commitUndo);
+        RenderParamSlider(harp, PluckedStringModule.ParamHardness, w, ref commitUndo);
+        RenderParamSlider(harp, PluckedStringModule.ParamBodyRes, w, ref commitUndo);
+        RenderParamSlider(harp, PluckedStringModule.ParamStereoWidth, w, ref commitUndo);
+        RenderParamSlider(harp, PluckedStringModule.ParamLevel, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(harp.MeterPeakLeft, harp.MeterPeakRight, w);
+    }
+
+    private static void RenderChordSynth(ChordSynthModule chord, ref bool commitUndo)
+    {
+        const float w = 235f;
+        SynthPackWidgets.DrawChordPianoDiagram(chord, w, 48f);
+        RenderParamEnum(chord, ChordSynthModule.ParamWaveform, w, ref commitUndo);
+        RenderParamSlider(chord, ChordSynthModule.ParamRootHz, w, ref commitUndo);
+        RenderParamEnum(chord, ChordSynthModule.ParamChordType, w, ref commitUndo);
+        RenderParamEnum(chord, ChordSynthModule.ParamInversion, w, ref commitUndo);
+        RenderParamSlider(chord, ChordSynthModule.ParamDetuneCents, w, ref commitUndo);
+        RenderParamSlider(chord, ChordSynthModule.ParamSubLevel, w, ref commitUndo);
+        RenderParamSlider(chord, ChordSynthModule.ParamStereoSpread, w, ref commitUndo);
+        RenderParamSlider(chord, ChordSynthModule.ParamLevel, w, ref commitUndo);
+        RenderParamEnum(chord, ChordSynthModule.ParamAmpCvMode, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(chord.MeterPeakLeft, chord.MeterPeakRight, w);
+    }
+
+    private static void RenderFmVoice(FmVoiceModule fm, ref bool commitUndo)
+    {
+        const float w = 220f;
+        if (ImGui.Button("Hit FM Note", new Vector2(w, 0f))) fm.TriggerManualHit();
+
+        // One-click classic DX7 operator voice presets
+        const float pBtnW = 51f;
+        if (ImGui.Button("EP", new Vector2(pBtnW, 0f)))
+        {
+            fm.SetParameter(FmVoiceModule.ParamModRatio, 1.0f);
+            fm.SetParameter(FmVoiceModule.ParamFmIndex, 2.2f);
+            fm.SetParameter(FmVoiceModule.ParamIndexDecayMs, 380f);
+            fm.SetParameter(FmVoiceModule.ParamFeedback, 0.08f);
+            fm.SetParameter(FmVoiceModule.ParamAmpDecayMs, 1600f);
+            fm.SetParameter(FmVoiceModule.ParamSustain, 0.35f);
+            fm.TriggerManualHit();
+            commitUndo = true;
+        }
+        ImGui.SameLine(0f, 5f);
+        if (ImGui.Button("Bell", new Vector2(pBtnW, 0f)))
+        {
+            fm.SetParameter(FmVoiceModule.ParamModRatio, 3.50f);
+            fm.SetParameter(FmVoiceModule.ParamFmIndex, 3.8f);
+            fm.SetParameter(FmVoiceModule.ParamIndexDecayMs, 520f);
+            fm.SetParameter(FmVoiceModule.ParamFeedback, 0.05f);
+            fm.SetParameter(FmVoiceModule.ParamAmpDecayMs, 1900f);
+            fm.SetParameter(FmVoiceModule.ParamSustain, 0.0f);
+            fm.TriggerManualHit();
+            commitUndo = true;
+        }
+        ImGui.SameLine(0f, 5f);
+        if (ImGui.Button("Tube", new Vector2(pBtnW, 0f)))
+        {
+            fm.SetParameter(FmVoiceModule.ParamModRatio, 2.76f);
+            fm.SetParameter(FmVoiceModule.ParamFmIndex, 5.0f);
+            fm.SetParameter(FmVoiceModule.ParamIndexDecayMs, 680f);
+            fm.SetParameter(FmVoiceModule.ParamFeedback, 0.15f);
+            fm.SetParameter(FmVoiceModule.ParamAmpDecayMs, 2400f);
+            fm.SetParameter(FmVoiceModule.ParamSustain, 0.0f);
+            fm.TriggerManualHit();
+            commitUndo = true;
+        }
+        ImGui.SameLine(0f, 5f);
+        if (ImGui.Button("Bass", new Vector2(pBtnW, 0f)))
+        {
+            fm.SetParameter(FmVoiceModule.ParamModRatio, 0.50f);
+            fm.SetParameter(FmVoiceModule.ParamFmIndex, 4.4f);
+            fm.SetParameter(FmVoiceModule.ParamIndexDecayMs, 140f);
+            fm.SetParameter(FmVoiceModule.ParamFeedback, 0.55f);
+            fm.SetParameter(FmVoiceModule.ParamAmpDecayMs, 420f);
+            fm.SetParameter(FmVoiceModule.ParamSustain, 0.20f);
+            fm.TriggerManualHit();
+            commitUndo = true;
+        }
+
+        SynthPackWidgets.DrawFmOperatorDiagram(fm, w, 48f);
+        RenderParamSlider(fm, FmVoiceModule.ParamFreqHz, w, ref commitUndo);
+        RenderParamSlider(fm, FmVoiceModule.ParamModRatio, w, ref commitUndo);
+        RenderParamSlider(fm, FmVoiceModule.ParamFmIndex, w, ref commitUndo);
+        RenderParamSlider(fm, FmVoiceModule.ParamIndexDecayMs, w, ref commitUndo);
+        RenderParamSlider(fm, FmVoiceModule.ParamFeedback, w, ref commitUndo);
+        RenderParamSlider(fm, FmVoiceModule.ParamAmpDecayMs, w, ref commitUndo);
+        RenderParamSlider(fm, FmVoiceModule.ParamSustain, w, ref commitUndo);
+        RenderParamSlider(fm, FmVoiceModule.ParamStereoShimmer, w, ref commitUndo);
+        RenderParamSlider(fm, FmVoiceModule.ParamLevel, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(fm.MeterPeakLeft, fm.MeterPeakRight, w);
+    }
+
     private static void RenderSvfFilter(SvfFilterModule svf, AppController controller, ref bool commitUndo)
     {
         const float w = 215f;
@@ -465,11 +581,15 @@ public static class ModuleNodeRenderers
 
         int steps = Math.Clamp((int)MathF.Round(seq.GetParameter(SequencerModule.ParamStepCount)), 2, SequencerModule.MaxSteps);
         ImGui.SetNextItemWidth(w);
-        if (ImGui.SliderInt("##steps", ref steps, 2, 16, "Steps: %d"))
+        if (ImGui.SliderInt("##steps", ref steps, 2, 16, "Steps: %d", ImGuiSliderFlags.NoInput))
         {
             seq.SetParameter(SequencerModule.ParamStepCount, steps);
         }
-        if (ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+        bool openedSteps = ValueInputPopup.AttachToLastSlider(
+            $"{seq.DisplayName} — Steps",
+            steps, 2f, 16f, seq.Parameters[SequencerModule.ParamStepCount].Default, ValueInputKind.Integer, "",
+            val => seq.SetParameter(SequencerModule.ParamStepCount, val));
+        if (!openedSteps && ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
 
         RenderParamEnum(seq, SequencerModule.ParamDirection, w, ref commitUndo);
         RenderParamSlider(seq, SequencerModule.ParamRangeOctaves, w, ref commitUndo);
@@ -505,11 +625,15 @@ public static class ModuleNodeRenderers
 
         int oct = (int)MathF.Round(quant.GetParameter(QuantizerModule.ParamOctaveShift));
         ImGui.SetNextItemWidth(w);
-        if (ImGui.SliderInt("##qoct", ref oct, -3, 3, "Octave Shift: %+d"))
+        if (ImGui.SliderInt("##qoct", ref oct, -3, 3, "Octave Shift: %+d", ImGuiSliderFlags.NoInput))
         {
             quant.SetParameter(QuantizerModule.ParamOctaveShift, oct);
         }
-        if (ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+        bool openedOct = ValueInputPopup.AttachToLastSlider(
+            $"{quant.DisplayName} — Octave Shift",
+            oct, -3f, 3f, quant.Parameters[QuantizerModule.ParamOctaveShift].Default, ValueInputKind.Integer, "oct",
+            val => quant.SetParameter(QuantizerModule.ParamOctaveShift, val));
+        if (!openedOct && ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
 
         RenderParamSlider(quant, QuantizerModule.ParamInputScale, w, ref commitUndo);
     }
@@ -522,11 +646,15 @@ public static class ModuleNodeRenderers
 
         int steps = Math.Clamp((int)MathF.Round(seq.GetParameter(PossibilitySeqModule.ParamSteps)), 1, PossibilityMath.MaxSteps);
         ImGui.SetNextItemWidth(w);
-        if (ImGui.SliderInt("##psteps", ref steps, 1, 16, "Steps: %d"))
+        if (ImGui.SliderInt("##psteps", ref steps, 1, 16, "Steps: %d", ImGuiSliderFlags.NoInput))
         {
             seq.SetParameter(PossibilitySeqModule.ParamSteps, steps);
         }
-        if (ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+        bool openedPSteps = ValueInputPopup.AttachToLastSlider(
+            $"{seq.DisplayName} — Steps",
+            steps, 1f, 16f, seq.Parameters[PossibilitySeqModule.ParamSteps].Default, ValueInputKind.Integer, "",
+            val => seq.SetParameter(PossibilitySeqModule.ParamSteps, val));
+        if (!openedPSteps && ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
 
         RenderParamEnum(seq, PossibilitySeqModule.ParamMode, w, ref commitUndo);
         RenderParamCheckbox(seq, PossibilitySeqModule.ParamBalanced, ref commitUndo);
@@ -547,11 +675,15 @@ public static class ModuleNodeRenderers
         if (gridCommit) commitUndo = true;
 
         ImGui.SetNextItemWidth(w);
-        if (ImGui.SliderInt("##pssteps", ref steps, 1, 16, "Steps: %d"))
+        if (ImGui.SliderInt("##pssteps", ref steps, 1, 16, "Steps: %d", ImGuiSliderFlags.NoInput))
         {
             sel.SetParameter(PossibilitySelectorModule.ParamSteps, steps);
         }
-        if (ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+        bool openedPsSteps = ValueInputPopup.AttachToLastSlider(
+            $"{sel.DisplayName} — Steps",
+            steps, 1f, 16f, sel.Parameters[PossibilitySelectorModule.ParamSteps].Default, ValueInputKind.Integer, "",
+            val => sel.SetParameter(PossibilitySelectorModule.ParamSteps, val));
+        if (!openedPsSteps && ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
 
         RenderParamEnum(sel, PossibilitySelectorModule.ParamMode, w, ref commitUndo);
         RenderParamCheckbox(sel, PossibilitySelectorModule.ParamBalanced, ref commitUndo);
@@ -581,11 +713,15 @@ public static class ModuleNodeRenderers
         if (gridCommit) commitUndo = true;
 
         ImGui.SetNextItemWidth(w);
-        if (ImGui.SliderInt("##prsteps", ref steps, 1, 16, "Steps: %d"))
+        if (ImGui.SliderInt("##prsteps", ref steps, 1, 16, "Steps: %d", ImGuiSliderFlags.NoInput))
         {
             router.SetParameter(PossibilityAudioRouterModule.ParamSteps, steps);
         }
-        if (ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+        bool openedPrSteps = ValueInputPopup.AttachToLastSlider(
+            $"{router.DisplayName} — Steps",
+            steps, 1f, 16f, router.Parameters[PossibilityAudioRouterModule.ParamSteps].Default, ValueInputKind.Integer, "",
+            val => router.SetParameter(PossibilityAudioRouterModule.ParamSteps, val));
+        if (!openedPrSteps && ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
 
         RenderParamEnum(router, PossibilityAudioRouterModule.ParamMode, w, ref commitUndo);
         RenderParamSlider(router, PossibilityAudioRouterModule.ParamCrossfadeMs, w, ref commitUndo);
@@ -634,32 +770,48 @@ public static class ModuleNodeRenderers
         for (int b = 0; b < EqualizerModule.BandCount; b++)
         {
             ImGui.PushID(b);
-            float gain = eq.GetParameter(EqualizerModule.BandGainParam(b));
-            float freq = eq.GetParameter(EqualizerModule.BandFreqParam(b));
+            int bandIdx = b;
+            int gainIdx = EqualizerModule.BandGainParam(bandIdx);
+            int freqIdx = EqualizerModule.BandFreqParam(bandIdx);
+            int qIdx = EqualizerModule.BandQParam(bandIdx);
+            float gain = eq.GetParameter(gainIdx);
+            float freq = eq.GetParameter(freqIdx);
 
             ImGui.SetNextItemWidth(142f);
-            if (ImGui.SliderFloat("##g", ref gain, -18f, 18f, $"{labels[b]} {gain:+0.0;-0.0;0.0} dB"))
+            if (ImGui.SliderFloat("##g", ref gain, -18f, 18f, $"{labels[b]} {gain:+0.0;-0.0;0.0} dB", ImGuiSliderFlags.NoInput))
             {
-                eq.SetParameter(EqualizerModule.BandGainParam(b), gain);
+                eq.SetParameter(gainIdx, gain);
             }
-            if (ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+            bool openedGain = ValueInputPopup.AttachToLastSlider(
+                $"{eq.DisplayName} — {labels[b].Trim()} Gain",
+                gain, -18f, 18f, eq.Parameters[gainIdx].Default, ValueInputKind.Float, "dB",
+                val => eq.SetParameter(gainIdx, val));
+            if (!openedGain && ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
 
             ImGui.SameLine(0f, 6f);
             ImGui.SetNextItemWidth(94f);
-            if (ImGui.SliderFloat("##f", ref freq, 20f, 18000f, $"{freq:0} Hz", ImGuiSliderFlags.Logarithmic))
+            if (ImGui.SliderFloat("##f", ref freq, 20f, 18000f, $"{freq:0} Hz", ImGuiSliderFlags.Logarithmic | ImGuiSliderFlags.NoInput))
             {
-                eq.SetParameter(EqualizerModule.BandFreqParam(b), freq);
+                eq.SetParameter(freqIdx, freq);
             }
-            if (ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+            bool openedFreq = ValueInputPopup.AttachToLastSlider(
+                $"{eq.DisplayName} — {labels[b].Trim()} Freq",
+                freq, 20f, 18000f, eq.Parameters[freqIdx].Default, ValueInputKind.Float, "Hz",
+                val => eq.SetParameter(freqIdx, val));
+            if (!openedFreq && ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
 
             ImGui.SameLine(0f, 6f);
-            float q = eq.GetParameter(EqualizerModule.BandQParam(b));
+            float q = eq.GetParameter(qIdx);
             ImGui.SetNextItemWidth(60f);
-            if (ImGui.SliderFloat("##q", ref q, 0.3f, 10f, $"Q {q:0.0}", ImGuiSliderFlags.Logarithmic))
+            if (ImGui.SliderFloat("##q", ref q, 0.3f, 10f, $"Q {q:0.0}", ImGuiSliderFlags.Logarithmic | ImGuiSliderFlags.NoInput))
             {
-                eq.SetParameter(EqualizerModule.BandQParam(b), q);
+                eq.SetParameter(qIdx, q);
             }
-            if (ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+            bool openedQ = ValueInputPopup.AttachToLastSlider(
+                $"{eq.DisplayName} — {labels[b].Trim()} Q",
+                q, 0.3f, 10f, eq.Parameters[qIdx].Default, ValueInputKind.Float, "",
+                val => eq.SetParameter(qIdx, val));
+            if (!openedQ && ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
             ImGui.PopID();
         }
 
@@ -859,13 +1011,19 @@ public static class ModuleNodeRenderers
         for (int ch = 0; ch < MixerModule.ChannelCount; ch++)
         {
             ImGui.PushID(ch);
-            float g = mix.GetParameter(MixerModule.ChGainParam(ch));
+            int chIdx = ch;
+            int gainParam = MixerModule.ChGainParam(chIdx);
+            float g = mix.GetParameter(gainParam);
             ImGui.SetNextItemWidth(164f);
-            if (ImGui.SliderFloat("##cg", ref g, -60f, 12f, $"Ch {ch + 1}: {g:+0.0;-0.0;0.0} dB"))
+            if (ImGui.SliderFloat("##cg", ref g, -60f, 12f, $"Ch {ch + 1}: {g:+0.0;-0.0;0.0} dB", ImGuiSliderFlags.NoInput))
             {
-                mix.SetParameter(MixerModule.ChGainParam(ch), g);
+                mix.SetParameter(gainParam, g);
             }
-            if (ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+            bool openedCh = ValueInputPopup.AttachToLastSlider(
+                $"{mix.DisplayName} — Channel {ch + 1} Gain",
+                g, -60f, 12f, mix.Parameters[gainParam].Default, ValueInputKind.Float, "dB",
+                val => mix.SetParameter(gainParam, val));
+            if (!openedCh && ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
 
             ImGui.SameLine(0f, 8f);
             bool mute = mix.GetParameter(MixerModule.ChMuteParam(ch)) >= 0.5f;
@@ -967,10 +1125,15 @@ public static class ModuleNodeRenderers
 
         float mod = kbd.ModWheelValue;
         ImGui.SetNextItemWidth(w);
-        if (ImGui.SliderFloat("##modw", ref mod, 0f, 1f, "Mod Wheel: %.2f"))
+        if (ImGui.SliderFloat("##modw", ref mod, 0f, 1f, "Mod Wheel: %.2f", ImGuiSliderFlags.NoInput))
         {
             kbd.ModWheelValue = mod;
         }
+        ValueInputPopup.AttachToLastSlider(
+            $"{kbd.DisplayName} — Mod Wheel",
+            mod, 0f, 1f, 0f, ValueInputKind.Float, "",
+            val => kbd.ModWheelValue = val,
+            commitUndo: false);
 
         RenderParamCheckbox(kbd, KeyboardCvModule.ParamQwertyArmed, ref commitUndo);
         ImGui.TextDisabled("QWERTY: Z..M (low oct) | Q..I (high oct)");
@@ -1183,7 +1346,11 @@ public static class ModuleNodeRenderers
     {
         ParameterDescriptor p = module.Parameters[paramIdx];
         float v = module.GetParameter(paramIdx);
-        ImGuiSliderFlags flags = p.Scale == ParameterScale.Logarithmic ? ImGuiSliderFlags.Logarithmic : ImGuiSliderFlags.None;
+        ImGuiSliderFlags flags = ImGuiSliderFlags.NoInput;
+        if (p.Scale == ParameterScale.Logarithmic)
+        {
+            flags |= ImGuiSliderFlags.Logarithmic;
+        }
         string unit = string.IsNullOrEmpty(p.Unit) ? "" : $" {p.Unit}";
         string fmt = MathF.Abs(p.Max - p.Min) >= 100f ? $"{p.Name}: %.0f{unit}" : $"{p.Name}: %.2f{unit}";
 
@@ -1192,7 +1359,16 @@ public static class ModuleNodeRenderers
         {
             module.SetParameter(paramIdx, v);
         }
-        if (ImGui.IsItemDeactivatedAfterEdit())
+        bool openedPopup = ValueInputPopup.AttachToLastSlider(
+            $"{module.DisplayName} — {p.Name}",
+            v,
+            p.Min,
+            p.Max,
+            p.Default,
+            ValueInputKind.Float,
+            p.Unit,
+            val => module.SetParameter(paramIdx, val));
+        if (!openedPopup && ImGui.IsItemDeactivatedAfterEdit())
         {
             commitUndo = true;
         }

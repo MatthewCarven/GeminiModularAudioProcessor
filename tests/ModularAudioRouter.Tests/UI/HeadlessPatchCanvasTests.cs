@@ -92,7 +92,15 @@ public sealed class HeadlessPatchCanvasTests
             var batchModal = new BatchRenderModal();
             var settingsModal = new AudioSettingsModal();
 
-            // Render 3 full frames headless (warms ImPatch pools & exercises swing/sag/junctions/labels/minimap)
+            // Exercise ValueInputPopup headless rendering (double-click numeric editor)
+            ModularAudioRouter.App.UI.Widgets.ValueInputPopup.Open(
+                "Oscillator & Noise — Frequency",
+                440f, 20f, 8000f, 220f, ValueInputKind.Float, "Hz",
+                _ => { },
+                commitUndo: false,
+                new Vector2(300f, 300f));
+
+            // Render 3 full frames headless (warms ImPatch pools & exercises swing/sag/junctions/labels/minimap/popups)
             for (int frame = 0; frame < 3; frame++)
             {
                 ImGui.NewFrame();
@@ -112,7 +120,7 @@ public sealed class HeadlessPatchCanvasTests
                 ImGui.Render();
             }
 
-            Assert.Equal(34, controller.Engine.Graph.Nodes.Count);
+            Assert.Equal(37, controller.Engine.Graph.Nodes.Count);
             Assert.Contains(controller.Engine.Graph.Cables, c => c.IsFeedback);
         }
         finally

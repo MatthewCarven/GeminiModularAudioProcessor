@@ -1,5 +1,6 @@
 using System.Numerics;
 using Hexa.NET.ImGui;
+using ModularAudioRouter.Core.Engine;
 using ModularAudioRouter.Core.Modules;
 
 namespace ModularAudioRouter.App.UI.Widgets;
@@ -60,11 +61,16 @@ public static class PossibilityWidgets
                     ImGui.TextUnformatted($"Step {i + 1} Odds (for ?)");
                     float p = seq.GetStepOdds(i);
                     ImGui.SetNextItemWidth(140f);
-                    if (ImGui.SliderFloat("##p", ref p, 0f, 1f, "p = %.2f"))
+                    if (ImGui.SliderFloat("##p", ref p, 0f, 1f, "p = %.2f", ImGuiSliderFlags.NoInput))
                     {
                         seq.SetStepOdds(i, p);
                     }
-                    if (ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+                    int stepIdx = i;
+                    bool openedPopup = ValueInputPopup.AttachToLastSlider(
+                        $"Possibility Seq — Step {stepIdx + 1} Odds",
+                        p, 0f, 1f, 0.5f, ValueInputKind.Float, "",
+                        val => seq.SetStepOdds(stepIdx, val));
+                    if (!openedPopup && ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
 
                     if (ImGui.Button("0.2 Ghost")) { seq.SetStepOdds(i, 0.2f); commitUndo = true; }
                     ImGui.SameLine();

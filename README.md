@@ -20,13 +20,13 @@ Grab the latest portable Windows x64 zip directly from **[GitHub Releases](https
 - **Dual-Mode Disk Writer & Batch Folder Renderer**:
   - **Live Recording**: Capture real-time routed audio (including live knob tweaks) in parallel with Speaker Out via lock-free SPSC ring buffers.
   - **Offline Fast Render & Batch Folder Render**: Clones the current patch onto an isolated worker graph to export single files or an entire folder of audio/video files faster-than-realtime with Auto-EOF + Reverb/Echo tail or Fixed Duration to **WAV (24-bit / 32-bit Float), FLAC, MP3, OGG Vorbis, Opus, or M4A (AAC)**.
-- **34 Built-In Modules**:
-  - **Inputs & Drum Synths**: `File Reader (FFmpeg)`, `Mic / System Input` (WASAPI Mic + Windows System Audio Loopback), `Oscillator & Noise`, `Kick Drum`, `Snare Drum`, `Hi-Hat (808 Metal)`, `Hand Clap`.
+- **37 Built-In Modules**:
+  - **Inputs, Synths & Drums**: `File Reader (FFmpeg)`, `Mic / System Input` (WASAPI Mic + Windows System Audio Loopback), `Oscillator & Noise`, `Kick Drum`, `Snare Drum`, `Hi-Hat (808 Metal)`, `Hand Clap`, **`Plucked String (K-S)`** (4-voice Karplus-Strong physical-modeling harp/guitar), **`Chord / SuperSaw Synth`** (4-voice polyphonic chord & detuned SuperSaw with 10 chord qualities + Chord CV), **`2-Op FM Bell / EP`** (4-voice DX7-style phase-modulation bell/Rhodes electric piano).
   - **Control Voltage (CV), Playability & Possibility-Space**: `LFO`, `Env Follower & CV Math`, `Master Clock`, `Step Sequencer`, `ADSR Envelope`, `Scale Quantizer`, `Possibility Seq`, `Possibility Selector`, **`Keyboard / MIDI CV`** (playable 2-octave on-screen piano, QWERTY keyboard `Z..M` / `Q..I`, and native Windows USB MIDI input via `NAudio.WinMM`).
   - **Effects**: `Resonant SVF Filter`, `5-Band CV Equalizer` (`Spread CV` Pitch Separation, `Shift CV`, `Band 1–5 Gain CV`), `Echo / Stereo Delay`, `Stereo Reverb`, `Sidechain Compressor`, `Chorus / Flanger`, `Saturation & Bitcrusher`, **`16-Band Analog Vocoder`** (Carrier + Modulator 24 dB/oct SVF filterbank, Formant Shift CV, Vowel Freeze, consonant pass-through, live 16-band analyzer), **`Pitch Shifter`** (stereo dual-head Hann-windowed harmonizer, 1V/Oct Pitch CV, shimmer feedback, MicroPitch detune), **`Granular Cloud`** (4-second rolling/freeze stereo cloud looper with 24 overlapping grains, reverse spray, live waveform + grain visualizer).
   - **Utilities & Monitoring**: `Gain / Pan / VCA`, `A/B Crossfader`, `4-Ch Stereo Mixer`, `Possibility Audio Router`, `Meter & Scope`, **`FFT Spectrum Analyzer`** (2048-pt 20 Hz – 20 kHz spectrum with peak hold & dominant musical note readout).
   - **Outputs**: `Speaker Out` (per-node Windows WASAPI output device selector with simultaneous multi-device routing + soft limiter), `Disk Writer (FFmpeg)`.
-- **Presets & Editing**: Save/load `.patch.json` files, 15 starter presets in `presets/`, and Undo/Redo (`Ctrl+Z` / `Ctrl+Y`).
+- **Presets & Editing**: Save/load `.patch.json` files, 17 starter presets in `presets/`, and Undo/Redo (`Ctrl+Z` / `Ctrl+Y`).
 
 ## Requirements
 

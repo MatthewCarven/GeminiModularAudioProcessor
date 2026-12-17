@@ -220,6 +220,7 @@ public sealed class PatchCanvasView
         HandleKeyboardShortcuts(controller);
         HandleContextMenus(controller);
         RenderQuickAddPalette(controller);
+        ValueInputPopup.Render(controller);
     }
 
     private static void RenderHoveredPinTooltip(PatchGraph graph)

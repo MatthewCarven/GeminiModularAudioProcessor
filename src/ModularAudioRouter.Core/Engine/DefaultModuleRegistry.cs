@@ -44,6 +44,21 @@ public static class DefaultModuleRegistry
             "Multi-burst analog hand clap with staggered micro-slaps and stereo resonant tail.",
             id => new ClapModule(id)));
 
+        registry.Register(new ModuleRegistration(
+            "plucked_string", "Plucked String (K-S)", ModuleCategory.Input,
+            "4-voice polyphonic Karplus-Strong waveguide plucked string / acoustic harp with exact RT60 decay and body resonance.",
+            id => new PluckedStringModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "chord_synth", "Chord / SuperSaw Synth", ModuleCategory.Input,
+            "4-voice polyphonic chord & detuned SuperSaw synth with 10 chord qualities, Chord Type CV, inversions, and sub-oscillator.",
+            id => new ChordSynthModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "fm_voice", "2-Op FM Bell / EP", ModuleCategory.Input,
+            "4-voice DX7-style 2-operator phase-modulation synth for glassy bells, Rhodes electric piano, and metallic bass.",
+            id => new FmVoiceModule(id)));
+
         // Control Voltage (CV)
         registry.Register(new ModuleRegistration(
             "lfo", "LFO", ModuleCategory.Cv,
