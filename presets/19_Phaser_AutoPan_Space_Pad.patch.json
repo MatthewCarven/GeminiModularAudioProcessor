@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "lfo",
+      "customLabel": "Slow Chord Progression",
+      "x": 20,
+      "y": 50,
+      "bypassed": false,
+      "parameters": {
+        "waveform": 5, "rate_hz": 0.28, "depth": 0.55,
+        "polarity": 1, "rate_cv_depth": 0.0, "phase_deg": 0
+      }
+    },
+    {
+      "id": 2,
+      "typeId": "chord_synth",
+      "customLabel": "Dream SuperSaw Chords",
+      "x": 270,
+      "y": 20,
+      "bypassed": false,
+      "parameters": {
+        "waveform": 0, "root_hz": 130.81, "chord_type": 1, "inversion": 3,
+        "detune_cents": 15.0, "sub_level": 0.25, "stereo_spread": 0.85,
+        "level": 0.42, "amp_cv_mode": 0
+      }
+    },
+    {
+      "id": 3,
+      "typeId": "svf_filter",
+      "customLabel": "Silky Pad Filter",
+      "x": 580,
+      "y": 30,
+      "bypassed": false,
+      "parameters": {
+        "mode": 0, "cutoff_hz": 1650.0, "resonance": 0.35, "drive": 1.3,
+        "cutoff_cv_depth": 1.5, "res_cv_depth": 0.2
+      }
+    },
+    {
+      "id": 4,
+      "typeId": "phaser",
+      "customLabel": "12-Stage Cosmic Phaser",
+      "x": 865,
+      "y": 30,
+      "bypassed": false,
+      "parameters": {
+        "stages": 3, "rate_hz": 0.32, "center_hz": 900.0, "depth_oct": 2.4,
+        "feedback": 0.68, "stereo_phase": 90.0, "mix": 0.55
+      }
+    },
+    {
+      "id": 5,
+      "typeId": "spatial_panner",
+      "customLabel": "3D Auto-Pan + Haas",
+      "x": 1150,
+      "y": 30,
+      "bypassed": false,
+      "parameters": {
+        "shape": 0, "rate_hz": 0.42, "depth": 0.65, "stereo_phase": 180.0,
+        "haas_ms": 8.5, "haas_bass_hz": 150.0, "mix": 1.0
+      }
+    },
+    {
+      "id": 6,
+      "typeId": "reverb",
+      "customLabel": "Nebula Hall Reverb",
+      "x": 1425,
+      "y": 40,
+      "bypassed": false,
+      "parameters": {
+        "room_size": 0.88, "damping": 0.35, "pre_delay_ms": 20.0, "width": 1.0,
+        "mix": 0.42, "freeze": 0, "room_cv_depth": 0.25, "mix_cv_depth": 0.35
+      }
+    },
+    {
+      "id": 7,
+      "typeId": "stereo_imager",
+      "customLabel": "Live Lissajous Vectorscope",
+      "x": 1695,
+      "y": 20,
+      "bypassed": false,
+      "parameters": {
+        "width": 1.15, "mid_gain_db": 0.0, "side_gain_db": 0.0,
+        "bass_mono_hz": 120.0, "balance": 0.0, "swap_lr": 0
+      }
+    },
+    {
+      "id": 8,
+      "typeId": "speaker_out",
+      "x": 1995,
+      "y": 45,
+      "bypassed": false,
+      "parameters": { "volume_db": -4.0, "mute": 0, "soft_limit": 1 }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 2, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 5, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 5, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 6, "sourceNodeId": 6, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 7, "sourceNodeId": 7, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}

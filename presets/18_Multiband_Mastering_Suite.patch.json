@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "file_reader",
+      "customLabel": "Track To Master (Drop File)",
+      "x": 20,
+      "y": 140,
+      "bypassed": false,
+      "parameters": { "gain_db": 0.0, "loop": 1 }
+    },
+    {
+      "id": 2,
+      "typeId": "multiband_splitter",
+      "customLabel": "3-Band LR4 Mastering Split",
+      "x": 310,
+      "y": 90,
+      "bypassed": false,
+      "parameters": {
+        "low_mid_hz": 200.0, "mid_high_hz": 2800.0,
+        "low_gain_db": 0.0, "mid_gain_db": 0.0, "high_gain_db": 0.0,
+        "low_mute": 0, "mid_mute": 0, "high_mute": 0,
+        "low_solo": 0, "mid_solo": 0, "high_solo": 0
+      }
+    },
+    {
+      "id": 3,
+      "typeId": "compressor",
+      "customLabel": "Low-End Punch Comp",
+      "x": 635,
+      "y": -140,
+      "bypassed": false,
+      "parameters": {
+        "threshold_db": -16.0, "ratio": 3.5, "attack_ms": 18.0, "release_ms": 110.0,
+        "knee_db": 4.0, "makeup_db": 2.0, "mix": 1.0, "sc_hp_hz": 20.0
+      }
+    },
+    {
+      "id": 4,
+      "typeId": "distortion",
+      "customLabel": "Warm Mid Tape Glue",
+      "x": 635,
+      "y": 175,
+      "bypassed": false,
+      "parameters": {
+        "mode": 1, "drive": 2.2, "tone_hz": 9000.0, "bit_depth": 16.0,
+        "downsample": 1.0, "mix": 0.35, "output_db": 0.0
+      }
+    },
+    {
+      "id": 5,
+      "typeId": "chorus",
+      "customLabel": "Airy High-Band Shimmer",
+      "x": 635,
+      "y": 465,
+      "bypassed": false,
+      "parameters": {
+        "mode": 0, "rate_hz": 0.45, "depth_ms": 2.2, "base_delay_ms": 8.0,
+        "feedback": 0.08, "stereo_spread": 0.95, "mix": 0.25
+      }
+    },
+    {
+      "id": 6,
+      "typeId": "mixer",
+      "customLabel": "Multiband Recombine Bus",
+      "x": 935,
+      "y": 135,
+      "bypassed": false,
+      "parameters": {
+        "ch1_gain_db": 0.0, "ch1_pan": 0.0, "ch1_mute": 0, "ch1_solo": 0,
+        "ch2_gain_db": 0.0, "ch2_pan": 0.0, "ch2_mute": 0, "ch2_solo": 0,
+        "ch3_gain_db": 0.5, "ch3_pan": 0.0, "ch3_mute": 0, "ch3_solo": 0,
+        "ch4_gain_db": -60.0, "ch4_pan": 0.0, "ch4_mute": 1, "ch4_solo": 0,
+        "master_gain_db": 0.0
+      }
+    },
+    {
+      "id": 7,
+      "typeId": "stereo_imager",
+      "customLabel": "M/S Imager & Vectorscope",
+      "x": 1275,
+      "y": 75,
+      "bypassed": false,
+      "parameters": {
+        "width": 1.15, "mid_gain_db": 0.0, "side_gain_db": 0.0,
+        "bass_mono_hz": 120.0, "balance": 0.0, "swap_lr": 0
+      }
+    },
+    {
+      "id": 8,
+      "typeId": "brickwall_limiter",
+      "customLabel": "Master Limiter (-0.3 dBTP)",
+      "x": 1575,
+      "y": 95,
+      "bypassed": false,
+      "parameters": {
+        "drive_db": 3.0, "ceiling_db": -0.3, "lookahead_ms": 4.0,
+        "release_ms": 110.0, "auto_release": 1
+      }
+    },
+    {
+      "id": 9,
+      "typeId": "spectrum_analyzer",
+      "customLabel": "Master Output FFT",
+      "x": 1880,
+      "y": 95,
+      "bypassed": false,
+      "parameters": {}
+    },
+    {
+      "id": 10,
+      "typeId": "speaker_out",
+      "x": 2245,
+      "y": 35,
+      "bypassed": false,
+      "parameters": { "volume_db": -2.0, "mute": 0, "soft_limit": 0 }
+    },
+    {
+      "id": 11,
+      "typeId": "disk_writer",
+      "customLabel": "Export Mastered File",
+      "x": 2245,
+      "y": 270,
+      "bypassed": false,
+      "parameters": { "gain_db": 0.0, "soft_limit": 0 }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 2, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 2, "sourcePortIndex": 1, "targetNodeId": 4, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 2, "sourcePortIndex": 2, "targetNodeId": 5, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 6, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 7, "sourceNodeId": 5, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 8, "sourceNodeId": 6, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 9, "sourceNodeId": 7, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 10, "sourceNodeId": 8, "sourcePortIndex": 0, "targetNodeId": 9, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 11, "sourceNodeId": 9, "sourcePortIndex": 0, "targetNodeId": 10, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 12, "sourceNodeId": 9, "sourcePortIndex": 0, "targetNodeId": 11, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}

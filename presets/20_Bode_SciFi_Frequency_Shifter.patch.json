@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "clock",
+      "customLabel": "Sci-Fi Pulse (112 BPM)",
+      "x": 20,
+      "y": 30,
+      "bypassed": false,
+      "parameters": { "bpm": 112, "swing": 0.08, "pulse_width": 0.30, "run": 1, "bpm_cv_depth": 20 }
+    },
+    {
+      "id": 2,
+      "typeId": "lfo",
+      "customLabel": "Random Pitch S&H",
+      "x": 20,
+      "y": 300,
+      "bypassed": false,
+      "parameters": { "waveform": 5, "rate_hz": 2.4, "depth": 0.85, "polarity": 0, "rate_cv_depth": 0.0, "phase_deg": 0 }
+    },
+    {
+      "id": 3,
+      "typeId": "quantizer",
+      "customLabel": "Phrygian Quantizer",
+      "x": 270,
+      "y": 290,
+      "bypassed": false,
+      "parameters": { "scale": 6, "root_note": 0, "octave_shift": 0, "input_scale": 1.1 }
+    },
+    {
+      "id": 4,
+      "typeId": "plucked_string",
+      "customLabel": "Metallic Pluck Exciter",
+      "x": 555,
+      "y": 20,
+      "bypassed": false,
+      "parameters": {
+        "tune_hz": 261.63, "decay_sec": 2.2, "damping": 0.20,
+        "pluck_pos": 0.14, "hardness": 0.85, "body_res": 0.25,
+        "stereo_width": 0.70, "level": 0.72
+      }
+    },
+    {
+      "id": 5,
+      "typeId": "lfo",
+      "customLabel": "Bode Shift Wobble",
+      "x": 555,
+      "y": 355,
+      "bypassed": false,
+      "parameters": { "waveform": 0, "rate_hz": 0.24, "depth": 0.45, "polarity": 0, "rate_cv_depth": 0.0, "phase_deg": 0 }
+    },
+    {
+      "id": 6,
+      "typeId": "ring_mod",
+      "customLabel": "Bode Spiral Freq Shifter",
+      "x": 850,
+      "y": 50,
+      "bypassed": false,
+      "parameters": {
+        "mode": 2, "freq_hz": 48.0, "fine_hz": 0.0,
+        "feedback": 0.48, "mix": 0.65, "freq_cv_depth": 90.0
+      }
+    },
+    {
+      "id": 7,
+      "typeId": "echo",
+      "customLabel": "Ping-Pong Sci-Fi Delay",
+      "x": 1145,
+      "y": 50,
+      "bypassed": false,
+      "parameters": {
+        "delay_ms": 380, "feedback": 0.48, "ping_pong": 1,
+        "damping_hz": 5200, "mix": 0.34, "time_cv_depth_ms": 150,
+        "fb_cv_depth": 0.25, "mix_cv_depth": 0.25
+      }
+    },
+    {
+      "id": 8,
+      "typeId": "reverb",
+      "customLabel": "Deep Cavern Reverb",
+      "x": 1415,
+      "y": 50,
+      "bypassed": false,
+      "parameters": {
+        "room_size": 0.86, "damping": 0.38, "pre_delay_ms": 18, "width": 1.0,
+        "mix": 0.38, "freeze": 0, "room_cv_depth": 0.25, "mix_cv_depth": 0.35
+      }
+    },
+    {
+      "id": 9,
+      "typeId": "brickwall_limiter",
+      "customLabel": "Safety Limiter + LUFS",
+      "x": 1685,
+      "y": 50,
+      "bypassed": false,
+      "parameters": { "drive_db": 1.5, "ceiling_db": -0.5, "lookahead_ms": 4.0, "release_ms": 120.0, "auto_release": 1 }
+    },
+    {
+      "id": 10,
+      "typeId": "speaker_out",
+      "x": 1990,
+      "y": 60,
+      "bypassed": false,
+      "parameters": { "volume_db": -4.0, "mute": 0, "soft_limit": 0 }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 5, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 6, "sourceNodeId": 6, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 7, "sourceNodeId": 7, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 8, "sourceNodeId": 8, "sourcePortIndex": 0, "targetNodeId": 9, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 9, "sourceNodeId": 9, "sourcePortIndex": 0, "targetNodeId": 10, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}

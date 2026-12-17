@@ -24,13 +24,13 @@ public static class ModuleNodeRenderers
         MixerModule => 268f,
         SequencerModule => 265f,
         VocoderModule => 250f,
-        GranularCloudModule => 245f,
+        GranularCloudModule or MultibandSplitterModule => 245f,
         ChordSynthModule => 235f,
-        FileReaderModule or MeterScopeModule or DiskWriterModule => 230f,
-        AudioInputModule or SpeakerOutModule => 225f,
-        FmVoiceModule => 220f,
-        SvfFilterModule or CompressorModule or QuantizerModule or PluckedStringModule => 215f,
-        AdsrModule or DistortionModule or PitchShifterModule => 205f,
+        FileReaderModule or MeterScopeModule or DiskWriterModule or BrickwallLimiterModule => 230f,
+        AudioInputModule or SpeakerOutModule or StereoImagerModule => 225f,
+        FmVoiceModule or RingModFreqShifterModule => 220f,
+        SvfFilterModule or CompressorModule or QuantizerModule or PluckedStringModule or PhaserModule => 215f,
+        AdsrModule or DistortionModule or PitchShifterModule or SpatialPannerModule => 205f,
         ChorusFlangerModule => 200f,
         EchoModule or ReverbModule or ClockModule or CrossfaderModule => 195f,
         CvUtilityModule => 190f,
@@ -136,6 +136,24 @@ public static class ModuleNodeRenderers
                     break;
                 case GranularCloudModule gc:
                     RenderGranularCloud(gc, ref commitUndo);
+                    break;
+                case MultibandSplitterModule mb:
+                    RenderMultibandSplitter(mb, controller, ref commitUndo);
+                    break;
+                case StereoImagerModule img:
+                    RenderStereoImager(img, ref commitUndo);
+                    break;
+                case BrickwallLimiterModule lim:
+                    RenderBrickwallLimiter(lim, ref commitUndo);
+                    break;
+                case PhaserModule ph:
+                    RenderPhaser(ph, ref commitUndo);
+                    break;
+                case RingModFreqShifterModule rm:
+                    RenderRingModFreqShifter(rm, ref commitUndo);
+                    break;
+                case SpatialPannerModule sp:
+                    RenderSpatialPanner(sp, ref commitUndo);
                     break;
                 case CrossfaderModule xf:
                     RenderCrossfader(xf, ref commitUndo);
@@ -978,6 +996,134 @@ public static class ModuleNodeRenderers
         RenderParamSlider(gc, GranularCloudModule.ParamStereoSpread, w, ref commitUndo);
         RenderParamSlider(gc, GranularCloudModule.ParamMix, w, ref commitUndo);
         MeterWidgets.DrawStereoHorizontalMeter(gc.MeterPeakLeft, gc.MeterPeakRight, w);
+    }
+
+    private static void RenderMultibandSplitter(MultibandSplitterModule mb, AppController controller, ref bool commitUndo)
+    {
+        const float w = 245f;
+        MasteringAndModWidgets.DrawMultibandCrossoverCurve(mb, controller.Engine.SampleRate, w, 74f);
+        RenderParamSlider(mb, MultibandSplitterModule.ParamLowMidHz, w, ref commitUndo);
+        RenderParamSlider(mb, MultibandSplitterModule.ParamMidHighHz, w, ref commitUndo);
+
+        (string Name, int GainIdx, int MuteIdx, int SoloIdx)[] bands =
+        [
+            ("Low ", MultibandSplitterModule.ParamLowGainDb, MultibandSplitterModule.ParamLowMute, MultibandSplitterModule.ParamLowSolo),
+            ("Mid ", MultibandSplitterModule.ParamMidGainDb, MultibandSplitterModule.ParamMidMute, MultibandSplitterModule.ParamMidSolo),
+            ("High", MultibandSplitterModule.ParamHighGainDb, MultibandSplitterModule.ParamHighMute, MultibandSplitterModule.ParamHighSolo),
+        ];
+
+        for (int b = 0; b < bands.Length; b++)
+        {
+            ImGui.PushID(b);
+            var band = bands[b];
+            float g = mb.GetParameter(band.GainIdx);
+            ImGui.SetNextItemWidth(148f);
+            if (ImGui.SliderFloat("##mbg", ref g, -24f, 12f, $"{band.Name}: {g:+0.0;-0.0;0.0} dB", ImGuiSliderFlags.NoInput))
+            {
+                mb.SetParameter(band.GainIdx, g);
+            }
+            bool opened = ValueInputPopup.AttachToLastSlider(
+                $"{mb.DisplayName} — {band.Name.Trim()} Band Gain",
+                g, -24f, 12f, 0f, ValueInputKind.Float, "dB",
+                val => mb.SetParameter(band.GainIdx, val));
+            if (!opened && ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+
+            ImGui.SameLine(0f, 6f);
+            bool mute = mb.GetParameter(band.MuteIdx) >= 0.5f;
+            if (ImGui.Checkbox("M", ref mute))
+            {
+                mb.SetParameter(band.MuteIdx, mute ? 1f : 0f);
+                commitUndo = true;
+            }
+            ImGui.SameLine(0f, 5f);
+            bool solo = mb.GetParameter(band.SoloIdx) >= 0.5f;
+            if (ImGui.Checkbox("S", ref solo))
+            {
+                mb.SetParameter(band.SoloIdx, solo ? 1f : 0f);
+                commitUndo = true;
+            }
+            ImGui.PopID();
+        }
+
+        MeterWidgets.DrawStereoHorizontalMeter(mb.MeterPeakLeft, mb.MeterPeakRight, w);
+    }
+
+    private static void RenderStereoImager(StereoImagerModule img, ref bool commitUndo)
+    {
+        const float w = 225f;
+        RenderBypassToggle(img, ref commitUndo);
+        ImGui.SameLine(0f, 12f);
+        RenderParamCheckbox(img, StereoImagerModule.ParamSwapLr, ref commitUndo);
+
+        MasteringAndModWidgets.DrawVectorscopeAndCorrelation(img, w, 92f);
+        RenderParamSlider(img, StereoImagerModule.ParamWidth, w, ref commitUndo);
+        RenderParamSlider(img, StereoImagerModule.ParamMidGainDb, w, ref commitUndo);
+        RenderParamSlider(img, StereoImagerModule.ParamSideGainDb, w, ref commitUndo);
+        RenderParamSlider(img, StereoImagerModule.ParamBassMonoHz, w, ref commitUndo);
+        RenderParamSlider(img, StereoImagerModule.ParamBalance, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(img.MeterPeakLeft, img.MeterPeakRight, w);
+    }
+
+    private static void RenderBrickwallLimiter(BrickwallLimiterModule lim, ref bool commitUndo)
+    {
+        const float w = 230f;
+        RenderBypassToggle(lim, ref commitUndo);
+        ImGui.SameLine(0f, 12f);
+        RenderParamCheckbox(lim, BrickwallLimiterModule.ParamAutoRelease, ref commitUndo);
+
+        MasteringAndModWidgets.DrawLimiterGrAndLufs(lim, w, 62f);
+        RenderParamSlider(lim, BrickwallLimiterModule.ParamDriveDb, w, ref commitUndo);
+        RenderParamSlider(lim, BrickwallLimiterModule.ParamCeilingDb, w, ref commitUndo);
+        RenderParamSlider(lim, BrickwallLimiterModule.ParamLookAheadMs, w, ref commitUndo);
+        RenderParamSlider(lim, BrickwallLimiterModule.ParamReleaseMs, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(lim.MeterPeakLeft, lim.MeterPeakRight, w);
+    }
+
+    private static void RenderPhaser(PhaserModule ph, ref bool commitUndo)
+    {
+        const float w = 215f;
+        RenderBypassToggle(ph, ref commitUndo);
+        MasteringAndModWidgets.DrawPhaserSweepBar(ph, w, 34f);
+        RenderParamEnum(ph, PhaserModule.ParamStages, w, ref commitUndo);
+        RenderParamSlider(ph, PhaserModule.ParamRateHz, w, ref commitUndo);
+        RenderParamSlider(ph, PhaserModule.ParamCenterHz, w, ref commitUndo);
+        RenderParamSlider(ph, PhaserModule.ParamDepthOct, w, ref commitUndo);
+        RenderParamSlider(ph, PhaserModule.ParamFeedback, w, ref commitUndo);
+        RenderParamSlider(ph, PhaserModule.ParamStereoPhaseDeg, w, ref commitUndo);
+        RenderParamSlider(ph, PhaserModule.ParamMix, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(ph.MeterPeakLeft, ph.MeterPeakRight, w);
+    }
+
+    private static void RenderRingModFreqShifter(RingModFreqShifterModule rm, ref bool commitUndo)
+    {
+        const float w = 220f;
+        RenderBypassToggle(rm, ref commitUndo);
+        string sign = rm.LiveFreqHz >= 0f ? "+" : "";
+        ImGui.SameLine(0f, 10f);
+        ImGui.TextDisabled($"Live: {sign}{rm.LiveFreqHz:0.0} Hz");
+
+        RenderParamEnum(rm, RingModFreqShifterModule.ParamMode, w, ref commitUndo);
+        RenderParamSlider(rm, RingModFreqShifterModule.ParamFreqHz, w, ref commitUndo);
+        RenderParamSlider(rm, RingModFreqShifterModule.ParamFineHz, w, ref commitUndo);
+        RenderParamSlider(rm, RingModFreqShifterModule.ParamFeedback, w, ref commitUndo);
+        RenderParamSlider(rm, RingModFreqShifterModule.ParamMix, w, ref commitUndo);
+        RenderParamSlider(rm, RingModFreqShifterModule.ParamFreqCvDepth, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(rm.MeterPeakLeft, rm.MeterPeakRight, w);
+    }
+
+    private static void RenderSpatialPanner(SpatialPannerModule sp, ref bool commitUndo)
+    {
+        const float w = 205f;
+        RenderBypassToggle(sp, ref commitUndo);
+        MasteringAndModWidgets.DrawSpatialArc(sp, w, 54f);
+        RenderParamEnum(sp, SpatialPannerModule.ParamShape, w, ref commitUndo);
+        RenderParamSlider(sp, SpatialPannerModule.ParamRateHz, w, ref commitUndo);
+        RenderParamSlider(sp, SpatialPannerModule.ParamDepth, w, ref commitUndo);
+        RenderParamSlider(sp, SpatialPannerModule.ParamStereoPhaseDeg, w, ref commitUndo);
+        RenderParamSlider(sp, SpatialPannerModule.ParamHaasMs, w, ref commitUndo);
+        RenderParamSlider(sp, SpatialPannerModule.ParamHaasBassSafeHz, w, ref commitUndo);
+        RenderParamSlider(sp, SpatialPannerModule.ParamMix, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(sp.MeterPeakLeft, sp.MeterPeakRight, w);
     }
 
     private static void RenderCrossfader(CrossfaderModule xf, ref bool commitUndo)

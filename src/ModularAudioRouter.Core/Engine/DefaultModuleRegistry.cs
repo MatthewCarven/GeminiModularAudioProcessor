@@ -156,6 +156,31 @@ public static class DefaultModuleRegistry
             "4-second stereo granular freeze & cloud texture looper with 24 overlapping grains, reverse spray, and Position/Pitch/Freeze CV.",
             id => new GranularCloudModule(id)));
 
+        registry.Register(new ModuleRegistration(
+            "stereo_imager", "Stereo Imager & Scope", ModuleCategory.Effect,
+            "Mid/Side stereo widener with Bass Mono crossover, live Lissajous vectorscope, and phase correlation meter.",
+            id => new StereoImagerModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "brickwall_limiter", "Brickwall Limiter + LUFS", ModuleCategory.Effect,
+            "Look-ahead true-peak brickwall mastering limiter with ITU-R BS.1770 K-weighted Momentary/Short-Term LUFS meter and GR CV.",
+            id => new BrickwallLimiterModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "phaser", "12-Stage Analog Phaser", ModuleCategory.Effect,
+            "4/6/8/12-stage stereo all-pass phaser with quadrature LFO, bipolar resonance feedback, and Rate/Center/FB CV.",
+            id => new PhaserModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "ring_mod", "Ring Mod & Freq Shifter", ModuleCategory.Effect,
+            "4-quadrant analog Ring Modulator (internal/external carrier) and Bode-style Hilbert SSB Frequency Shifter with spiral feedback.",
+            id => new RingModFreqShifterModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "spatial_panner", "Auto-Panner & Haas", ModuleCategory.Effect,
+            "Stereo auto-panner/tremolo with 5 LFO shapes, Pan/Rate CV, and mono-safe Haas arrival-time spatial widener.",
+            id => new SpatialPannerModule(id)));
+
         // Utilities & Monitoring
         registry.Register(new ModuleRegistration(
             "gain_pan", "Gain / Pan / VCA", ModuleCategory.Utility,
@@ -176,6 +201,11 @@ public static class DefaultModuleRegistry
             "possibility_audio_router", "Possibility Audio Router", ModuleCategory.Utility,
             "Click-free 1-to-4 stereo audio router whose routes collapse on each beat from undecided (?) or subset steps.",
             id => new PossibilityAudioRouterModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "multiband_splitter", "3-Band LR4 Splitter", ModuleCategory.Utility,
+            "Phase-coherent 24 dB/oct Linkwitz-Riley 3-band crossover splitter (Low / Mid / High / Sum) with per-band gain, mute, solo, and live curve.",
+            id => new MultibandSplitterModule(id)));
 
         registry.Register(new ModuleRegistration(
             "meter_scope", "Meter & Scope", ModuleCategory.Monitor,
