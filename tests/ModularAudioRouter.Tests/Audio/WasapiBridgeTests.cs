@@ -106,6 +106,53 @@ public sealed class WasapiBridgeTests
     }
 
     [Fact]
+    public void CaptureFormatConverterStreamsChunkBoundariesSmoothly48kTo44100()
+    {
+        var converter = new CaptureFormatConverter();
+        var srcFormat = WaveFormat.CreateIeeeFloatWaveFormat(48000, 2);
+
+        const int chunkFrames = 480; // 10 ms @ 48 kHz
+        float[] chunk = new float[chunkFrames * 2];
+        long sampleIdx = 0;
+
+        float prevL = 0f;
+        bool hasPrev = false;
+        float maxDelta = 0f;
+
+        // 50 chunks = 0.5 s of 1000 Hz sine (max analytical step at 44.1 kHz, amp 0.7 is 2*pi*1000/44100 * 0.7 = 0.0997)
+        for (int c = 0; c < 50; c++)
+        {
+            for (int f = 0; f < chunkFrames; f++)
+            {
+                float s = (float)Math.Sin(2.0 * Math.PI * 1000.0 * sampleIdx++ / 48000.0) * 0.7f;
+                chunk[f * 2] = s;
+                chunk[f * 2 + 1] = s;
+            }
+
+            ReadOnlySpan<byte> raw = MemoryMarshal.AsBytes(chunk.AsSpan());
+            ReadOnlySpan<float> outStereo = converter.ConvertToStereoFloat(raw, srcFormat, 44100);
+            int outFrames = outStereo.Length / 2;
+
+            // Skip first 4 startup frames while initial history fills
+            int startFrame = c == 0 ? 4 : 0;
+            for (int f = startFrame; f < outFrames; f++)
+            {
+                float l = outStereo[f * 2];
+                Assert.True(float.IsFinite(l));
+                if (hasPrev)
+                {
+                    float d = MathF.Abs(l - prevL);
+                    if (d > maxDelta) maxDelta = d;
+                }
+                prevL = l;
+                hasPrev = true;
+            }
+        }
+
+        Assert.True(maxDelta < 0.115f, $"Chunk-boundary discontinuity detected during 48k->44.1k resampling (max delta={maxDelta:F4})");
+    }
+
+    [Fact]
     public void DeviceEnumeratorDoesNotThrow()
     {
         IReadOnlyList<AudioDeviceInfo> render = WasapiDeviceEnumerator.GetRenderDevices();

@@ -150,9 +150,10 @@ public sealed class CaptureFormatConverter
         int outFrames = 0;
         while (_phase < inFrames)
         {
-            // Interpolate at position (_phase - 1) so we always have 1 future lookahead sample (idx+1) inside current chunk!
-            int i1 = (int)Math.Floor(_phase) - 1;
-            float frac = (float)(_phase - (i1 + 1));
+            // Interpolate at position (_phase - 2) so all 4 Hermite taps [i1-1, i1, i1+1, i1+2]
+            // stay strictly inside [-3 .. inFrames-1] with zero edge clamping across chunk boundaries
+            int i1 = (int)Math.Floor(_phase) - 2;
+            float frac = (float)(_phase - (i1 + 2));
 
             GetStereoSample(i1 - 1, inFrames, out float lm1, out float rm1);
             GetStereoSample(i1, inFrames, out float l0, out float r0);

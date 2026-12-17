@@ -7,16 +7,13 @@ using NAudio.Wave.SampleProviders;
 namespace ModularAudioRouter.Audio.Windows;
 
 /// <summary>
-/// Pulls interleaved stereo float32 audio from a <see cref="SpeakerOutModule"/>'s dedicated SPSC ring buffer
-/// with jitter priming and gentle stereo-frame-aligned drift trimming for multi-device WASAPI output.
+/// Pulls interleaved stereo float32 audio from a <see cref="SpeakerOutModule"/>'s dedicated <see cref="Core.Dsp.AdaptiveDriftBuffer"/>
+/// using PI-controlled Cubic Hermite ASRC so secondary output devices stay smoothly clock-locked with zero drift clicks.
 /// </summary>
 public sealed class SpeakerRingSampleProvider : ISampleProvider
 {
     private readonly SpeakerOutModule _module;
     private readonly Func<bool>? _isMasterMuted;
-    private readonly int _targetFloats;
-    private readonly int _maxFloats;
-    private bool _priming = true;
 
     public WaveFormat WaveFormat { get; }
 
@@ -25,66 +22,16 @@ public sealed class SpeakerRingSampleProvider : ISampleProvider
         _module = module ?? throw new ArgumentNullException(nameof(module));
         _isMasterMuted = isMasterMuted;
         WaveFormat = WaveFormat.CreateIeeeFloatWaveFormat(engineSampleRate, 2);
-
-        // ~30 ms stereo cushion absorbs jitter between independent audio interface clocks
-        int frames = Math.Max(512, engineSampleRate * 30 / 1000);
-        _targetFloats = frames * 2;
-        _maxFloats = _targetFloats * 3;
     }
 
     public int Read(Span<float> buffer)
     {
-        int requested = buffer.Length;
-        int available = _module.DedicatedAvailableToRead;
-
-        if (_priming)
-        {
-            if (available < _targetFloats)
-            {
-                buffer.Clear();
-                return requested;
-            }
-            _priming = false;
-        }
-
-        // If secondary device clock runs slightly slower than master clock, trim excess backlog keeping L/R alignment
-        if (available > _maxFloats)
-        {
-            int excess = (available - _targetFloats) & ~1;
-            if (excess > 0)
-            {
-                _module.DiscardDedicatedInterleavedStereo(excess);
-            }
-        }
-
-        int read = _module.ReadDedicatedInterleavedStereo(buffer);
-        if (read < requested)
-        {
-            // Soft short fade on tail to avoid clicks if secondary clock slightly outruns master
-            if (read >= 4)
-            {
-                int fadeStart = Math.Max(0, read - 16) & ~1;
-                int fadePairs = (read - fadeStart) / 2;
-                for (int p = 0; p < fadePairs; p++)
-                {
-                    float g = 1.0f - (float)(p + 1) / (fadePairs + 1);
-                    buffer[fadeStart + p * 2] *= g;
-                    buffer[fadeStart + p * 2 + 1] *= g;
-                }
-            }
-            buffer.Slice(read).Clear();
-            if (read == 0)
-            {
-                _priming = true;
-            }
-        }
-
+        _module.ReadDedicatedAdaptiveStereo(buffer);
         if (_isMasterMuted is not null && _isMasterMuted())
         {
             buffer.Clear();
         }
-
-        return requested;
+        return buffer.Length;
     }
 
     public int Read(float[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));

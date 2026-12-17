@@ -348,6 +348,11 @@ public static class ModuleNodeRenderers
         RenderParamSlider(ai, AudioInputModule.ParamGainDb, w, ref commitUndo);
         RenderParamCheckbox(ai, AudioInputModule.ParamMute, ref commitUndo);
 
+        if (ai.IsCapturing)
+        {
+            ImGui.TextDisabled($"ASRC Sync: {ai.LiveBufferFillMs:0.0} ms ({ai.LiveDriftPpm:+0;-0;0} ppm)");
+        }
+
         if (!string.IsNullOrEmpty(ai.StatusError))
         {
             ImGui.TextColored(new Vector4(1f, 0.4f, 0.4f, 1f), Truncate(ai.StatusError, 30));

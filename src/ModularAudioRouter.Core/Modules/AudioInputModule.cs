@@ -12,8 +12,9 @@ public enum AudioCaptureMode
 
 /// <summary>
 /// Live Windows audio capture source (Microphone or System Audio Loopback).
-/// Hardware WASAPI drivers push resampled stereo float32 frames into this module's lock-free ring buffer
-/// with jitter priming and stereo-frame-aligned drift trimming for glitch-free capture at any block size (128/256/512).
+/// Hardware WASAPI drivers push resampled stereo float32 frames into an <see cref="AdaptiveDriftBuffer"/>
+/// whose critically damped PI clock-drift follower + Cubic Hermite ASRC eliminates periodic crystal-drift clicks
+/// across independent Mic ADC and Speaker DAC hardware clocks.
 /// </summary>
 public sealed class AudioInputModule : ModuleBase
 {
@@ -21,13 +22,9 @@ public sealed class AudioInputModule : ModuleBase
     public const int ParamGainDb = 0;
     public const int ParamMute = 1;
 
-    private readonly SpscRingBuffer _captureRing = new(48000 * 2); // ~1.36s stereo headroom (pow2 = 131072)
+    private readonly AdaptiveDriftBuffer _driftBuffer = new(48000 * 2); // ~1.36s headroom (pow2 = 131072)
     private ParameterSmoother _gainSmoother;
     private float[] _pullScratch = new float[AudioConstants.DefaultBlockSize * 2];
-
-    private int _targetJitterFloats;
-    private int _maxJitterFloats;
-    private volatile bool _priming = true;
 
     private AudioCaptureMode _captureMode = AudioCaptureMode.Microphone;
     private string _deviceId = string.Empty;
@@ -62,7 +59,11 @@ public sealed class AudioInputModule : ModuleBase
         set => Volatile.Write(ref _statusError, value);
     }
 
-    public int CaptureAvailableToRead => _captureRing.AvailableToRead;
+    public int CaptureAvailableToRead => _driftBuffer.AvailableToRead;
+    public float LiveBufferFillMs => _driftBuffer.LiveFillMs;
+    public float LiveDriftPpm => _driftBuffer.LiveDriftPpm;
+    public long CaptureUnderruns => _driftBuffer.UnderrunCount;
+    public long CaptureResyncs => _driftBuffer.ResyncCount;
 
     public AudioInputModule(int id)
         : base(
@@ -88,20 +89,15 @@ public sealed class AudioInputModule : ModuleBase
         {
             _pullScratch = new float[blockSize * 2];
         }
-
-        // ~22 ms jitter cushion cleanly absorbs 10 ms Windows WASAPI capture packets even at 128-frame (2.9 ms) blocks
-        int targetFrames = Math.Max(blockSize * 2, sampleRate * 22 / 1000);
-        _targetJitterFloats = targetFrames * 2;
-        _maxJitterFloats = _targetJitterFloats * 3;
-        _priming = true;
+        _driftBuffer.Configure(sampleRate, blockSize, targetLatencyMs: 25);
     }
 
     public override void Reset()
     {
         base.Reset();
-        _captureRing.Clear();
-        _priming = true;
-        _gainSmoother.Reset(AudioConstants.DbToLinear(GetParameter(ParamGainDb)));
+        _driftBuffer.Reset();
+        bool muted = GetParameter(ParamMute) >= 0.5f;
+        _gainSmoother.Reset(muted ? 0f : AudioConstants.DbToLinear(GetParameter(ParamGainDb)));
     }
 
     /// <summary>
@@ -109,73 +105,27 @@ public sealed class AudioInputModule : ModuleBase
     /// </summary>
     public void PushCapturedInterleavedStereo(ReadOnlySpan<float> interleavedStereo)
     {
-        _captureRing.Write(interleavedStereo);
+        _driftBuffer.WriteInterleavedStereo(interleavedStereo);
     }
 
-    public void ClearCaptureBuffer()
-    {
-        _captureRing.Clear();
-        _priming = true;
-    }
+    public void ClearCaptureBuffer() => _driftBuffer.Reset();
 
     public override void Process(in ProcessContext ctx)
     {
         AudioBuffer output = ctx.GetAudioOut(OutAudio);
-        if (ctx.IsOfflineRender || GetParameter(ParamMute) >= 0.5f || !_isCapturing)
+        if (ctx.IsOfflineRender || !_isCapturing)
         {
             output.Clear();
             UpdateAudioMeters(output);
             return;
         }
 
-        int requested = ctx.BlockSize * 2;
-        Span<float> scratch = _pullScratch.AsSpan(0, requested);
-        int available = _captureRing.AvailableToRead;
+        // Keep adaptive drift buffer drained and PI-locked even while muted so unmuting is instant & click-free
+        Span<float> scratch = _pullScratch.AsSpan(0, ctx.BlockSize * 2);
+        _driftBuffer.ReadInterleavedStereo(scratch);
 
-        if (_priming)
-        {
-            if (available < _targetJitterFloats)
-            {
-                output.Clear();
-                UpdateAudioMeters(output);
-                return;
-            }
-            _priming = false;
-        }
-
-        // Trim gradual crystal-clock drift between independent mic & speaker hardware keeping L/R alignment
-        if (available > _maxJitterFloats)
-        {
-            int excess = (available - _targetJitterFloats) & ~1;
-            if (excess > 0)
-            {
-                _captureRing.Discard(excess);
-            }
-        }
-
-        int read = _captureRing.Read(scratch);
-        if (read < requested)
-        {
-            // Soft short fade-out on partial read eliminates harsh digital clicks if an OS capture packet stalls
-            if (read >= 4)
-            {
-                int fadeStart = Math.Max(0, read - 16) & ~1;
-                int fadePairs = (read - fadeStart) / 2;
-                for (int p = 0; p < fadePairs; p++)
-                {
-                    float fg = 1.0f - (float)(p + 1) / (fadePairs + 1);
-                    scratch[fadeStart + p * 2] *= fg;
-                    scratch[fadeStart + p * 2 + 1] *= fg;
-                }
-            }
-            scratch.Slice(read).Clear();
-            if (read == 0)
-            {
-                _priming = true;
-            }
-        }
-
-        float targetGain = AudioConstants.DbToLinear(GetParameter(ParamGainDb));
+        bool muted = GetParameter(ParamMute) >= 0.5f;
+        float targetGain = muted ? 0f : AudioConstants.DbToLinear(GetParameter(ParamGainDb));
         float[] dstL = output.Left;
         float[] dstR = output.Right;
         for (int i = 0; i < ctx.BlockSize; i++)

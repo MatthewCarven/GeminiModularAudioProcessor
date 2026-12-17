@@ -12,7 +12,7 @@ public sealed class SpeakerOutModule : ModuleBase, ISpeakerSinkModule
     public const int ParamMute = 1;
     public const int ParamSoftLimit = 2;
 
-    private readonly SpscRingBuffer _dedicatedRing = new(48000 * 2); // ~680ms stereo headroom (pow2=65536)
+    private readonly AdaptiveDriftBuffer _dedicatedBuffer = new(48000 * 2); // ~1.36s stereo headroom + PI drift ASRC
     private float[] _renderedL = new float[AudioConstants.DefaultBlockSize];
     private float[] _renderedR = new float[AudioConstants.DefaultBlockSize];
     private float[] _interleavedScratch = new float[AudioConstants.DefaultBlockSize * 2];
@@ -61,7 +61,9 @@ public sealed class SpeakerOutModule : ModuleBase, ISpeakerSinkModule
     /// </summary>
     public bool UseDedicatedOutput => _useDedicatedOutput;
 
-    public int DedicatedAvailableToRead => _dedicatedRing.AvailableToRead;
+    public int DedicatedAvailableToRead => _dedicatedBuffer.AvailableToRead;
+    public float DedicatedFillMs => _dedicatedBuffer.LiveFillMs;
+    public float DedicatedDriftPpm => _dedicatedBuffer.LiveDriftPpm;
 
     public SpeakerOutModule(int id)
         : base(
@@ -82,13 +84,11 @@ public sealed class SpeakerOutModule : ModuleBase, ISpeakerSinkModule
 
     public void SetDedicatedOutputActive(bool active)
     {
-        _dedicatedRing.Clear();
+        _dedicatedBuffer.Reset();
         _useDedicatedOutput = active;
     }
 
-    public int ReadDedicatedInterleavedStereo(Span<float> destination) => _dedicatedRing.Read(destination);
-
-    public int DiscardDedicatedInterleavedStereo(int floatCount) => _dedicatedRing.Discard(floatCount);
+    public void ReadDedicatedAdaptiveStereo(Span<float> destination) => _dedicatedBuffer.ReadInterleavedStereo(destination);
 
     public override void Prepare(int sampleRate, int blockSize)
     {
@@ -103,6 +103,7 @@ public sealed class SpeakerOutModule : ModuleBase, ISpeakerSinkModule
         {
             _interleavedScratch = new float[blockSize * 2];
         }
+        _dedicatedBuffer.Configure(sampleRate, blockSize, targetLatencyMs: 28);
     }
 
     public override void Reset()
@@ -110,7 +111,7 @@ public sealed class SpeakerOutModule : ModuleBase, ISpeakerSinkModule
         base.Reset();
         Array.Clear(_renderedL);
         Array.Clear(_renderedR);
-        _dedicatedRing.Clear();
+        _dedicatedBuffer.Reset();
         _volSmoother.Reset(AudioConstants.DbToLinear(GetParameter(ParamVolumeDb)));
         _clipped = false;
     }
@@ -163,7 +164,7 @@ public sealed class SpeakerOutModule : ModuleBase, ISpeakerSinkModule
                 _interleavedScratch[i * 2] = _renderedL[i];
                 _interleavedScratch[i * 2 + 1] = _renderedR[i];
             }
-            _dedicatedRing.Write(_interleavedScratch.AsSpan(0, count));
+            _dedicatedBuffer.WriteInterleavedStereo(_interleavedScratch.AsSpan(0, count));
         }
 
         SetRawAudioMeterPeaks(peakL, peakR);
