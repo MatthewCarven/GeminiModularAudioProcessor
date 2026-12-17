@@ -81,6 +81,7 @@ public sealed class AudioSettingsModal
                     controller.Engine.ConfigureFormat(sr, controller.Engine.BlockSize);
                     controller.OutputDriver.SwitchDevice(controller.OutputDriver.ActiveDeviceId, _latencyMs);
                     controller.ReconcileSpeakerOutputs();
+                    controller.RestartActiveAudioInputs();
                 }
             }
             ImGui.EndCombo();
@@ -96,6 +97,7 @@ public sealed class AudioSettingsModal
                 {
                     controller.Engine.ConfigureFormat(controller.Engine.SampleRate, bs);
                     controller.OutputDriver.SwitchDevice(controller.OutputDriver.ActiveDeviceId, _latencyMs);
+                    controller.ReconcileSpeakerOutputs();
                 }
             }
             ImGui.EndCombo();

@@ -208,8 +208,9 @@ public sealed class DjIsolatorModule : ModuleBase
                 }
             }
 
-            dstL[i] = AudioConstants.SoftLimit(outL, 0.98f);
-            dstR[i] = AudioConstants.SoftLimit(outR, 0.98f);
+            // Preserve clean 32-bit float headroom through EQ/Filter so Mixer/SpeakerOut handle final limiting
+            dstL[i] = outL;
+            dstR[i] = outR;
         }
 
         Volatile.Write(ref _liveFilterPos, lastF);

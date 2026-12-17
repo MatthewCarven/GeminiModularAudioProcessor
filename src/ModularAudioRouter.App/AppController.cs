@@ -126,6 +126,11 @@ public sealed class AppController : IDisposable
         SpeakerOutputManager.ReconcileGraph(Engine.Graph, Engine.SampleRate, OutputDriver.LatencyMs, _hardwareAudioEnabled);
     }
 
+    public void RestartActiveAudioInputs()
+    {
+        InputManager.RestartAll(Engine.SampleRate);
+    }
+
     public void SetStatus(string message, double durationSeconds = 6.0)
     {
         StatusMessage = message;

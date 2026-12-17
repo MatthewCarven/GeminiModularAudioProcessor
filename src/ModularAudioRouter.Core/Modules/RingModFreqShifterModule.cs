@@ -220,8 +220,8 @@ public sealed class RingModFreqShifterModule : ModuleBase
 
                 case RingModMode.BodeFreqShift:
                 {
-                    float feedL = AudioConstants.SoftLimit(inL + _fbL * feedback, 1.35f);
-                    float feedR = AudioConstants.SoftLimit(inR + _fbR * feedback, 1.35f);
+                    float feedL = AudioConstants.SoftLimitCeiling(inL + _fbL * feedback, 4.0f, 2.5f);
+                    float feedR = AudioConstants.SoftLimitCeiling(inR + _fbR * feedback, 4.0f, 2.5f);
                     _hilbertL.Process(feedL, out double iL, out double qL);
                     _hilbertR.Process(feedR, out double iR, out double qR);
                     // I = cos(w0*t), Q = sin(w0*t) => I*cos(w*t) - Q*sin(w*t) = cos((w0 + w)*t) (SSB shift by +f Hz!)
@@ -235,8 +235,8 @@ public sealed class RingModFreqShifterModule : ModuleBase
                 case RingModMode.BodeStereoDetune:
                 default:
                 {
-                    float feedL = AudioConstants.SoftLimit(inL + _fbL * feedback, 1.35f);
-                    float feedR = AudioConstants.SoftLimit(inR + _fbR * feedback, 1.35f);
+                    float feedL = AudioConstants.SoftLimitCeiling(inL + _fbL * feedback, 4.0f, 2.5f);
+                    float feedR = AudioConstants.SoftLimitCeiling(inR + _fbR * feedback, 4.0f, 2.5f);
                     _hilbertL.Process(feedL, out double iL, out double qL);
                     _hilbertR.Process(feedR, out double iR, out double qR);
                     // Left shifts UP (+f Hz), Right shifts DOWN (-f Hz) for lush comb-free stereo widening
@@ -254,8 +254,8 @@ public sealed class RingModFreqShifterModule : ModuleBase
             float targetMix = Math.Clamp(baseMix + (mixCv is not null ? mixCv[i] * 0.5f : 0f), 0f, 1f);
             float mix = _mixSmoother.Next(targetMix);
             float dry = 1.0f - mix;
-            dstL[i] = AudioConstants.SoftLimit(inL * dry + wetL * mix, 0.98f);
-            dstR[i] = AudioConstants.SoftLimit(inR * dry + wetR * mix, 0.98f);
+            dstL[i] = inL * dry + wetL * mix;
+            dstR[i] = inR * dry + wetR * mix;
         }
 
         Volatile.Write(ref _liveFreqHz, lastFreq);

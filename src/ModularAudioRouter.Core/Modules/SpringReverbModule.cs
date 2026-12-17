@@ -208,7 +208,7 @@ public sealed class SpringReverbModule : ModuleBase
                 _springLp[s] += lpCoeff * (hp - _springLp[s]);
                 if (MathF.Abs(_springLp[s]) < 1e-20f) _springLp[s] = 0f;
 
-                _springBuf[s][_springIdx[s]] = AudioConstants.SoftLimit(_springLp[s], 1.25f);
+                _springBuf[s][_springIdx[s]] = AudioConstants.SoftLimitCeiling(_springLp[s], 4.0f, 2.5f);
                 _springIdx[s]++;
                 if (_springIdx[s] >= _springBuf[s].Length) _springIdx[s] = 0;
             }
@@ -218,8 +218,8 @@ public sealed class SpringReverbModule : ModuleBase
 
             float mix = _mixSmoother.Next(Math.Clamp(baseMix + (mixCv is not null ? mixCv[i] * 0.5f : 0f), 0f, 1f));
             float dry = 1.0f - mix;
-            dstL[i] = AudioConstants.SoftLimit(inL * dry + wetL * mix, 0.98f);
-            dstR[i] = AudioConstants.SoftLimit(inR * dry + wetR * mix, 0.98f);
+            dstL[i] = inL * dry + wetL * mix;
+            dstR[i] = inR * dry + wetR * mix;
         }
 
         UpdateAudioMeters(output);

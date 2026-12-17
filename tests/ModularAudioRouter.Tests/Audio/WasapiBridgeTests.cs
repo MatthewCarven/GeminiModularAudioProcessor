@@ -113,4 +113,118 @@ public sealed class WasapiBridgeTests
         Assert.NotNull(render);
         Assert.NotNull(capture);
     }
+
+    [Fact]
+    public void AudioInputJitterBufferAbsorbs10msWasapiBurstsAt128FrameBlocksWithZeroDropouts()
+    {
+        const int sr = 44100;
+        const int bs = 128;
+        using var engine = new AudioEngine(sr, bs);
+
+        var mic = new AudioInputModule(1) { IsCapturing = true };
+        var spk = new SpeakerOutModule(2);
+        spk.SetParameter(SpeakerOutModule.ParamSoftLimit, 0f);
+
+        engine.Graph.AddNode(mic, Vector2.Zero);
+        engine.Graph.AddNode(spk, Vector2.Zero);
+        engine.Graph.AddCable(1, AudioInputModule.OutAudio, 2, SpeakerOutModule.InAudio);
+        engine.RebuildGraph();
+
+        // Simulate realistic 10 ms WASAPI capture packets (441 frames) pushed while 128-frame render blocks pull
+        const int packetFrames = 441;
+        float[] packet = new float[packetFrames * 2];
+        float[] renderBuf = new float[bs * 2];
+        long sampleIdx = 0;
+        int framesUntilNextPacket = 0;
+        int activeBlocksMeasured = 0;
+        int zeroRunDropouts = 0;
+
+        for (int b = 0; b < 180; b++) // ~522 ms at 44100/128
+        {
+            framesUntilNextPacket -= bs;
+            while (framesUntilNextPacket <= 0)
+            {
+                for (int f = 0; f < packetFrames; f++)
+                {
+                    float s = (float)Math.Sin(2.0 * Math.PI * 440.0 * sampleIdx++ / sr) * 0.6f;
+                    packet[f * 2] = s;
+                    packet[f * 2 + 1] = s;
+                }
+                mic.PushCapturedInterleavedStereo(packet);
+                framesUntilNextPacket += packetFrames;
+            }
+
+            engine.ProcessBlockInterleaved(renderBuf);
+
+            // After initial ~22 ms priming (first ~12 blocks), every block must be completely dropout-free!
+            if (b >= 15)
+            {
+                activeBlocksMeasured++;
+                int consecutiveZeros = 0;
+                for (int i = 0; i < bs; i++)
+                {
+                    if (MathF.Abs(renderBuf[i * 2]) < 1e-6f)
+                    {
+                        consecutiveZeros++;
+                        if (consecutiveZeros >= 4)
+                        {
+                            zeroRunDropouts++;
+                            break;
+                        }
+                    }
+                    else
+                    {
+                        consecutiveZeros = 0;
+                    }
+                }
+            }
+        }
+
+        Assert.True(activeBlocksMeasured > 150);
+        Assert.Equal(0, zeroRunDropouts);
+    }
+
+    [Fact]
+    public void DjIsolatorPreservesCleanFloatHeadroomWithoutPrematureClipping()
+    {
+        const int sr = 44100;
+        const int bs = 128;
+        using var engine = new AudioEngine(sr, bs);
+
+        var osc = new OscillatorModule(1);
+        osc.SetParameter(OscillatorModule.ParamWaveform, (float)OscillatorWaveform.Sine);
+        osc.SetParameter(OscillatorModule.ParamFreqHz, 55f);
+        osc.SetParameter(OscillatorModule.ParamLevel, 0.9f);
+
+        // Boost +6.5 dB before DJ Kill-EQ (exact user scenario!) then attenuate -8 dB in Mixer
+        var eq = new EqualizerModule(2);
+        eq.SetParameter(EqualizerModule.BandGainParam(0), 6.5f);
+
+        var dj = new DjIsolatorModule(3);
+        var mixer = new MixerModule(4);
+        mixer.SetParameter(MixerModule.ChGainParam(0), -8.0f);
+        mixer.Reset();
+
+        var spk = new SpeakerOutModule(5);
+        spk.SetParameter(SpeakerOutModule.ParamSoftLimit, 0f);
+
+        engine.Graph.AddNode(osc, Vector2.Zero);
+        engine.Graph.AddNode(eq, Vector2.Zero);
+        engine.Graph.AddNode(dj, Vector2.Zero);
+        engine.Graph.AddNode(mixer, Vector2.Zero);
+        engine.Graph.AddNode(spk, Vector2.Zero);
+
+        engine.Graph.AddCable(1, 0, 2, EqualizerModule.InAudio);
+        engine.Graph.AddCable(2, 0, 3, DjIsolatorModule.InAudio);
+        engine.Graph.AddCable(3, 0, 4, 0);
+        engine.Graph.AddCable(4, 0, 5, SpeakerOutModule.InAudio);
+        engine.RebuildGraph();
+
+        float[] buf = new float[bs * 2];
+        for (int b = 0; b < 35; b++) engine.ProcessBlockInterleaved(buf);
+
+        // DJ Isolator output must have passed the >1.0 float headroom unclipped so Mixer attenuates cleanly!
+        Assert.True(dj.MeterPeakLeft > 1.2f, $"Expected DJ Isolator to preserve >1.0 float headroom, got {dj.MeterPeakLeft:F2}");
+        Assert.False(spk.Clipped, "Downstream attenuated SpeakerOut should not clip!");
+    }
 }

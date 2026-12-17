@@ -153,8 +153,8 @@ public sealed class PhaserModule : ModuleBase
             double tanR = Math.Tan(Math.PI * freqR * invSr);
             double aR = (tanR - 1.0) / (tanR + 1.0);
 
-            double xL = AudioConstants.SoftLimit((float)(srcL[i] + _fbL * fb), 1.4f);
-            double xR = AudioConstants.SoftLimit((float)(srcR[i] + _fbR * fb), 1.4f);
+            double xL = AudioConstants.SoftLimitCeiling((float)(srcL[i] + _fbL * fb), 4.0f, 2.5f);
+            double xR = AudioConstants.SoftLimitCeiling((float)(srcR[i] + _fbR * fb), 4.0f, 2.5f);
 
             for (int s = 0; s < stages; s++)
             {
@@ -174,8 +174,8 @@ public sealed class PhaserModule : ModuleBase
 
             float mix = _mixSmoother.Next(mixTarget);
             float dry = 1.0f - mix;
-            dstL[i] = AudioConstants.SoftLimit(srcL[i] * dry + (float)xL * mix, 0.98f);
-            dstR[i] = AudioConstants.SoftLimit(srcR[i] * dry + (float)xR * mix, 0.98f);
+            dstL[i] = srcL[i] * dry + (float)xL * mix;
+            dstR[i] = srcR[i] * dry + (float)xR * mix;
 
             _lfoPhase += rate * invSr;
             if (_lfoPhase >= 1.0) _lfoPhase -= Math.Floor(_lfoPhase);

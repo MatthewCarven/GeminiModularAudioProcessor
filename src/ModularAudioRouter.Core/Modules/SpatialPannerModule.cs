@@ -235,8 +235,8 @@ public sealed class SpatialPannerModule : ModuleBase
 
             float mix = _mixSmoother.Next(mixTarget);
             float dry = 1.0f - mix;
-            dstL[i] = AudioConstants.SoftLimit(inL * dry + wetL * mix, 0.98f);
-            dstR[i] = AudioConstants.SoftLimit(inR * dry + wetR * mix, 0.98f);
+            dstL[i] = inL * dry + wetL * mix;
+            dstR[i] = inR * dry + wetR * mix;
 
             lastGL = gL;
             lastGR = gR;

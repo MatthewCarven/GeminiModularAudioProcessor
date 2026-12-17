@@ -282,8 +282,8 @@ public sealed class AmpCabModule : ModuleBase
             }
 
             float master = _masterSmoother.Next(masterTarget);
-            dstL[i] = AudioConstants.SoftLimit(sL * master, 0.98f);
-            dstR[i] = AudioConstants.SoftLimit(sR * master, 0.98f);
+            dstL[i] = sL * master;
+            dstR[i] = sR * master;
         }
 
         UpdateAudioMeters(output);

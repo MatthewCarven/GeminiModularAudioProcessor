@@ -303,7 +303,7 @@ public sealed class PluckedStringModule : ModuleBase
                 float nextSample = dcOut * voice.FeedbackGain + exc;
                 if (MathF.Abs(nextSample) > 1.8f)
                 {
-                    nextSample = AudioConstants.SoftLimit(nextSample, 1.5f);
+                    nextSample = AudioConstants.SoftLimitCeiling(nextSample, 3.0f, 1.8f);
                 }
 
                 voice.DelayLine.Write(nextSample);

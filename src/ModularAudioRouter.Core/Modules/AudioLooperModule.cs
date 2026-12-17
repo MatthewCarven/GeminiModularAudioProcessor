@@ -415,8 +415,8 @@ public sealed class AudioLooperModule : ModuleBase
 
                 if (_state == LooperTransportState.Overdubbing)
                 {
-                    float nextL = AudioConstants.SoftLimit(_loopL[idx0] * feedback + inL, 1.35f);
-                    float nextR = AudioConstants.SoftLimit(_loopR[idx0] * feedback + inR, 1.35f);
+                    float nextL = AudioConstants.SoftLimitCeiling(_loopL[idx0] * feedback + inL, 4.0f, 2.5f);
+                    float nextR = AudioConstants.SoftLimitCeiling(_loopR[idx0] * feedback + inR, 4.0f, 2.5f);
                     _loopL[idx0] = nextL;
                     _loopR[idx0] = nextR;
                 }
@@ -439,8 +439,8 @@ public sealed class AudioLooperModule : ModuleBase
             float targetFade = (_state is LooperTransportState.Playing or LooperTransportState.Overdubbing) ? 1f : 0f;
             _outFade += (targetFade - _outFade) * fadeRate;
 
-            dstL[i] = AudioConstants.SoftLimit(inL + loopSampleL * loopLevel * _outFade, 0.98f);
-            dstR[i] = AudioConstants.SoftLimit(inR + loopSampleR * loopLevel * _outFade, 0.98f);
+            dstL[i] = inL + loopSampleL * loopLevel * _outFade;
+            dstR[i] = inR + loopSampleR * loopLevel * _outFade;
 
             if (_eocPulseSamples > 0)
             {

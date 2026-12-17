@@ -12,7 +12,8 @@ public enum AudioCaptureMode
 
 /// <summary>
 /// Live Windows audio capture source (Microphone or System Audio Loopback).
-/// Hardware WASAPI drivers push resampled stereo float32 frames into this module's lock-free ring buffer.
+/// Hardware WASAPI drivers push resampled stereo float32 frames into this module's lock-free ring buffer
+/// with jitter priming and stereo-frame-aligned drift trimming for glitch-free capture at any block size (128/256/512).
 /// </summary>
 public sealed class AudioInputModule : ModuleBase
 {
@@ -20,9 +21,13 @@ public sealed class AudioInputModule : ModuleBase
     public const int ParamGainDb = 0;
     public const int ParamMute = 1;
 
-    private readonly SpscRingBuffer _captureRing = new(48000 * 2); // ~1 second stereo headroom
+    private readonly SpscRingBuffer _captureRing = new(48000 * 2); // ~1.36s stereo headroom (pow2 = 131072)
     private ParameterSmoother _gainSmoother;
     private float[] _pullScratch = new float[AudioConstants.DefaultBlockSize * 2];
+
+    private int _targetJitterFloats;
+    private int _maxJitterFloats;
+    private volatile bool _priming = true;
 
     private AudioCaptureMode _captureMode = AudioCaptureMode.Microphone;
     private string _deviceId = string.Empty;
@@ -57,6 +62,8 @@ public sealed class AudioInputModule : ModuleBase
         set => Volatile.Write(ref _statusError, value);
     }
 
+    public int CaptureAvailableToRead => _captureRing.AvailableToRead;
+
     public AudioInputModule(int id)
         : base(
             id,
@@ -81,12 +88,19 @@ public sealed class AudioInputModule : ModuleBase
         {
             _pullScratch = new float[blockSize * 2];
         }
+
+        // ~22 ms jitter cushion cleanly absorbs 10 ms Windows WASAPI capture packets even at 128-frame (2.9 ms) blocks
+        int targetFrames = Math.Max(blockSize * 2, sampleRate * 22 / 1000);
+        _targetJitterFloats = targetFrames * 2;
+        _maxJitterFloats = _targetJitterFloats * 3;
+        _priming = true;
     }
 
     public override void Reset()
     {
         base.Reset();
         _captureRing.Clear();
+        _priming = true;
         _gainSmoother.Reset(AudioConstants.DbToLinear(GetParameter(ParamGainDb)));
     }
 
@@ -98,7 +112,11 @@ public sealed class AudioInputModule : ModuleBase
         _captureRing.Write(interleavedStereo);
     }
 
-    public void ClearCaptureBuffer() => _captureRing.Clear();
+    public void ClearCaptureBuffer()
+    {
+        _captureRing.Clear();
+        _priming = true;
+    }
 
     public override void Process(in ProcessContext ctx)
     {
@@ -110,11 +128,51 @@ public sealed class AudioInputModule : ModuleBase
             return;
         }
 
-        Span<float> scratch = _pullScratch.AsSpan(0, ctx.BlockSize * 2);
-        int read = _captureRing.Read(scratch);
-        if (read < scratch.Length)
+        int requested = ctx.BlockSize * 2;
+        Span<float> scratch = _pullScratch.AsSpan(0, requested);
+        int available = _captureRing.AvailableToRead;
+
+        if (_priming)
         {
+            if (available < _targetJitterFloats)
+            {
+                output.Clear();
+                UpdateAudioMeters(output);
+                return;
+            }
+            _priming = false;
+        }
+
+        // Trim gradual crystal-clock drift between independent mic & speaker hardware keeping L/R alignment
+        if (available > _maxJitterFloats)
+        {
+            int excess = (available - _targetJitterFloats) & ~1;
+            if (excess > 0)
+            {
+                _captureRing.Discard(excess);
+            }
+        }
+
+        int read = _captureRing.Read(scratch);
+        if (read < requested)
+        {
+            // Soft short fade-out on partial read eliminates harsh digital clicks if an OS capture packet stalls
+            if (read >= 4)
+            {
+                int fadeStart = Math.Max(0, read - 16) & ~1;
+                int fadePairs = (read - fadeStart) / 2;
+                for (int p = 0; p < fadePairs; p++)
+                {
+                    float fg = 1.0f - (float)(p + 1) / (fadePairs + 1);
+                    scratch[fadeStart + p * 2] *= fg;
+                    scratch[fadeStart + p * 2 + 1] *= fg;
+                }
+            }
             scratch.Slice(read).Clear();
+            if (read == 0)
+            {
+                _priming = true;
+            }
         }
 
         float targetGain = AudioConstants.DbToLinear(GetParameter(ParamGainDb));

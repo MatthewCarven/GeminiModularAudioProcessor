@@ -299,8 +299,8 @@ public sealed class TapeMachineModule : ModuleBase
 
             // Magnetic repro head voltage drops to 0 V as tape velocity approaches 0 ips (no DC pop at halt!)
             float fluxGain = (float)Math.Clamp(_motorSpeed / 0.075, 0.0, 1.0);
-            dstL[i] = AudioConstants.SoftLimit(filtL * fluxGain, 0.98f);
-            dstR[i] = AudioConstants.SoftLimit(filtR * fluxGain, 0.98f);
+            dstL[i] = filtL * fluxGain;
+            dstR[i] = filtR * fluxGain;
             speedCvOut[i] = (float)_motorSpeed;
 
             // Advance LFOs & physical reel angular position (proportional to live motorSpeed!)
