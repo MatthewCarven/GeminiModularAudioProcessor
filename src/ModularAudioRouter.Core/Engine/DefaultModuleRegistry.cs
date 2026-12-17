@@ -181,6 +181,36 @@ public static class DefaultModuleRegistry
             "Stereo auto-panner/tremolo with 5 LFO shapes, Pan/Rate CV, and mono-safe Haas arrival-time spatial widener.",
             id => new SpatialPannerModule(id)));
 
+        registry.Register(new ModuleRegistration(
+            "audio_looper", "Stereo Audio Looper", ModuleCategory.Effect,
+            "30-second live stereo looper with Record, Overdub, Undo Layer, Reverse, Half-Speed (0.5x), and Clock Quantize.",
+            id => new AudioLooperModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "noise_gate", "Studio Noise Gate", ModuleCategory.Effect,
+            "Noise gate & downward expander with hysteresis, hold, sidechain key in, key low-cut, and Gate Open CV out.",
+            id => new NoiseGateModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "dj_isolator", "DJ Kill-EQ & Filter", ModuleCategory.Effect,
+            "Club 3-band phase-coherent Kill-EQ isolator (instant Low/Mid/High kills) + one-knob bipolar resonant DJ Filter.",
+            id => new DjIsolatorModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "amp_cab", "Tube Amp & Cab Sim", ModuleCategory.Effect,
+            "Multi-stage asymmetric tube preamp (Clean/Crunch/Lead/Fuzz), 3-band Tone Stack, Presence, and 1x12/4x12/2x10 Cab Sim.",
+            id => new AmpCabModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "tape_machine", "Reel-to-Reel Tape Deck", ModuleCategory.Effect,
+            "Analog reel-to-reel tape with Wow/Flutter, Saturation, Head Bump, Hiss, and momentum-driven Tape Stop CV power-cut.",
+            id => new TapeMachineModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "spring_reverb", "Dub Spring Reverb", ModuleCategory.Effect,
+            "Vintage surf/dub analog spring tank with 12-stage dispersive metallic drip chirp, slapback pre-delay, and tank drive.",
+            id => new SpringReverbModule(id)));
+
         // Utilities & Monitoring
         registry.Register(new ModuleRegistration(
             "gain_pan", "Gain / Pan / VCA", ModuleCategory.Utility,

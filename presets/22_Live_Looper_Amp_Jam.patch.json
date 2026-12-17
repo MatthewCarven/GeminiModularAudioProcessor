@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "keyboard_cv",
+      "customLabel": "Play Plucked Guitar / Harp",
+      "x": 20,
+      "y": 40,
+      "bypassed": false,
+      "parameters": { "octave": 3, "glide_ms": 0, "bend_semis": 2, "qwerty_armed": 1 }
+    },
+    {
+      "id": 2,
+      "typeId": "plucked_string",
+      "customLabel": "Electric Plucked String",
+      "x": 365,
+      "y": 30,
+      "bypassed": false,
+      "parameters": {
+        "tune_hz": 261.63, "decay_sec": 3.0, "damping": 0.25,
+        "pluck_pos": 0.16, "hardness": 0.80, "body_res": 0.25,
+        "stereo_width": 0.35, "level": 0.80
+      }
+    },
+    {
+      "id": 3,
+      "typeId": "audio_input",
+      "customLabel": "Optional Live Guitar / Mic",
+      "x": 20,
+      "y": 350,
+      "bypassed": false,
+      "parameters": { "gain_db": 0.0, "mute": 0 }
+    },
+    {
+      "id": 4,
+      "typeId": "amp_cab",
+      "customLabel": "British Crunch 4x12 Stack",
+      "x": 655,
+      "y": 35,
+      "bypassed": false,
+      "parameters": {
+        "channel": 1, "gain": 0.58, "bass_db": 2.0, "mid_db": 1.0,
+        "treble_db": 1.5, "presence_db": 1.5, "cab_model": 1, "master_db": -2.0
+      }
+    },
+    {
+      "id": 5,
+      "typeId": "spring_reverb",
+      "customLabel": "Surf Tank Spring Reverb",
+      "x": 945,
+      "y": 40,
+      "bypassed": false,
+      "parameters": {
+        "dwell": 0.68, "drip": 0.72, "tone_hz": 3600.0,
+        "slapback_ms": 14.0, "drive": 0.22, "mix": 0.32
+      }
+    },
+    {
+      "id": 6,
+      "typeId": "clock",
+      "customLabel": "Looper Clock (100 BPM)",
+      "x": 945,
+      "y": 345,
+      "bypassed": false,
+      "parameters": { "bpm": 100, "swing": 0.0, "pulse_width": 0.25, "run": 1, "bpm_cv_depth": 20 }
+    },
+    {
+      "id": 7,
+      "typeId": "audio_looper",
+      "customLabel": "Live Jam Stereo Looper",
+      "x": 1225,
+      "y": 40,
+      "bypassed": false,
+      "parameters": {
+        "feedback": 0.96, "loop_level": 0.85, "reverse": 0,
+        "half_speed": 0, "clock_sync": 0, "sync_beats": 8
+      }
+    },
+    {
+      "id": 8,
+      "typeId": "speaker_out",
+      "x": 1555,
+      "y": 60,
+      "bypassed": false,
+      "parameters": { "volume_db": -3.0, "mute": 0, "soft_limit": 1 }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 1, "sourcePortIndex": 1, "targetNodeId": 2, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 2, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 5, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 6, "sourceNodeId": 5, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 7, "sourceNodeId": 6, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 3, "bendPoints": [] },
+    { "id": 8, "sourceNodeId": 7, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}

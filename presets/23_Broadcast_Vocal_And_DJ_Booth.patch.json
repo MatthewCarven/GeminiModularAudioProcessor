@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "audio_input",
+      "customLabel": "Broadcast Mic Input",
+      "x": 20,
+      "y": 20,
+      "bypassed": false,
+      "parameters": { "gain_db": 4.0, "mute": 0 }
+    },
+    {
+      "id": 2,
+      "typeId": "noise_gate",
+      "customLabel": "Vocal Room Noise Gate",
+      "x": 305,
+      "y": 20,
+      "bypassed": false,
+      "parameters": {
+        "threshold_db": -36.0, "hysteresis_db": 4.0, "range_db": -65.0,
+        "attack_ms": 2.0, "hold_ms": 80.0, "release_ms": 140.0, "key_hp_hz": 90.0
+      }
+    },
+    {
+      "id": 3,
+      "typeId": "compressor",
+      "customLabel": "Voice Broadcast Comp",
+      "x": 585,
+      "y": 20,
+      "bypassed": false,
+      "parameters": {
+        "threshold_db": -18.0, "ratio": 3.5, "attack_ms": 8.0, "release_ms": 95.0,
+        "knee_db": 6.0, "makeup_db": 3.0, "mix": 1.0, "sc_hp_hz": 80.0
+      }
+    },
+    {
+      "id": 4,
+      "typeId": "file_reader",
+      "customLabel": "DJ Track Deck (Drop Song)",
+      "x": 20,
+      "y": 325,
+      "bypassed": false,
+      "parameters": { "gain_db": -2.0, "loop": 1 }
+    },
+    {
+      "id": 5,
+      "typeId": "dj_isolator",
+      "customLabel": "Club 3-Band Kill & Filter",
+      "x": 310,
+      "y": 325,
+      "bypassed": false,
+      "parameters": {
+        "low_db": 0.0, "mid_db": 0.0, "high_db": 0.0,
+        "kill_low": 0, "kill_mid": 0, "kill_high": 0,
+        "dj_filter": 0.0, "filter_res": 0.35
+      }
+    },
+    {
+      "id": 6,
+      "typeId": "tape_machine",
+      "customLabel": "DJ Tape Stop Brake",
+      "x": 585,
+      "y": 325,
+      "bypassed": false,
+      "parameters": {
+        "drive": 0.18, "wow": 0.06, "flutter": 0.04, "head_bump_db": 1.2,
+        "tone_hz": 16500.0, "hiss": 0.0, "stop_time_ms": 750.0,
+        "start_time_ms": 380.0, "tape_stop": 0
+      }
+    },
+    {
+      "id": 7,
+      "typeId": "mixer",
+      "customLabel": "Stream / Club Bus Mixer",
+      "x": 910,
+      "y": 140,
+      "bypassed": false,
+      "parameters": {
+        "ch1_gain_db": 0.0, "ch1_pan": 0.0, "ch1_mute": 0, "ch1_solo": 0,
+        "ch2_gain_db": -2.0, "ch2_pan": 0.0, "ch2_mute": 0, "ch2_solo": 0,
+        "ch3_gain_db": -60.0, "ch3_pan": 0.0, "ch3_mute": 1, "ch3_solo": 0,
+        "ch4_gain_db": -60.0, "ch4_pan": 0.0, "ch4_mute": 1, "ch4_solo": 0,
+        "master_gain_db": 0.0
+      }
+    },
+    {
+      "id": 8,
+      "typeId": "brickwall_limiter",
+      "customLabel": "Broadcast Limiter + LUFS",
+      "x": 1245,
+      "y": 140,
+      "bypassed": false,
+      "parameters": {
+        "drive_db": 2.0, "ceiling_db": -1.0, "lookahead_ms": 4.0,
+        "release_ms": 100.0, "auto_release": 1
+      }
+    },
+    {
+      "id": 9,
+      "typeId": "speaker_out",
+      "customLabel": "Headphones / Stream Out",
+      "x": 1555,
+      "y": 140,
+      "bypassed": false,
+      "parameters": { "volume_db": -2.0, "mute": 0, "soft_limit": 0 }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 2, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 5, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 5, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 6, "sourceNodeId": 6, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 7, "sourceNodeId": 7, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 8, "sourceNodeId": 8, "sourcePortIndex": 0, "targetNodeId": 9, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}

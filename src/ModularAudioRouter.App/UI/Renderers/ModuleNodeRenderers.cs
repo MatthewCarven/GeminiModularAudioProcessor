@@ -23,14 +23,14 @@ public static class ModuleNodeRenderers
         PossibilitySeqModule or PossibilitySelectorModule or PossibilityAudioRouterModule => 275f,
         MixerModule => 268f,
         SequencerModule => 265f,
-        VocoderModule => 250f,
-        GranularCloudModule or MultibandSplitterModule => 245f,
+        VocoderModule or AudioLooperModule => 250f,
+        GranularCloudModule or MultibandSplitterModule or TapeMachineModule => 245f,
         ChordSynthModule => 235f,
         FileReaderModule or MeterScopeModule or DiskWriterModule or BrickwallLimiterModule => 230f,
         AudioInputModule or SpeakerOutModule or StereoImagerModule => 225f,
-        FmVoiceModule or RingModFreqShifterModule => 220f,
-        SvfFilterModule or CompressorModule or QuantizerModule or PluckedStringModule or PhaserModule => 215f,
-        AdsrModule or DistortionModule or PitchShifterModule or SpatialPannerModule => 205f,
+        FmVoiceModule or RingModFreqShifterModule or AmpCabModule => 220f,
+        SvfFilterModule or CompressorModule or QuantizerModule or PluckedStringModule or PhaserModule or NoiseGateModule or DjIsolatorModule => 215f,
+        AdsrModule or DistortionModule or PitchShifterModule or SpatialPannerModule or SpringReverbModule => 205f,
         ChorusFlangerModule => 200f,
         EchoModule or ReverbModule or ClockModule or CrossfaderModule => 195f,
         CvUtilityModule => 190f,
@@ -154,6 +154,24 @@ public static class ModuleNodeRenderers
                     break;
                 case SpatialPannerModule sp:
                     RenderSpatialPanner(sp, ref commitUndo);
+                    break;
+                case AudioLooperModule looper:
+                    RenderAudioLooper(looper, ref commitUndo);
+                    break;
+                case NoiseGateModule gate:
+                    RenderNoiseGate(gate, ref commitUndo);
+                    break;
+                case DjIsolatorModule dj:
+                    RenderDjIsolator(dj, ref commitUndo);
+                    break;
+                case AmpCabModule amp:
+                    RenderAmpCab(amp, ref commitUndo);
+                    break;
+                case TapeMachineModule tape:
+                    RenderTapeMachine(tape, ref commitUndo);
+                    break;
+                case SpringReverbModule spring:
+                    RenderSpringReverb(spring, ref commitUndo);
                     break;
                 case CrossfaderModule xf:
                     RenderCrossfader(xf, ref commitUndo);
@@ -1124,6 +1142,168 @@ public static class ModuleNodeRenderers
         RenderParamSlider(sp, SpatialPannerModule.ParamHaasBassSafeHz, w, ref commitUndo);
         RenderParamSlider(sp, SpatialPannerModule.ParamMix, w, ref commitUndo);
         MeterWidgets.DrawStereoHorizontalMeter(sp.MeterPeakLeft, sp.MeterPeakRight, w);
+    }
+
+    private static void RenderAudioLooper(AudioLooperModule looper, ref bool commitUndo)
+    {
+        const float w = 250f;
+        RenderBypassToggle(looper, ref commitUndo);
+        LiveAndTapeWidgets.DrawLooperRingAndWaveform(looper, w, 62f);
+
+        LooperTransportState st = looper.LiveState;
+        string recLabel = st switch
+        {
+            LooperTransportState.Recording => "End Rec",
+            LooperTransportState.Playing => "Overdub",
+            LooperTransportState.Overdubbing => "End Dub",
+            _ => "Record",
+        };
+        if (ImGui.Button(recLabel, new Vector2(68f, 0f))) looper.TriggerRecOverdub();
+        ImGui.SameLine(0f, 4f);
+        string playLabel = st is LooperTransportState.Playing or LooperTransportState.Overdubbing ? "Stop" : "Play";
+        if (ImGui.Button(playLabel, new Vector2(54f, 0f))) looper.TriggerPlayStop();
+        ImGui.SameLine(0f, 4f);
+        ImGui.BeginDisabled(!looper.LiveCanUndo);
+        if (ImGui.Button("Undo", new Vector2(54f, 0f))) looper.TriggerUndo();
+        ImGui.EndDisabled();
+        ImGui.SameLine(0f, 4f);
+        if (ImGui.Button("Clear", new Vector2(58f, 0f))) looper.TriggerClear();
+
+        RenderParamCheckbox(looper, AudioLooperModule.ParamReverse, ref commitUndo);
+        ImGui.SameLine(0f, 10f);
+        RenderParamCheckbox(looper, AudioLooperModule.ParamHalfSpeed, ref commitUndo);
+
+        RenderParamSlider(looper, AudioLooperModule.ParamMix, w, ref commitUndo);
+        RenderParamSlider(looper, AudioLooperModule.ParamFeedback, w, ref commitUndo);
+
+        RenderParamCheckbox(looper, AudioLooperModule.ParamClockSync, ref commitUndo);
+        int beats = Math.Clamp((int)MathF.Round(looper.GetParameter(AudioLooperModule.ParamSyncBeats)), 1, 32);
+        ImGui.SetNextItemWidth(w);
+        if (ImGui.SliderInt("##lbeats", ref beats, 1, 32, "Sync Beats: %d", ImGuiSliderFlags.NoInput))
+        {
+            looper.SetParameter(AudioLooperModule.ParamSyncBeats, beats);
+        }
+        bool opened = ValueInputPopup.AttachToLastSlider(
+            $"{looper.DisplayName} — Sync Beats",
+            beats, 1f, 32f, 8f, ValueInputKind.Integer, "beats",
+            val => looper.SetParameter(AudioLooperModule.ParamSyncBeats, val));
+        if (!opened && ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+
+        MeterWidgets.DrawStereoHorizontalMeter(looper.MeterPeakLeft, looper.MeterPeakRight, w);
+    }
+
+    private static void RenderNoiseGate(NoiseGateModule gate, ref bool commitUndo)
+    {
+        const float w = 215f;
+        RenderBypassToggle(gate, ref commitUndo);
+        LiveAndTapeWidgets.DrawNoiseGateMeter(gate, w, 34f);
+        RenderParamSlider(gate, NoiseGateModule.ParamThresholdDb, w, ref commitUndo);
+        RenderParamSlider(gate, NoiseGateModule.ParamHysteresisDb, w, ref commitUndo);
+        RenderParamSlider(gate, NoiseGateModule.ParamRangeDb, w, ref commitUndo);
+        RenderParamSlider(gate, NoiseGateModule.ParamAttackMs, w, ref commitUndo);
+        RenderParamSlider(gate, NoiseGateModule.ParamHoldMs, w, ref commitUndo);
+        RenderParamSlider(gate, NoiseGateModule.ParamReleaseMs, w, ref commitUndo);
+        RenderParamSlider(gate, NoiseGateModule.ParamKeyHpHz, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(gate.MeterPeakLeft, gate.MeterPeakRight, w);
+    }
+
+    private static void RenderDjIsolator(DjIsolatorModule dj, ref bool commitUndo)
+    {
+        const float w = 215f;
+        RenderBypassToggle(dj, ref commitUndo);
+
+        // Instant -inf dB Club Kill Latch Buttons (Low / Mid / High)
+        (string Label, int ParamIdx)[] kills =
+        [
+            ("KILL L", DjIsolatorModule.ParamKillLow),
+            ("KILL M", DjIsolatorModule.ParamKillMid),
+            ("KILL H", DjIsolatorModule.ParamKillHigh),
+        ];
+        const float kBtnW = 68f;
+        for (int i = 0; i < kills.Length; i++)
+        {
+            if (i > 0) ImGui.SameLine(0f, 5f);
+            bool killed = dj.GetParameter(kills[i].ParamIdx) >= 0.5f;
+            if (killed)
+            {
+                ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.75f, 0.16f, 0.18f, 1.0f));
+                ImGui.PushStyleColor(ImGuiCol.ButtonHovered, new Vector4(0.85f, 0.22f, 0.24f, 1.0f));
+            }
+            if (ImGui.Button(kills[i].Label, new Vector2(kBtnW, 0f)))
+            {
+                dj.SetParameter(kills[i].ParamIdx, killed ? 0f : 1f);
+                commitUndo = true;
+            }
+            if (killed) ImGui.PopStyleColor(2);
+        }
+
+        RenderParamSlider(dj, DjIsolatorModule.ParamLowDb, w, ref commitUndo);
+        RenderParamSlider(dj, DjIsolatorModule.ParamMidDb, w, ref commitUndo);
+        RenderParamSlider(dj, DjIsolatorModule.ParamHighDb, w, ref commitUndo);
+        ImGui.Separator();
+        LiveAndTapeWidgets.DrawDjFilterBar(dj, w);
+        RenderParamSlider(dj, DjIsolatorModule.ParamBipolarFilter, w, ref commitUndo);
+        RenderParamSlider(dj, DjIsolatorModule.ParamFilterRes, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(dj.MeterPeakLeft, dj.MeterPeakRight, w);
+    }
+
+    private static void RenderAmpCab(AmpCabModule amp, ref bool commitUndo)
+    {
+        const float w = 220f;
+        RenderBypassToggle(amp, ref commitUndo);
+        RenderParamEnum(amp, AmpCabModule.ParamChannel, w, ref commitUndo);
+        RenderParamSlider(amp, AmpCabModule.ParamGain, w, ref commitUndo);
+        RenderParamSlider(amp, AmpCabModule.ParamBassDb, w, ref commitUndo);
+        RenderParamSlider(amp, AmpCabModule.ParamMidDb, w, ref commitUndo);
+        RenderParamSlider(amp, AmpCabModule.ParamTrebleDb, w, ref commitUndo);
+        RenderParamSlider(amp, AmpCabModule.ParamPresenceDb, w, ref commitUndo);
+        RenderParamEnum(amp, AmpCabModule.ParamCabModel, w, ref commitUndo);
+        RenderParamSlider(amp, AmpCabModule.ParamMasterDb, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(amp.MeterPeakLeft, amp.MeterPeakRight, w);
+    }
+
+    private static void RenderTapeMachine(TapeMachineModule tape, ref bool commitUndo)
+    {
+        const float w = 245f;
+        RenderBypassToggle(tape, ref commitUndo);
+        ImGui.SameLine(0f, 10f);
+        RenderParamCheckbox(tape, TapeMachineModule.ParamTapeStopLatch, ref commitUndo);
+
+        LiveAndTapeWidgets.DrawReelToReelDeck(tape, w, 74f);
+
+        // Tactile momentary Tape Stop button (hold to wind reels down, release to spin right back up!)
+        bool powerCut = tape.LivePowerCut;
+        if (powerCut)
+        {
+            ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.72f, 0.22f, 0.14f, 1.0f));
+            ImGui.PushStyleColor(ImGuiCol.ButtonActive, new Vector4(0.85f, 0.24f, 0.16f, 1.0f));
+        }
+        ImGui.Button("HOLD TAPE STOP (Cut Power)", new Vector2(w, 0f));
+        tape.ManualStopHeld = ImGui.IsItemActive();
+        if (powerCut) ImGui.PopStyleColor(2);
+
+        RenderParamSlider(tape, TapeMachineModule.ParamDrive, w, ref commitUndo);
+        RenderParamSlider(tape, TapeMachineModule.ParamWow, w, ref commitUndo);
+        RenderParamSlider(tape, TapeMachineModule.ParamFlutter, w, ref commitUndo);
+        RenderParamSlider(tape, TapeMachineModule.ParamHeadBumpDb, w, ref commitUndo);
+        RenderParamSlider(tape, TapeMachineModule.ParamToneHz, w, ref commitUndo);
+        RenderParamSlider(tape, TapeMachineModule.ParamHiss, w, ref commitUndo);
+        RenderParamSlider(tape, TapeMachineModule.ParamStopTimeMs, w, ref commitUndo);
+        RenderParamSlider(tape, TapeMachineModule.ParamStartTimeMs, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(tape.MeterPeakLeft, tape.MeterPeakRight, w);
+    }
+
+    private static void RenderSpringReverb(SpringReverbModule spring, ref bool commitUndo)
+    {
+        const float w = 205f;
+        RenderBypassToggle(spring, ref commitUndo);
+        RenderParamSlider(spring, SpringReverbModule.ParamDwell, w, ref commitUndo);
+        RenderParamSlider(spring, SpringReverbModule.ParamDrip, w, ref commitUndo);
+        RenderParamSlider(spring, SpringReverbModule.ParamToneHz, w, ref commitUndo);
+        RenderParamSlider(spring, SpringReverbModule.ParamSlapbackMs, w, ref commitUndo);
+        RenderParamSlider(spring, SpringReverbModule.ParamDrive, w, ref commitUndo);
+        RenderParamSlider(spring, SpringReverbModule.ParamMix, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(spring.MeterPeakLeft, spring.MeterPeakRight, w);
     }
 
     private static void RenderCrossfader(CrossfaderModule xf, ref bool commitUndo)

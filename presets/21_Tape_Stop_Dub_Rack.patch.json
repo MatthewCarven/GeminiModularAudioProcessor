@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "clock",
+      "customLabel": "Dub Groove Clock (118 BPM)",
+      "x": 20,
+      "y": 40,
+      "bypassed": false,
+      "parameters": { "bpm": 118, "swing": 0.14, "pulse_width": 0.35, "run": 1, "bpm_cv_depth": 20 }
+    },
+    {
+      "id": 2,
+      "typeId": "possibility_selector",
+      "customLabel": "Dub Skank / Kick / Snare",
+      "x": 270,
+      "y": 15,
+      "bypassed": false,
+      "parameters": {
+        "steps": 16, "mode": 0, "balanced": 1, "seed": 4,
+        "weight1": 1.0, "weight2": 0.85, "weight3": 0.90, "weight4": 0.45
+      }
+    },
+    {
+      "id": 3,
+      "typeId": "kick_drum",
+      "customLabel": "Deep Dub 808 Kick",
+      "x": 625,
+      "y": -90,
+      "bypassed": false,
+      "parameters": { "tune_hz": 48, "decay_ms": 340, "pitch_sweep": 0.76, "pitch_decay_ms": 28, "click": 0.30, "drive": 1.8, "level": 0.88 }
+    },
+    {
+      "id": 4,
+      "typeId": "snare_drum",
+      "customLabel": "Spring Dub Snare",
+      "x": 625,
+      "y": 170,
+      "bypassed": false,
+      "parameters": { "tone_hz": 185, "snappy": 0.72, "decay_ms": 160, "wire_bright_hz": 2400, "drive": 1.5, "level": 0.75 }
+    },
+    {
+      "id": 5,
+      "typeId": "adsr",
+      "customLabel": "Skank Stab Env",
+      "x": 625,
+      "y": 430,
+      "bypassed": false,
+      "parameters": { "attack_ms": 6, "decay_ms": 160, "sustain": 0.0, "release_ms": 190, "curve": 0.72 }
+    },
+    {
+      "id": 6,
+      "typeId": "chord_synth",
+      "customLabel": "Dub Minor Organ Stab",
+      "x": 900,
+      "y": 330,
+      "bypassed": false,
+      "parameters": {
+        "waveform": 2, "root_hz": 146.83, "chord_type": 1, "inversion": 1,
+        "detune_cents": 9.0, "sub_level": 0.0, "stereo_spread": 0.75,
+        "level": 0.58, "amp_cv_mode": 1
+      }
+    },
+    {
+      "id": 7,
+      "typeId": "spring_reverb",
+      "customLabel": "Splashy Dub Spring Tank",
+      "x": 1205,
+      "y": 280,
+      "bypassed": false,
+      "parameters": {
+        "dwell": 0.74, "drip": 0.80, "tone_hz": 3200.0,
+        "slapback_ms": 28.0, "drive": 0.35, "mix": 0.52
+      }
+    },
+    {
+      "id": 8,
+      "typeId": "mixer",
+      "customLabel": "Dub Console Mixer",
+      "x": 1480,
+      "y": 80,
+      "bypassed": false,
+      "parameters": {
+        "ch1_gain_db": 0.0, "ch1_pan": 0.0, "ch1_mute": 0, "ch1_solo": 0,
+        "ch2_gain_db": -1.5, "ch2_pan": -0.1, "ch2_mute": 0, "ch2_solo": 0,
+        "ch3_gain_db": -1.0, "ch3_pan": 0.12, "ch3_mute": 0, "ch3_solo": 0,
+        "ch4_gain_db": -60.0, "ch4_pan": 0.0, "ch4_mute": 1, "ch4_solo": 0,
+        "master_gain_db": 0.0
+      }
+    },
+    {
+      "id": 9,
+      "typeId": "keyboard_cv",
+      "customLabel": "Hold Any Key -> Tape Stop!",
+      "x": 1480,
+      "y": 360,
+      "bypassed": false,
+      "parameters": { "octave": 4, "glide_ms": 0, "bend_semis": 2, "qwerty_armed": 1 }
+    },
+    {
+      "id": 10,
+      "typeId": "tape_machine",
+      "customLabel": "Studer Reel-to-Reel Deck",
+      "x": 1825,
+      "y": 55,
+      "bypassed": false,
+      "parameters": {
+        "drive": 0.42, "wow": 0.28, "flutter": 0.20, "head_bump_db": 2.8,
+        "tone_hz": 11500.0, "hiss": 0.08, "stop_time_ms": 950.0,
+        "start_time_ms": 520.0, "tape_stop": 0
+      }
+    },
+    {
+      "id": 11,
+      "typeId": "speaker_out",
+      "x": 2145,
+      "y": 80,
+      "bypassed": false,
+      "parameters": { "volume_db": -3.0, "mute": 0, "soft_limit": 1 }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 2, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 2, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 1, "sourcePortIndex": 4, "targetNodeId": 2, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 2, "sourcePortIndex": 1, "targetNodeId": 4, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 6, "sourceNodeId": 2, "sourcePortIndex": 2, "targetNodeId": 5, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 7, "sourceNodeId": 5, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 8, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 9, "sourceNodeId": 6, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 10, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 11, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 12, "sourceNodeId": 7, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 13, "sourceNodeId": 8, "sourcePortIndex": 0, "targetNodeId": 10, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 14, "sourceNodeId": 9, "sourcePortIndex": 1, "targetNodeId": 10, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 15, "sourceNodeId": 10, "sourcePortIndex": 0, "targetNodeId": 11, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}
