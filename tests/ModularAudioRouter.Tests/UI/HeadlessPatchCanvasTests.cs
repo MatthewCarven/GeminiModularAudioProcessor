@@ -120,7 +120,7 @@ public sealed class HeadlessPatchCanvasTests
                 ImGui.Render();
             }
 
-            Assert.Equal(49, controller.Engine.Graph.Nodes.Count);
+            Assert.Equal(61, controller.Engine.Graph.Nodes.Count);
             Assert.Contains(controller.Engine.Graph.Cables, c => c.IsFeedback);
         }
         finally

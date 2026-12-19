@@ -11,24 +11,29 @@ namespace ModularAudioRouter.App.UI.Renderers;
 
 public static class ModuleNodeRenderers
 {
+    private static readonly Dictionary<int, bool> _sceneStoreArmedByNode = [];
+    private static AppController? _activeRenderController;
+
     /// <summary>
     /// Deterministic inner content width for each module node so right-aligned output pin labels
     /// sit flush against the right edge of the node with zero frame-to-frame width creep.
     /// </summary>
     public static float GetNodeBodyWidth(IAudioModule module) => module switch
     {
+        StudioMixer8ChModule => 396f,
         EqualizerModule => 308f,
-        SpectrumAnalyzerModule => 290f,
-        KeyboardCvModule => 285f,
-        PossibilitySeqModule or PossibilitySelectorModule or PossibilityAudioRouterModule => 275f,
+        SpectrumAnalyzerModule or PlaylistDeckModule or SpectrogramModule => 290f,
+        KeyboardCvModule or EuclideanRhythmModule => 285f,
+        PossibilitySeqModule or PossibilitySelectorModule or PossibilityAudioRouterModule or XyMacroControllerModule or SliceSamplerModule => 275f,
         MixerModule => 268f,
         SequencerModule => 265f,
+        SceneMorphModule => 255f,
         VocoderModule or AudioLooperModule => 250f,
-        GranularCloudModule or MultibandSplitterModule or TapeMachineModule => 245f,
-        ChordSynthModule => 235f,
+        GranularCloudModule or MultibandSplitterModule or TapeMachineModule or VocalTunerHarmonizerModule or ConvolutionReverbModule => 245f,
+        ChordSynthModule or KaraokeRemoverModule => 235f,
         FileReaderModule or MeterScopeModule or DiskWriterModule or BrickwallLimiterModule => 230f,
-        AudioInputModule or SpeakerOutModule or StereoImagerModule => 225f,
-        FmVoiceModule or RingModFreqShifterModule or AmpCabModule => 220f,
+        AudioInputModule or SpeakerOutModule or StereoImagerModule or VocalStripModule => 225f,
+        FmVoiceModule or RingModFreqShifterModule or AmpCabModule or VoiceToCvModule => 220f,
         SvfFilterModule or CompressorModule or QuantizerModule or PluckedStringModule or PhaserModule or NoiseGateModule or DjIsolatorModule => 215f,
         AdsrModule or DistortionModule or PitchShifterModule or SpatialPannerModule or SpringReverbModule => 205f,
         ChorusFlangerModule => 200f,
@@ -42,6 +47,7 @@ public static class ModuleNodeRenderers
     public static void RenderModuleBody(IAudioModule module, AppController controller, out bool commitUndo)
     {
         commitUndo = false;
+        _activeRenderController = controller;
         ImGui.PushID(module.Id);
         try
         {
@@ -49,6 +55,12 @@ public static class ModuleNodeRenderers
             {
                 case FileReaderModule fr:
                     RenderFileReader(fr, controller, ref commitUndo);
+                    break;
+                case PlaylistDeckModule pdeck:
+                    RenderPlaylistDeck(pdeck, controller, ref commitUndo);
+                    break;
+                case SliceSamplerModule sampler:
+                    RenderSliceSampler(sampler, controller, ref commitUndo);
                     break;
                 case AudioInputModule ai:
                     RenderAudioInput(ai, controller, ref commitUndo);
@@ -173,6 +185,30 @@ public static class ModuleNodeRenderers
                 case SpringReverbModule spring:
                     RenderSpringReverb(spring, ref commitUndo);
                     break;
+                case ConvolutionReverbModule conv:
+                    RenderConvolutionReverb(conv, controller, ref commitUndo);
+                    break;
+                case KaraokeRemoverModule kar:
+                    RenderKaraokeRemover(kar, ref commitUndo);
+                    break;
+                case VocalTunerHarmonizerModule tuner:
+                    RenderVocalTuner(tuner, ref commitUndo);
+                    break;
+                case VocalStripModule vstrip:
+                    RenderVocalStrip(vstrip, ref commitUndo);
+                    break;
+                case VoiceToCvModule v2c:
+                    RenderVoiceToCv(v2c, ref commitUndo);
+                    break;
+                case SceneMorphModule smorph:
+                    RenderSceneMorph(smorph, controller, ref commitUndo);
+                    break;
+                case XyMacroControllerModule xy:
+                    RenderXyMacro(xy, controller, ref commitUndo);
+                    break;
+                case EuclideanRhythmModule euc:
+                    RenderEuclideanRhythm(euc, ref commitUndo);
+                    break;
                 case CrossfaderModule xf:
                     RenderCrossfader(xf, ref commitUndo);
                     break;
@@ -182,11 +218,17 @@ public static class ModuleNodeRenderers
                 case MixerModule mix:
                     RenderMixer(mix, ref commitUndo);
                     break;
+                case StudioMixer8ChModule mix8:
+                    RenderStudioMixer8Ch(mix8, ref commitUndo);
+                    break;
                 case MeterScopeModule ms:
                     RenderMeterScope(ms);
                     break;
                 case SpectrumAnalyzerModule spec:
                     RenderSpectrumAnalyzer(spec, controller);
+                    break;
+                case SpectrogramModule wf:
+                    RenderSpectrogram(wf, controller, ref commitUndo);
                     break;
                 case SpeakerOutModule spk:
                     RenderSpeakerOut(spk, controller, ref commitUndo);
@@ -202,6 +244,7 @@ public static class ModuleNodeRenderers
         finally
         {
             ImGui.PopID();
+            _activeRenderController = null;
         }
     }
 
@@ -856,7 +899,7 @@ public static class ModuleNodeRenderers
             ImGui.PopID();
         }
 
-        ImGui.Separator();
+        DrawNodeSeparator(w);
         ImGui.TextUnformatted("CV Pitch Separation & Shift");
         RenderParamSlider(eq, EqualizerModule.ParamSpreadBase, w, ref commitUndo);
         RenderParamSlider(eq, EqualizerModule.ParamSpreadCvDepth, w, ref commitUndo);
@@ -1245,7 +1288,7 @@ public static class ModuleNodeRenderers
         RenderParamSlider(dj, DjIsolatorModule.ParamLowDb, w, ref commitUndo);
         RenderParamSlider(dj, DjIsolatorModule.ParamMidDb, w, ref commitUndo);
         RenderParamSlider(dj, DjIsolatorModule.ParamHighDb, w, ref commitUndo);
-        ImGui.Separator();
+        DrawNodeSeparator(w);
         LiveAndTapeWidgets.DrawDjFilterBar(dj, w);
         RenderParamSlider(dj, DjIsolatorModule.ParamBipolarFilter, w, ref commitUndo);
         RenderParamSlider(dj, DjIsolatorModule.ParamFilterRes, w, ref commitUndo);
@@ -1311,6 +1354,807 @@ public static class ModuleNodeRenderers
         MeterWidgets.DrawStereoHorizontalMeter(spring.MeterPeakLeft, spring.MeterPeakRight, w);
     }
 
+    private static void RenderKaraokeRemover(KaraokeRemoverModule kar, ref bool commitUndo)
+    {
+        const float w = 235f;
+        RenderBypassToggle(kar, ref commitUndo);
+        VocalPackWidgets.DrawKaraokeBandDisplay(kar, w);
+        RenderParamEnum(kar, KaraokeRemoverModule.ParamMode, w, ref commitUndo);
+        RenderParamSlider(kar, KaraokeRemoverModule.ParamCancelDepth, w, ref commitUndo);
+        RenderParamSlider(kar, KaraokeRemoverModule.ParamLowCutHz, w, ref commitUndo);
+        RenderParamSlider(kar, KaraokeRemoverModule.ParamHighCutHz, w, ref commitUndo);
+        RenderParamSlider(kar, KaraokeRemoverModule.ParamBassKeep, w, ref commitUndo);
+        RenderParamSlider(kar, KaraokeRemoverModule.ParamBackingWidth, w, ref commitUndo);
+        RenderParamSlider(kar, KaraokeRemoverModule.ParamOutputGainDb, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(kar.MeterPeakLeft, kar.MeterPeakRight, w);
+    }
+
+    private static void RenderVocalTuner(VocalTunerHarmonizerModule tuner, ref bool commitUndo)
+    {
+        const float w = 245f;
+        RenderBypassToggle(tuner, ref commitUndo);
+        VocalPackWidgets.DrawVocalTunerMeter(tuner, w);
+        RenderParamEnum(tuner, VocalTunerHarmonizerModule.ParamKey, w, ref commitUndo);
+        RenderParamEnum(tuner, VocalTunerHarmonizerModule.ParamScale, w, ref commitUndo);
+        RenderParamSlider(tuner, VocalTunerHarmonizerModule.ParamRetuneMs, w, ref commitUndo);
+        RenderParamSlider(tuner, VocalTunerHarmonizerModule.ParamAmount, w, ref commitUndo);
+        RenderParamSlider(tuner, VocalTunerHarmonizerModule.ParamHumanize, w, ref commitUndo);
+        DrawNodeSeparator(w);
+        RenderParamEnum(tuner, VocalTunerHarmonizerModule.ParamHarm1, w, ref commitUndo);
+        RenderParamEnum(tuner, VocalTunerHarmonizerModule.ParamHarm2, w, ref commitUndo);
+        RenderParamSlider(tuner, VocalTunerHarmonizerModule.ParamHarmMix, w, ref commitUndo);
+        RenderParamSlider(tuner, VocalTunerHarmonizerModule.ParamHarmSpread, w, ref commitUndo);
+        RenderParamSlider(tuner, VocalTunerHarmonizerModule.ParamWetMix, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(tuner.MeterPeakLeft, tuner.MeterPeakRight, w);
+    }
+
+    private static void RenderVocalStrip(VocalStripModule strip, ref bool commitUndo)
+    {
+        const float w = 225f;
+        RenderBypassToggle(strip, ref commitUndo);
+        VocalPackWidgets.DrawVocalStripMeters(strip, w);
+        RenderParamSlider(strip, VocalStripModule.ParamHpfHz, w, ref commitUndo);
+        RenderParamSlider(strip, VocalStripModule.ParamDeEssAmount, w, ref commitUndo);
+        RenderParamSlider(strip, VocalStripModule.ParamDeEssFreqHz, w, ref commitUndo);
+        DrawNodeSeparator(w);
+        RenderParamSlider(strip, VocalStripModule.ParamOptoComp, w, ref commitUndo);
+        RenderParamSlider(strip, VocalStripModule.ParamWarmthDb, w, ref commitUndo);
+        RenderParamSlider(strip, VocalStripModule.ParamPresenceDb, w, ref commitUndo);
+        RenderParamSlider(strip, VocalStripModule.ParamAirExciter, w, ref commitUndo);
+        RenderParamSlider(strip, VocalStripModule.ParamOutputDb, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(strip.MeterPeakLeft, strip.MeterPeakRight, w);
+    }
+
+    private static void RenderVoiceToCv(VoiceToCvModule v2c, ref bool commitUndo)
+    {
+        const float w = 220f;
+        VocalPackWidgets.DrawVoiceToCvDisplay(v2c, w);
+        RenderParamSlider(v2c, VoiceToCvModule.ParamThresholdDb, w, ref commitUndo);
+        RenderParamSlider(v2c, VoiceToCvModule.ParamGlideMs, w, ref commitUndo);
+        RenderParamEnum(v2c, VoiceToCvModule.ParamQuantizeScale, w, ref commitUndo);
+        RenderParamEnum(v2c, VoiceToCvModule.ParamRootKey, w, ref commitUndo);
+        RenderParamSlider(v2c, VoiceToCvModule.ParamOctaveShift, w, ref commitUndo);
+        RenderParamSlider(v2c, VoiceToCvModule.ParamEnvGain, w, ref commitUndo);
+        MeterWidgets.DrawCvBar(v2c.MeterCv, w);
+    }
+
+    private static void RenderPlaylistDeck(PlaylistDeckModule deck, AppController controller, ref bool commitUndo)
+    {
+        const float w = 290f;
+        int count = deck.TrackCount;
+        int curIdx = deck.CurrentIndex;
+        string header = count > 0
+            ? $"[{curIdx + 1}/{count}] {Truncate(deck.CurrentTrackTitle, 28)}"
+            : "(Empty Playlist — Add Folder/Files)";
+        ImGui.TextUnformatted(header);
+
+        // Action bar: + Folder (non-blocking SDL3 native Explorer folder picker!), + Files, Clear
+        if (ImGui.Button("+ Folder", new Vector2(92f, 0f)))
+        {
+            int deckNodeId = deck.Id;
+            NativeFileDialog.OpenFolderAsync(folder =>
+            {
+                if (string.IsNullOrWhiteSpace(folder)) return;
+                controller.EnqueueMainThreadAction(() =>
+                {
+                    if (controller.Engine.Graph.Nodes.FirstOrDefault(n => n.Id == deckNodeId)?.Module is not PlaylistDeckModule liveDeck)
+                    {
+                        return;
+                    }
+                    int added = liveDeck.AddFolder(folder, includeSubdirectories: false, autoPlayIfEmpty: true);
+                    controller.SetStatus(added > 0
+                        ? $"Added {added} tracks from {Path.GetFileName(folder)}"
+                        : "No audio/video media files found in selected folder.");
+                    if (added > 0) controller.CommitUndoSnapshot();
+                });
+            }, Environment.GetFolderPath(Environment.SpecialFolder.MyMusic));
+        }
+        ImGui.SameLine(0f, 4f);
+        if (ImGui.Button("+ Files", new Vector2(92f, 0f)))
+        {
+            IReadOnlyList<string> picked = NativeFileDialog.OpenMultipleFiles(
+                "Add Audio or Video Files to Playlist",
+                "All Media Files\0*.mp3;*.wav;*.flac;*.ogg;*.opus;*.m4a;*.aac;*.wma;*.mp4;*.mkv;*.mov;*.webm;*.avi\0All Files (*.*)\0*.*\0\0");
+            if (picked.Count > 0)
+            {
+                int added = deck.AddFiles(picked, autoPlayIfEmpty: true);
+                controller.SetStatus($"Queued {added} track(s) in Playlist Deck");
+                if (added > 0) commitUndo = true;
+            }
+        }
+        ImGui.SameLine(0f, 4f);
+        if (ImGui.Button("Clear", new Vector2(98f, 0f)) && count > 0)
+        {
+            deck.ClearPlaylist();
+            commitUndo = true;
+        }
+
+        // Clickable 96-bin waveform overview + scrub
+        ConsolePackWidgets.DrawClickableWaveform(deck, w, 46f);
+
+        // Transport row: Prev | Play/Pause | Stop | Next | Time
+        if (ImGui.Button("|<", new Vector2(36f, 0f))) deck.PreviousTrack();
+        ImGui.SameLine(0f, 4f);
+        if (deck.IsPlaying)
+        {
+            if (ImGui.Button("Pause", new Vector2(64f, 0f))) deck.Pause();
+        }
+        else
+        {
+            if (ImGui.Button("Play", new Vector2(64f, 0f))) deck.Play();
+        }
+        ImGui.SameLine(0f, 4f);
+        if (ImGui.Button("Stop", new Vector2(52f, 0f))) deck.Stop();
+        ImGui.SameLine(0f, 4f);
+        if (ImGui.Button(">|", new Vector2(36f, 0f))) deck.NextTrack();
+        ImGui.SameLine(0f, 8f);
+        ImGui.TextDisabled($"{FormatTime((float)deck.PositionSeconds)}/{FormatTime((float)deck.DurationSeconds)}");
+
+        // Compact scrollable track queue
+        if (count > 0)
+        {
+            IReadOnlyList<PlaylistTrackItem> snapshot = deck.GetTracksSnapshot();
+            float listH = MathF.Min(86f, MathF.Max(34f, snapshot.Count * 20f + 6f));
+            if (ImGui.BeginChild("##pl_queue", new Vector2(w, listH), ImGuiChildFlags.Borders))
+            {
+                for (int i = 0; i < snapshot.Count; i++)
+                {
+                    bool selected = i == curIdx;
+                    string lbl = $"{i + 1:00}. {Truncate(snapshot[i].Title, 32)}##tr{i}";
+                    if (ImGui.Selectable(lbl, selected))
+                    {
+                        deck.SelectTrack(i, autoPlay: true);
+                    }
+                    if (ImGui.BeginPopupContextItem($"##trpop{i}"))
+                    {
+                        if (ImGui.MenuItem("Play Track")) deck.SelectTrack(i, autoPlay: true);
+                        if (ImGui.MenuItem("Remove from Queue"))
+                        {
+                            deck.RemoveTrack(i);
+                            commitUndo = true;
+                        }
+                        ImGui.EndPopup();
+                    }
+                }
+            }
+            ImGui.EndChild();
+        }
+
+        DrawNodeSeparator(w);
+
+        // Speed / Tempo row with quick 1.0x reset button
+        float spd = deck.GetParameter(PlaylistDeckModule.ParamSpeed);
+        ImGui.SetNextItemWidth(w - 50f);
+        if (ImGui.SliderFloat("##plspd", ref spd, 0.50f, 2.00f, $"Tempo / Speed: {spd:0.00}x", ImGuiSliderFlags.NoInput))
+        {
+            deck.SetParameter(PlaylistDeckModule.ParamSpeed, spd);
+        }
+        bool openedSpd = ValueInputPopup.AttachToLastSlider(
+            $"{deck.DisplayName} — Tempo / Speed",
+            spd, 0.50f, 2.00f, 1.00f, ValueInputKind.Float, "x",
+            val => deck.SetParameter(PlaylistDeckModule.ParamSpeed, val));
+        if (!openedSpd && ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+
+        ImGui.SameLine(0f, 4f);
+        if (ImGui.Button("1.0x", new Vector2(46f, 0f)))
+        {
+            deck.SetParameter(PlaylistDeckModule.ParamSpeed, 1.0f);
+            commitUndo = true;
+        }
+
+        RenderParamCheckbox(deck, PlaylistDeckModule.ParamKeyLock, ref commitUndo);
+        ImGui.SameLine(0f, 14f);
+        RenderParamCheckbox(deck, PlaylistDeckModule.ParamShuffle, ref commitUndo);
+
+        RenderParamEnum(deck, PlaylistDeckModule.ParamRepeatMode, w, ref commitUndo);
+        RenderParamSlider(deck, PlaylistDeckModule.ParamGainDb, w, ref commitUndo);
+        RenderParamSlider(deck, PlaylistDeckModule.ParamSpeedCvDepth, w, ref commitUndo);
+
+        if (!string.IsNullOrEmpty(deck.StatusError))
+        {
+            ImGui.TextColored(new Vector4(1f, 0.4f, 0.4f, 1f), Truncate(deck.StatusError, 38));
+        }
+
+        MeterWidgets.DrawStereoHorizontalMeter(deck.MeterPeakLeft, deck.MeterPeakRight, w);
+    }
+
+    private static void RenderStudioMixer8Ch(StudioMixer8ChModule mix, ref bool commitUndo)
+    {
+        const float w = 396f;
+        ImGui.TextDisabled("Ch  Meter    Gain        Pan     AuxA   AuxB   M  S");
+
+        for (int ch = 0; ch < StudioMixer8ChModule.ChannelCount; ch++)
+        {
+            ImGui.PushID(ch);
+            int chIdx = ch;
+
+            ImGui.TextUnformatted($"{ch + 1}");
+            ImGui.SameLine(0f, 5f);
+            ConsolePackWidgets.DrawInlineChannelMeter(mix.GetChannelPeak(ch), 34f, 16f);
+
+            ImGui.SameLine(0f, 4f);
+            int gainP = StudioMixer8ChModule.ChGainParam(chIdx);
+            float g = mix.GetParameter(gainP);
+            ImGui.SetNextItemWidth(76f);
+            if (ImGui.SliderFloat("##g", ref g, -60f, 12f, $"{g:+0.0;-0.0;0.0}dB", ImGuiSliderFlags.NoInput))
+            {
+                mix.SetParameter(gainP, g);
+            }
+            bool openedG = ValueInputPopup.AttachToLastSlider(
+                $"{mix.DisplayName} — Ch {ch + 1} Gain",
+                g, -60f, 12f, 0f, ValueInputKind.Float, "dB",
+                val => mix.SetParameter(gainP, val));
+            if (!openedG && ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+
+            ImGui.SameLine(0f, 4f);
+            int panP = StudioMixer8ChModule.ChPanParam(chIdx);
+            float pan = mix.GetParameter(panP);
+            ImGui.SetNextItemWidth(48f);
+            if (ImGui.SliderFloat("##p", ref pan, -1f, 1f, pan < -0.05f ? $"L{-pan:0.0}" : pan > 0.05f ? $"R{pan:0.0}" : "C", ImGuiSliderFlags.NoInput))
+            {
+                mix.SetParameter(panP, pan);
+            }
+            bool openedP = ValueInputPopup.AttachToLastSlider(
+                $"{mix.DisplayName} — Ch {ch + 1} Pan",
+                pan, -1f, 1f, 0f, ValueInputKind.Float, "",
+                val => mix.SetParameter(panP, val));
+            if (!openedP && ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+
+            ImGui.SameLine(0f, 4f);
+            int auxAP = StudioMixer8ChModule.ChAuxAParam(chIdx);
+            float auxA = mix.GetParameter(auxAP);
+            ImGui.SetNextItemWidth(52f);
+            if (ImGui.SliderFloat("##aa", ref auxA, 0f, 1f, $"A{(int)(auxA * 100)}%", ImGuiSliderFlags.NoInput))
+            {
+                mix.SetParameter(auxAP, auxA);
+            }
+            bool openedA = ValueInputPopup.AttachToLastSlider(
+                $"{mix.DisplayName} — Ch {ch + 1} Aux A Send",
+                auxA, 0f, 1f, 0f, ValueInputKind.Float, "",
+                val => mix.SetParameter(auxAP, val));
+            if (!openedA && ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+
+            ImGui.SameLine(0f, 4f);
+            int auxBP = StudioMixer8ChModule.ChAuxBParam(chIdx);
+            float auxB = mix.GetParameter(auxBP);
+            ImGui.SetNextItemWidth(52f);
+            if (ImGui.SliderFloat("##ab", ref auxB, 0f, 1f, $"B{(int)(auxB * 100)}%", ImGuiSliderFlags.NoInput))
+            {
+                mix.SetParameter(auxBP, auxB);
+            }
+            bool openedB = ValueInputPopup.AttachToLastSlider(
+                $"{mix.DisplayName} — Ch {ch + 1} Aux B Send",
+                auxB, 0f, 1f, 0f, ValueInputKind.Float, "",
+                val => mix.SetParameter(auxBP, val));
+            if (!openedB && ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+
+            ImGui.SameLine(0f, 4f);
+            bool muted = mix.GetParameter(StudioMixer8ChModule.ChMuteParam(chIdx)) >= 0.5f;
+            if (muted) ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.75f, 0.18f, 0.18f, 1f));
+            if (ImGui.Button("M", new Vector2(22f, 0f)))
+            {
+                mix.SetParameter(StudioMixer8ChModule.ChMuteParam(chIdx), muted ? 0f : 1f);
+                commitUndo = true;
+            }
+            if (muted) ImGui.PopStyleColor();
+
+            ImGui.SameLine(0f, 3f);
+            bool soloed = mix.GetParameter(StudioMixer8ChModule.ChSoloParam(chIdx)) >= 0.5f;
+            if (soloed) ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.85f, 0.62f, 0.12f, 1f));
+            if (ImGui.Button("S", new Vector2(22f, 0f)))
+            {
+                mix.SetParameter(StudioMixer8ChModule.ChSoloParam(chIdx), soloed ? 0f : 1f);
+                commitUndo = true;
+            }
+            if (soloed) ImGui.PopStyleColor();
+
+            ImGui.PopID();
+        }
+
+        DrawNodeSeparator(w);
+
+        // Aux A & Aux B return controls side-by-side
+        float halfW = (w - 8f) * 0.5f;
+        float retA = mix.GetParameter(StudioMixer8ChModule.ParamAuxAReturnDb);
+        ImGui.SetNextItemWidth(halfW);
+        if (ImGui.SliderFloat("##reta", ref retA, -60f, 12f, $"Aux A Ret: {retA:+0.0;-0.0;0.0} dB", ImGuiSliderFlags.NoInput))
+        {
+            mix.SetParameter(StudioMixer8ChModule.ParamAuxAReturnDb, retA);
+        }
+        bool openedRA = ValueInputPopup.AttachToLastSlider(
+            $"{mix.DisplayName} — Aux A Return", retA, -60f, 12f, 0f, ValueInputKind.Float, "dB",
+            val => mix.SetParameter(StudioMixer8ChModule.ParamAuxAReturnDb, val));
+        if (!openedRA && ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+
+        ImGui.SameLine(0f, 8f);
+        float retB = mix.GetParameter(StudioMixer8ChModule.ParamAuxBReturnDb);
+        ImGui.SetNextItemWidth(halfW);
+        if (ImGui.SliderFloat("##retb", ref retB, -60f, 12f, $"Aux B Ret: {retB:+0.0;-0.0;0.0} dB", ImGuiSliderFlags.NoInput))
+        {
+            mix.SetParameter(StudioMixer8ChModule.ParamAuxBReturnDb, retB);
+        }
+        bool openedRB = ValueInputPopup.AttachToLastSlider(
+            $"{mix.DisplayName} — Aux B Return", retB, -60f, 12f, 0f, ValueInputKind.Float, "dB",
+            val => mix.SetParameter(StudioMixer8ChModule.ParamAuxBReturnDb, val));
+        if (!openedRB && ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+
+        RenderParamSlider(mix, StudioMixer8ChModule.ParamMasterGainDb, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(mix.MeterPeakLeft, mix.MeterPeakRight, w);
+    }
+
+    private static void RenderSceneMorph(SceneMorphModule morph, AppController controller, ref bool commitUndo)
+    {
+        const float w = 255f;
+        bool storeArmed = _sceneStoreArmedByNode.TryGetValue(morph.Id, out bool armed) && armed;
+
+        // Store arm button + status summary
+        if (storeArmed)
+        {
+            ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.85f, 0.45f, 0.12f, 1f));
+            ImGui.PushStyleColor(ImGuiCol.ButtonHovered, new Vector4(0.95f, 0.55f, 0.18f, 1f));
+        }
+        if (ImGui.Button(storeArmed ? "STORE ARMED (Click Slot)" : "Store Snapshot", new Vector2(150f, 0f)))
+        {
+            storeArmed = !storeArmed;
+            _sceneStoreArmedByNode[morph.Id] = storeArmed;
+        }
+        if (storeArmed) ImGui.PopStyleColor(2);
+
+        ImGui.SameLine(0f, 6f);
+        int activeIdx = morph.ActiveSceneIndex;
+        string activeTxt = activeIdx >= 0 ? $"Scene {SceneMorphModule.SceneLabels[activeIdx]}" : $"{morph.StoredSceneCount}/8 Saved";
+        ImGui.TextDisabled(activeTxt);
+
+        // 2x4 Scene Pads (A-D / E-H)
+        const float padW = 59f;
+        const float padH = 26f;
+        for (int s = 0; s < SceneMorphModule.SceneCount; s++)
+        {
+            if (s % 4 != 0) ImGui.SameLine(0f, 6f);
+
+            bool hasData = morph.HasScene(s);
+            bool isActive = s == activeIdx;
+            int pushed = 0;
+
+            if (storeArmed)
+            {
+                ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.55f, 0.30f, 0.10f, 1f));
+                pushed = 1;
+            }
+            else if (isActive && hasData)
+            {
+                ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.18f, 0.62f, 0.42f, 1f));
+                ImGui.PushStyleColor(ImGuiCol.ButtonHovered, new Vector4(0.24f, 0.72f, 0.50f, 1f));
+                pushed = 2;
+            }
+            else if (hasData)
+            {
+                ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.22f, 0.36f, 0.56f, 1f));
+                ImGui.PushStyleColor(ImGuiCol.ButtonHovered, new Vector4(0.28f, 0.46f, 0.68f, 1f));
+                pushed = 2;
+            }
+
+            string padLabel = hasData ? $"{SceneMorphModule.SceneLabels[s]}*##sc{s}" : $"{SceneMorphModule.SceneLabels[s]}##sc{s}";
+            if (ImGui.Button(padLabel, new Vector2(padW, padH)))
+            {
+                if (storeArmed)
+                {
+                    morph.StoreScene(s);
+                    _sceneStoreArmedByNode[morph.Id] = false;
+                    controller.SetStatus($"Stored patch snapshot into Scene {SceneMorphModule.SceneLabels[s]}");
+                    commitUndo = true;
+                }
+                else if (hasData)
+                {
+                    morph.RecallScene(s);
+                    controller.SetStatus($"Morphing to Scene {SceneMorphModule.SceneLabels[s]}");
+                }
+                else
+                {
+                    // Convenience: clicking an empty slot stores current patch straight into it!
+                    morph.StoreScene(s);
+                    controller.SetStatus($"Saved initial snapshot into Scene {SceneMorphModule.SceneLabels[s]}");
+                    commitUndo = true;
+                }
+            }
+
+            if (pushed > 0) ImGui.PopStyleColor(pushed);
+
+            if (ImGui.IsItemHovered())
+            {
+                ImGui.SetTooltip(hasData
+                    ? $"Scene {SceneMorphModule.SceneLabels[s]} ({morph.GetSceneName(s)})\nL-Click: Recall & Glide | R-Click: Overwrite / Clear"
+                    : $"Scene {SceneMorphModule.SceneLabels[s]} (Empty)\nL-Click: Save Current Patch Snapshot Here");
+            }
+
+            if (ImGui.BeginPopupContextItem($"##scpop{s}"))
+            {
+                if (ImGui.MenuItem($"Store Current Patch -> {SceneMorphModule.SceneLabels[s]}"))
+                {
+                    morph.StoreScene(s);
+                    _sceneStoreArmedByNode[morph.Id] = false;
+                    controller.SetStatus($"Stored snapshot into Scene {SceneMorphModule.SceneLabels[s]}");
+                    commitUndo = true;
+                }
+                if (hasData && ImGui.MenuItem($"Recall {SceneMorphModule.SceneLabels[s]} Instantly"))
+                {
+                    morph.RecallScene(s, instant: true);
+                }
+                if (hasData && ImGui.MenuItem($"Clear Scene {SceneMorphModule.SceneLabels[s]}"))
+                {
+                    morph.ClearScene(s);
+                    commitUndo = true;
+                }
+                ImGui.EndPopup();
+            }
+        }
+
+        DrawNodeSeparator(w);
+        ConsolePackWidgets.DrawSceneMorphBar(morph, w);
+        RenderParamSlider(morph, SceneMorphModule.ParamMorphAb, w, ref commitUndo);
+
+        // Compact side-by-side Scene A & Scene B crossfade selectors
+        float halfW = (w - 6f) * 0.5f;
+        RenderParamEnum(morph, SceneMorphModule.ParamSceneA, halfW, ref commitUndo);
+        ImGui.SameLine(0f, 6f);
+        RenderParamEnum(morph, SceneMorphModule.ParamSceneB, halfW, ref commitUndo);
+
+        RenderParamSlider(morph, SceneMorphModule.ParamMorphTimeMs, w, ref commitUndo);
+        RenderParamEnum(morph, SceneMorphModule.ParamMorphCurve, w, ref commitUndo);
+        RenderParamSlider(morph, SceneMorphModule.ParamMorphCvDepth, w, ref commitUndo);
+    }
+
+    private static void RenderXyMacro(XyMacroControllerModule xy, AppController controller, ref bool commitUndo)
+    {
+        const float w = 275f;
+        PerformancePackWidgets.DrawXyTouchpad(xy, w, 148f, ref commitUndo);
+
+        // Kaoss Spring-Back + Smooth Glide + MIDI CC Controller picker
+        RenderParamCheckbox(xy, XyMacroControllerModule.ParamSpringReturn, ref commitUndo);
+        ImGui.SameLine(0f, 10f);
+        ImGui.SetNextItemWidth(118f);
+        float sm = xy.GetParameter(XyMacroControllerModule.ParamSmoothMs);
+        if (ImGui.SliderFloat("##xysm", ref sm, 1f, 250f, $"Glide {sm:0}ms", ImGuiSliderFlags.NoInput))
+        {
+            xy.SetParameter(XyMacroControllerModule.ParamSmoothMs, sm);
+        }
+        bool openedSm = ValueInputPopup.AttachToLastSlider(
+            $"{xy.DisplayName} — Glide Smooth", sm, 1f, 250f, 18f, ValueInputKind.Float, "ms",
+            val => xy.SetParameter(XyMacroControllerModule.ParamSmoothMs, val));
+        if (!openedSm && ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+
+        // Global USB MIDI CC device selector for direct MIDI Learn
+        ImGui.SetNextItemWidth(w - 48f);
+        if (ImGui.BeginCombo("##xy_mididev", $"MIDI CC: {Truncate(controller.MidiManager.GlobalCcDeviceName, 22)}"))
+        {
+            if (ImGui.Selectable("None (Use Keyboard MIDI)", controller.MidiManager.GlobalCcDeviceIndex < 0))
+            {
+                controller.ConnectGlobalMidiCcDevice(-1);
+            }
+            foreach (MidiDeviceInfo dev in controller.MidiDevices)
+            {
+                if (ImGui.Selectable($"{dev.ProductName}##mcc{dev.DeviceIndex}", controller.MidiManager.GlobalCcDeviceIndex == dev.DeviceIndex))
+                {
+                    controller.ConnectGlobalMidiCcDevice(dev.DeviceIndex);
+                }
+            }
+            ImGui.EndCombo();
+        }
+        ImGui.SameLine(0f, 4f);
+        if (ImGui.Button("Scan##xy", new Vector2(44f, 0f)))
+        {
+            controller.RefreshAudioDevices();
+        }
+
+        DrawNodeSeparator(w);
+
+        // 4 Macro Sliders with per-knob MIDI Learn badges!
+        int armedSlot = xy.MidiLearnArmedSource;
+        for (int m = 0; m < 4; m++)
+        {
+            MacroSourceSlot slot = (MacroSourceSlot)((int)MacroSourceSlot.Macro1 + m);
+            int paramIdx = XyMacroControllerModule.ParamMacro1 + m;
+            int cc = xy.GetLearnedCc(slot);
+            bool isArmed = armedSlot == (int)slot;
+
+            ImGui.PushID(m);
+            float val = xy.GetParameter(paramIdx);
+            ImGui.SetNextItemWidth(w - 58f);
+            string fmt = cc >= 0 ? $"M{m + 1} (CC{cc}): {val:0.00}" : $"Macro {m + 1}: {val:0.00}";
+            if (ImGui.SliderFloat("##msl", ref val, 0f, 1f, fmt, ImGuiSliderFlags.NoInput))
+            {
+                xy.SetParameter(paramIdx, val);
+            }
+            bool openedM = ValueInputPopup.AttachToLastSlider(
+                $"{xy.DisplayName} — Macro {m + 1}", val, 0f, 1f, 0.5f, ValueInputKind.Float, "",
+                v => xy.SetParameter(paramIdx, v));
+            if (!openedM && ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+
+            ImGui.SameLine(0f, 4f);
+            if (isArmed)
+            {
+                ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.85f, 0.45f, 0.10f, 1f));
+            }
+            if (ImGui.Button(isArmed ? "Twist!" : (cc >= 0 ? $"CC{cc}" : "Learn"), new Vector2(54f, 0f)))
+            {
+                xy.ArmMidiLearn(slot);
+            }
+            if (isArmed) ImGui.PopStyleColor();
+            if (ImGui.IsItemHovered())
+            {
+                ImGui.SetTooltip(cc >= 0
+                    ? $"Bound to MIDI CC #{cc}\nL-Click: Re-Learn | R-Click: Clear"
+                    : "Click then twist any USB MIDI knob/fader to bind");
+            }
+            if (cc >= 0 && ImGui.BeginPopupContextItem($"##clrcc{m}"))
+            {
+                if (ImGui.MenuItem($"Clear MIDI CC #{cc}"))
+                {
+                    xy.ClearLearnedCc(slot);
+                    commitUndo = true;
+                }
+                ImGui.EndPopup();
+            }
+            ImGui.PopID();
+        }
+
+        // Compact Active Macro Mapping list + hint
+        IReadOnlyList<MacroMappingEntry> mappings = xy.GetMappingsSnapshot();
+        DrawNodeSeparator(w);
+        ImGui.TextDisabled(mappings.Count == 0
+            ? "Right-click any slider -> Map to XY/Macro"
+            : $"Mapped Targets ({mappings.Count}): (R-Click to remove)");
+
+        if (mappings.Count > 0)
+        {
+            float listH = MathF.Min(72f, mappings.Count * 19f + 6f);
+            if (ImGui.BeginChild("##xy_maps", new Vector2(w, listH), ImGuiChildFlags.Borders))
+            {
+                for (int i = 0; i < mappings.Count; i++)
+                {
+                    MacroMappingEntry entry = mappings[i];
+                    PatchNode? targetNode = controller.Engine.Graph.Nodes.FirstOrDefault(n => n.Id == entry.TargetNodeId);
+                    string nodeName = targetNode is not null ? Truncate(targetNode.CustomLabel ?? targetNode.Module.DisplayName, 14) : $"#{entry.TargetNodeId}";
+                    string line = $"{XyMacroControllerModule.SourceNames[(int)entry.Source]} -> {nodeName}.{entry.TargetParamKey}##mp{i}";
+                    ImGui.Selectable(line, false);
+                    if (ImGui.BeginPopupContextItem($"##mrem{i}"))
+                    {
+                        if (ImGui.MenuItem("Invert Sweep Range"))
+                        {
+                            xy.AddOrUpdateMapping(entry.Source, entry.TargetNodeId, entry.TargetParamKey, entry.RangeMax, entry.RangeMin);
+                            commitUndo = true;
+                        }
+                        if (ImGui.MenuItem("Remove Mapping"))
+                        {
+                            xy.RemoveMappingAt(i);
+                            commitUndo = true;
+                        }
+                        ImGui.EndPopup();
+                    }
+                }
+            }
+            ImGui.EndChild();
+        }
+    }
+
+    private static void RenderEuclideanRhythm(EuclideanRhythmModule euc, ref bool commitUndo)
+    {
+        const float w = 285f;
+        PerformancePackWidgets.DrawEuclideanRings(euc, w, 152f);
+
+        // Quick musical groove preset row
+        string[] presetLabels = ["4/4", "Tresillo", "Afro 12", "Broken", "Rand"];
+        const float pBtnW = 53f;
+        for (int p = 0; p < presetLabels.Length; p++)
+        {
+            if (p > 0) ImGui.SameLine(0f, 5f);
+            if (ImGui.Button(presetLabels[p], new Vector2(pBtnW, 0f)))
+            {
+                euc.ApplyGroovePreset(p);
+                commitUndo = true;
+            }
+        }
+
+        DrawNodeSeparator(w);
+        ImGui.TextDisabled("Lane   Steps     Hits     Rot     Prob");
+
+        for (int l = 0; l < EuclideanRhythmModule.LaneCount; l++)
+        {
+            ImGui.PushID(l);
+            int laneIdx = l;
+            int stP = EuclideanRhythmModule.LaneStepsParam(laneIdx);
+            int htP = EuclideanRhythmModule.LaneHitsParam(laneIdx);
+            int rtP = EuclideanRhythmModule.LaneRotateParam(laneIdx);
+            int prP = EuclideanRhythmModule.LaneProbParam(laneIdx);
+
+            int steps = Math.Clamp((int)MathF.Round(euc.GetParameter(stP)), 1, 16);
+            int hits = Math.Clamp((int)MathF.Round(euc.GetParameter(htP)), 0, steps);
+            int rot = Math.Clamp((int)MathF.Round(euc.GetParameter(rtP)), 0, Math.Max(0, steps - 1));
+            float prob = euc.GetParameter(prP);
+
+            ImGui.TextUnformatted($"L{l + 1}");
+            ImGui.SameLine(0f, 6f);
+
+            ImGui.SetNextItemWidth(62f);
+            if (ImGui.SliderInt("##st", ref steps, 1, 16, $"St:{steps}", ImGuiSliderFlags.NoInput))
+            {
+                euc.SetParameter(stP, steps);
+                if (hits > steps) euc.SetParameter(htP, steps);
+            }
+            bool oSt = ValueInputPopup.AttachToLastSlider(
+                $"{euc.DisplayName} — L{l + 1} Steps", steps, 1, 16, euc.Parameters[stP].Default, ValueInputKind.Integer, "",
+                v => euc.SetParameter(stP, v));
+            if (!oSt && ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+
+            ImGui.SameLine(0f, 4f);
+            ImGui.SetNextItemWidth(62f);
+            if (ImGui.SliderInt("##ht", ref hits, 0, steps, $"Ht:{hits}", ImGuiSliderFlags.NoInput))
+            {
+                euc.SetParameter(htP, hits);
+            }
+            bool oHt = ValueInputPopup.AttachToLastSlider(
+                $"{euc.DisplayName} — L{l + 1} Hits", hits, 0, steps, euc.Parameters[htP].Default, ValueInputKind.Integer, "",
+                v => euc.SetParameter(htP, v));
+            if (!oHt && ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+
+            ImGui.SameLine(0f, 4f);
+            ImGui.SetNextItemWidth(60f);
+            if (ImGui.SliderInt("##rt", ref rot, 0, Math.Max(1, steps - 1), $"Rt:{rot}", ImGuiSliderFlags.NoInput))
+            {
+                euc.SetParameter(rtP, rot);
+            }
+            bool oRt = ValueInputPopup.AttachToLastSlider(
+                $"{euc.DisplayName} — L{l + 1} Rotate", rot, 0, 15, euc.Parameters[rtP].Default, ValueInputKind.Integer, "",
+                v => euc.SetParameter(rtP, v));
+            if (!oRt && ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+
+            ImGui.SameLine(0f, 4f);
+            ImGui.SetNextItemWidth(62f);
+            if (ImGui.SliderFloat("##pr", ref prob, 0f, 1f, $"{(int)(prob * 100)}%", ImGuiSliderFlags.NoInput))
+            {
+                euc.SetParameter(prP, prob);
+            }
+            bool oPr = ValueInputPopup.AttachToLastSlider(
+                $"{euc.DisplayName} — L{l + 1} Prob", prob, 0f, 1f, 1f, ValueInputKind.Float, "",
+                v => euc.SetParameter(prP, v));
+            if (!oPr && ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+
+            ImGui.PopID();
+        }
+    }
+
+    private static void RenderSliceSampler(SliceSamplerModule sampler, AppController controller, ref bool commitUndo)
+    {
+        const float w = 275f;
+
+        // Top action row: Load File | Live Rec Take | Demo Kit
+        if (ImGui.Button("Load File...", new Vector2(96f, 0f)))
+        {
+            string? picked = NativeFileDialog.OpenFile(
+                "Load Audio / Video Sample to Auto-Slice",
+                "All Media Files\0*.wav;*.mp3;*.flac;*.ogg;*.opus;*.m4a;*.aac;*.mp4;*.mkv;*.webm\0All Files (*.*)\0*.*\0\0");
+            if (!string.IsNullOrWhiteSpace(picked))
+            {
+                controller.SetStatus($"Loading & slicing {Path.GetFileName(picked)}...");
+                sampler.LoadFileAsync(picked, (ok, msg) =>
+                {
+                    controller.EnqueueMainThreadAction(() =>
+                    {
+                        controller.SetStatus(msg);
+                        if (ok) controller.CommitUndoSnapshot();
+                    });
+                });
+            }
+        }
+        ImGui.SameLine(0f, 4f);
+        bool rec = sampler.IsRecording;
+        if (rec) ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.82f, 0.16f, 0.18f, 1f));
+        if (ImGui.Button(rec ? "Stop Rec" : "Rec Take", new Vector2(92f, 0f)))
+        {
+            if (rec) sampler.StopLiveRecording();
+            else sampler.StartLiveRecording();
+        }
+        if (rec) ImGui.PopStyleColor();
+        ImGui.SameLine(0f, 4f);
+        if (ImGui.Button("Demo Kit", new Vector2(79f, 0f)))
+        {
+            sampler.LoadBuiltInDemoKit();
+            commitUndo = true;
+        }
+
+        // Waveform with 8 transient slice markers
+        SoundDesignWidgets.DrawSliceSamplerWaveform(sampler, w, 56f);
+
+        // 2x4 Tactile MPC Pad Grid
+        const float padW = 64f;
+        const float padH = 28f;
+        for (int p = 0; p < SliceSamplerModule.PadCount; p++)
+        {
+            if (p % 4 != 0) ImGui.SameLine(0f, 6f);
+            float flash = sampler.GetPadFlash(p);
+            Vector4 padCol = flash > 0.08f
+                ? new Vector4(0.24f + 0.65f * flash, 0.52f + 0.35f * flash, 0.72f - 0.35f * flash, 1f)
+                : new Vector4(0.20f, 0.25f, 0.34f, 1f);
+            ImGui.PushStyleColor(ImGuiCol.Button, padCol);
+            if (ImGui.Button($"PAD {p + 1}##mp{p}", new Vector2(padW, padH)))
+            {
+                sampler.TriggerPadFromUi(p);
+            }
+            ImGui.PopStyleColor();
+        }
+
+        DrawNodeSeparator(w);
+        RenderParamSlider(sampler, SliceSamplerModule.ParamPitchSemi, w, ref commitUndo);
+        RenderParamCheckbox(sampler, SliceSamplerModule.ParamReverse, ref commitUndo);
+        ImGui.SameLine(0f, 12f);
+        RenderParamCheckbox(sampler, SliceSamplerModule.ParamChoke, ref commitUndo);
+        RenderParamEnum(sampler, SliceSamplerModule.ParamSliceMode, w, ref commitUndo);
+        RenderParamSlider(sampler, SliceSamplerModule.ParamSensitivity, w, ref commitUndo);
+        RenderParamSlider(sampler, SliceSamplerModule.ParamAttackMs, w, ref commitUndo);
+        RenderParamSlider(sampler, SliceSamplerModule.ParamDecayMs, w, ref commitUndo);
+        RenderParamSlider(sampler, SliceSamplerModule.ParamGainDb, w, ref commitUndo);
+
+        if (!string.IsNullOrEmpty(sampler.StatusError))
+        {
+            ImGui.TextColored(new Vector4(1f, 0.4f, 0.4f, 1f), Truncate(sampler.StatusError, 34));
+        }
+        MeterWidgets.DrawStereoHorizontalMeter(sampler.MeterPeakLeft, sampler.MeterPeakRight, w);
+    }
+
+    private static void RenderConvolutionReverb(ConvolutionReverbModule conv, AppController controller, ref bool commitUndo)
+    {
+        const float w = 245f;
+        RenderBypassToggle(conv, ref commitUndo);
+        SoundDesignWidgets.DrawConvolutionIrWaveform(conv, w, 48f);
+
+        RenderParamEnum(conv, ConvolutionReverbModule.ParamIrPreset, w, ref commitUndo);
+        if (ImGui.Button("Load Custom IR (.wav / Audio)...", new Vector2(w, 0f)))
+        {
+            string? picked = NativeFileDialog.OpenFile(
+                "Select Impulse Response (.wav / .flac / .aiff / .mp3)",
+                "Impulse Responses\0*.wav;*.flac;*.aiff;*.aif;*.ogg;*.mp3\0All Files (*.*)\0*.*\0\0");
+            if (!string.IsNullOrWhiteSpace(picked))
+            {
+                controller.SetStatus($"Convolving IR {Path.GetFileName(picked)}...");
+                conv.LoadIrFileAsync(picked, (ok, msg) =>
+                {
+                    controller.EnqueueMainThreadAction(() =>
+                    {
+                        controller.SetStatus(msg);
+                        if (ok) controller.CommitUndoSnapshot();
+                    });
+                });
+            }
+        }
+
+        RenderParamSlider(conv, ConvolutionReverbModule.ParamPreDelayMs, w, ref commitUndo);
+        RenderParamSlider(conv, ConvolutionReverbModule.ParamIrTrim, w, ref commitUndo);
+        RenderParamSlider(conv, ConvolutionReverbModule.ParamLowCutHz, w, ref commitUndo);
+        RenderParamSlider(conv, ConvolutionReverbModule.ParamHighCutHz, w, ref commitUndo);
+        RenderParamSlider(conv, ConvolutionReverbModule.ParamWidth, w, ref commitUndo);
+        RenderParamSlider(conv, ConvolutionReverbModule.ParamMix, w, ref commitUndo);
+
+        if (!string.IsNullOrEmpty(conv.StatusError))
+        {
+            ImGui.TextColored(new Vector4(1f, 0.4f, 0.4f, 1f), Truncate(conv.StatusError, 32));
+        }
+        MeterWidgets.DrawStereoHorizontalMeter(conv.MeterPeakLeft, conv.MeterPeakRight, w);
+    }
+
+    private static void RenderSpectrogram(SpectrogramModule spec, AppController controller, ref bool commitUndo)
+    {
+        const float w = 290f;
+        SoundDesignWidgets.DrawSpectrogramWaterfall(spec, controller.Engine.SampleRate, w, 150f);
+
+        ImGui.TextUnformatted($"Peak: {Core.Dsp.Radix2Fft.FormatFrequencyWithNote(spec.LivePeakHz)}");
+        ImGui.SameLine(w - 72f);
+        RenderParamCheckbox(spec, SpectrogramModule.ParamFreeze, ref commitUndo);
+
+        RenderParamEnum(spec, SpectrogramModule.ParamPalette, w, ref commitUndo);
+        RenderParamSlider(spec, SpectrogramModule.ParamFloorDb, w, ref commitUndo);
+        RenderParamSlider(spec, SpectrogramModule.ParamScrollSpeed, w, ref commitUndo);
+    }
+
     private static void RenderCrossfader(CrossfaderModule xf, ref bool commitUndo)
     {
         const float w = 195f;
@@ -1373,7 +2217,7 @@ public static class ModuleNodeRenderers
             ImGui.PopID();
         }
 
-        ImGui.Separator();
+        DrawNodeSeparator(w);
         RenderParamSlider(mix, MixerModule.ParamMasterGainDb, w, ref commitUndo);
         MeterWidgets.DrawStereoHorizontalMeter(mix.MeterPeakLeft, mix.MeterPeakRight, w);
     }
@@ -1703,6 +2547,78 @@ public static class ModuleNodeRenderers
         {
             commitUndo = true;
         }
+        AttachSliderContextMenu(module, paramIdx, p, ref commitUndo);
+    }
+
+    private static void AttachSliderContextMenu(IAudioModule module, int paramIdx, ParameterDescriptor p, ref bool commitUndo)
+    {
+        AppController? controller = _activeRenderController;
+        if (controller is null) return;
+
+        if (!ImGui.BeginPopupContextItem($"##sctx{paramIdx}"))
+        {
+            return;
+        }
+
+        ImGui.TextDisabled($"{module.DisplayName} — {p.Name}");
+        ImGui.Separator();
+
+        if (ImGui.MenuItem($"Reset to Default ({p.Default:0.##})"))
+        {
+            module.SetParameter(paramIdx, p.Default);
+            commitUndo = true;
+        }
+
+        int? boundCc = controller.MidiLearnMap.GetBoundCc(module.Id, paramIdx);
+        string learnLabel = boundCc.HasValue
+            ? $"Re-Learn MIDI CC (Currently CC #{boundCc.Value})"
+            : "MIDI Learn (Twist USB Knob)";
+        if (ImGui.MenuItem(learnLabel))
+        {
+            string label = $"{module.DisplayName}: {p.Name}";
+            controller.MidiLearnMap.ArmLearn(module.Id, paramIdx, label, (cc, lbl) =>
+            {
+                controller.EnqueueMainThreadAction(() => controller.SetStatus($"MIDI Learned CC #{cc} -> {lbl}"));
+            });
+            controller.SetStatus($"MIDI Learn armed for {label} — twist any USB MIDI CC knob...");
+        }
+        if (boundCc.HasValue && ImGui.MenuItem($"Clear MIDI CC #{boundCc.Value}"))
+        {
+            controller.MidiLearnMap.UnbindParameter(module.Id, paramIdx);
+            controller.SetStatus($"Cleared MIDI CC #{boundCc.Value} from {p.Name}");
+        }
+
+        if (module is not XyMacroControllerModule)
+        {
+            List<XyMacroControllerModule> xyNodes = controller.Engine.Graph.Nodes
+                .Select(n => n.Module)
+                .OfType<XyMacroControllerModule>()
+                .ToList();
+
+            if (xyNodes.Count > 0 && ImGui.BeginMenu("Map to XY Pad / Macro"))
+            {
+                foreach (XyMacroControllerModule xy in xyNodes)
+                {
+                    if (ImGui.BeginMenu($"{xy.DisplayName} (#{xy.Id})"))
+                    {
+                        for (int s = 0; s < XyMacroControllerModule.SourceCount; s++)
+                        {
+                            MacroSourceSlot slot = (MacroSourceSlot)s;
+                            if (ImGui.MenuItem($"{XyMacroControllerModule.SourceNames[s]} ({p.Min:0.##} -> {p.Max:0.##})"))
+                            {
+                                xy.AddOrUpdateMapping(slot, module.Id, p.Key, p.Min, p.Max);
+                                controller.SetStatus($"Mapped {XyMacroControllerModule.SourceNames[s]} -> {module.DisplayName}: {p.Name}");
+                                commitUndo = true;
+                            }
+                        }
+                        ImGui.EndMenu();
+                    }
+                }
+                ImGui.EndMenu();
+            }
+        }
+
+        ImGui.EndPopup();
     }
 
     private static void RenderParamCheckbox(IAudioModule module, int paramIdx, ref bool commitUndo)
@@ -1736,6 +2652,20 @@ public static class ModuleNodeRenderers
             }
             ImGui.EndCombo();
         }
+    }
+
+    /// <summary>
+    /// Draws a horizontal separator strictly bounded to a node's local width <paramref name="width"/>.
+    /// Avoids ImGui.Separator(), which spans the entire patchbay canvas WorkRect when called inside an ImPatch node.
+    /// </summary>
+    private static void DrawNodeSeparator(float width)
+    {
+        Vector2 pos = ImGui.GetCursorScreenPos();
+        ImDrawListPtr dl = ImGui.GetWindowDrawList();
+        uint col = ImGui.GetColorU32(ImGuiCol.Separator);
+        float y = MathF.Floor(pos.Y + 2.5f) + 0.5f;
+        dl.AddLine(new Vector2(pos.X, y), new Vector2(pos.X + width, y), col, 1f);
+        ImGui.Dummy(new Vector2(width, 5f));
     }
 
     private static string FormatTime(float seconds)

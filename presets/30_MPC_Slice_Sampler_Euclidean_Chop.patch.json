@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "clock",
+      "customLabel": "Chop Clock",
+      "x": 20,
+      "y": 40,
+      "bypassed": false,
+      "parameters": { "bpm": 112.0, "swing": 0.12, "pulse_width": 0.35, "run": 1 }
+    },
+    {
+      "id": 2,
+      "typeId": "euclidean_rhythm",
+      "customLabel": "Euclidean Chop Driver",
+      "x": 265,
+      "y": 20,
+      "bypassed": false,
+      "parameters": {
+        "l1_steps": 16, "l1_hits": 4, "l1_rot": 0, "l1_prob": 1.0,
+        "l2_steps": 16, "l2_hits": 3, "l2_rot": 4, "l2_prob": 1.0,
+        "l3_steps": 16, "l3_hits": 7, "l3_rot": 2, "l3_prob": 0.90,
+        "l4_steps": 12, "l4_hits": 5, "l4_rot": 1, "l4_prob": 0.85
+      }
+    },
+    {
+      "id": 3,
+      "typeId": "lfo",
+      "customLabel": "Slice Selector S&H",
+      "x": 265,
+      "y": 430,
+      "bypassed": false,
+      "parameters": { "shape": 4, "rate_hz": 1.85, "depth": 1.0, "bipolar": 0 }
+    },
+    {
+      "id": 4,
+      "typeId": "slice_sampler",
+      "customLabel": "8-Pad MPC Slice Sampler",
+      "x": 620,
+      "y": 40,
+      "bypassed": false,
+      "parameters": {
+        "pitch_semi": 0.0, "reverse": 0, "choke": 1, "slice_mode": 0,
+        "sensitivity": 0.55, "attack_ms": 2.0, "decay_ms": 1100.0, "gain_db": 0.0
+      }
+    },
+    {
+      "id": 5,
+      "typeId": "convolution_reverb",
+      "customLabel": "Studio Plate Convolution",
+      "x": 965,
+      "y": 40,
+      "bypassed": false,
+      "parameters": {
+        "ir_preset": 1, "pre_delay_ms": 12.0, "ir_trim": 0.72,
+        "low_cut_hz": 110.0, "high_cut_hz": 11500.0, "width": 1.1, "mix": 0.24
+      }
+    },
+    {
+      "id": 6,
+      "typeId": "spectrogram",
+      "customLabel": "Live Magma Spectrogram",
+      "x": 1275,
+      "y": 40,
+      "bypassed": false,
+      "parameters": { "palette": 0, "floor_db": -72.0, "scroll_speed": 2.0, "freeze": 0 }
+    },
+    {
+      "id": 7,
+      "typeId": "speaker_out",
+      "customLabel": "Speaker Out",
+      "x": 1630,
+      "y": 40,
+      "bypassed": false,
+      "parameters": { "volume_db": -2.0, "mute": 0, "soft_limit": 1 }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 1, "sourcePortIndex": 3, "targetNodeId": 2, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 1, "sourcePortIndex": 4, "targetNodeId": 2, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 2, "sourcePortIndex": 3, "targetNodeId": 4, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 4, "bendPoints": [] },
+    { "id": 6, "sourceNodeId": 2, "sourcePortIndex": 1, "targetNodeId": 4, "targetPortIndex": 6, "bendPoints": [] },
+    { "id": 7, "sourceNodeId": 2, "sourcePortIndex": 2, "targetNodeId": 4, "targetPortIndex": 5, "bendPoints": [] },
+    { "id": 8, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 5, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 9, "sourceNodeId": 5, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 10, "sourceNodeId": 6, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}

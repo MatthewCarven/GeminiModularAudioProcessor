@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "clock",
+      "customLabel": "Polyrhythm Clock",
+      "x": 20,
+      "y": 140,
+      "bypassed": false,
+      "parameters": { "bpm": 124.0, "swing": 0.10, "pulse_width": 0.35, "run": 1 }
+    },
+    {
+      "id": 2,
+      "typeId": "euclidean_rhythm",
+      "customLabel": "4-Ring Euclidean Polyrhythms",
+      "x": 270,
+      "y": 50,
+      "bypassed": false,
+      "parameters": {
+        "l1_steps": 16, "l1_hits": 4, "l1_rot": 0, "l1_prob": 1.0,
+        "l2_steps": 16, "l2_hits": 3, "l2_rot": 4, "l2_prob": 1.0,
+        "l3_steps": 16, "l3_hits": 11, "l3_rot": 0, "l3_prob": 0.92,
+        "l4_steps": 12, "l4_hits": 5, "l4_rot": 2, "l4_prob": 0.88
+      }
+    },
+    {
+      "id": 3,
+      "typeId": "kick_drum",
+      "customLabel": "808 Euclidean Kick",
+      "x": 635,
+      "y": 20,
+      "bypassed": false,
+      "parameters": { "pitch_hz": 50.0, "decay_ms": 340.0, "sweep_amt": 0.72, "click": 0.45, "drive": 0.25, "level": 0.88 }
+    },
+    {
+      "id": 4,
+      "typeId": "snare_drum",
+      "customLabel": "Euclidean Snare",
+      "x": 635,
+      "y": 280,
+      "bypassed": false,
+      "parameters": { "tone_hz": 190.0, "snappy": 0.68, "decay_ms": 195.0, "level": 0.78 }
+    },
+    {
+      "id": 5,
+      "typeId": "hihat_drum",
+      "customLabel": "808 Driving Hats",
+      "x": 635,
+      "y": 515,
+      "bypassed": false,
+      "parameters": { "closed_decay_ms": 58.0, "open_decay_ms": 280.0, "tone": 0.65, "level": 0.62 }
+    },
+    {
+      "id": 6,
+      "typeId": "clap_drum",
+      "customLabel": "Poly 5/12 Hand Clap",
+      "x": 635,
+      "y": 735,
+      "bypassed": false,
+      "parameters": { "spread_ms": 13.0, "tail_ms": 220.0, "tone_hz": 1200.0, "level": 0.66 }
+    },
+    {
+      "id": 7,
+      "typeId": "mixer",
+      "customLabel": "Drum Kit Mixer",
+      "x": 910,
+      "y": 240,
+      "bypassed": false,
+      "parameters": {
+        "ch1_gain_db": 0.0, "ch1_pan": 0.0, "ch1_mute": 0, "ch1_solo": 0,
+        "ch2_gain_db": -1.5, "ch2_pan": 0.0, "ch2_mute": 0, "ch2_solo": 0,
+        "ch3_gain_db": -4.0, "ch3_pan": -0.25, "ch3_mute": 0, "ch3_solo": 0,
+        "ch4_gain_db": -3.0, "ch4_pan": 0.30, "ch4_mute": 0, "ch4_solo": 0,
+        "master_gain_db": 0.0
+      }
+    },
+    {
+      "id": 8,
+      "typeId": "compressor",
+      "customLabel": "Drum Bus Glue Comp",
+      "x": 1240,
+      "y": 240,
+      "bypassed": false,
+      "parameters": {
+        "threshold_db": -14.0, "ratio": 3.2, "attack_ms": 12.0, "release_ms": 85.0,
+        "knee_db": 4.0, "makeup_db": 2.5, "mix": 0.85, "sc_hp_hz": 75.0
+      }
+    },
+    {
+      "id": 9,
+      "typeId": "speaker_out",
+      "customLabel": "Speaker Out",
+      "x": 1520,
+      "y": 240,
+      "bypassed": false,
+      "parameters": { "volume_db": -2.0, "mute": 0, "soft_limit": 1 }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 1, "sourcePortIndex": 3, "targetNodeId": 2, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 1, "sourcePortIndex": 4, "targetNodeId": 2, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 2, "sourcePortIndex": 1, "targetNodeId": 4, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 2, "sourcePortIndex": 2, "targetNodeId": 5, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 6, "sourceNodeId": 2, "sourcePortIndex": 3, "targetNodeId": 6, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 7, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 8, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 9, "sourceNodeId": 5, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 10, "sourceNodeId": 6, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 3, "bendPoints": [] },
+    { "id": 11, "sourceNodeId": 7, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 12, "sourceNodeId": 8, "sourcePortIndex": 0, "targetNodeId": 9, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}

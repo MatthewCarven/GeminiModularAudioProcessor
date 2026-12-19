@@ -108,6 +108,15 @@ public interface IOfflineDiskSinkModule : IAudioModule
     void EndOfflineCapture();
 }
 
+/// <summary>
+/// Optional interface for patch-level utility/controller modules (such as Scene Snapshots &amp; Morph)
+/// that need an immutable, lock-free snapshot of sibling modules whenever the audio graph is rebuilt.
+/// </summary>
+public interface IGraphAwareModule : IAudioModule
+{
+    void BindGraphSnapshot(IReadOnlyList<IAudioModule> allModules);
+}
+
 public abstract class ModuleBase : IAudioModule
 {
     private readonly float[] _paramValues;

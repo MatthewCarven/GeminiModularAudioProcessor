@@ -94,6 +94,27 @@ public static class Radix2Fft
     }
 
     /// <summary>
+    /// Computes an in-place inverse complex FFT (normalized by 1/N). Zero heap allocations.
+    /// </summary>
+    public static void Inverse(Span<float> real, Span<float> imag)
+    {
+        int n = real.Length;
+        for (int i = 0; i < n; i++)
+        {
+            imag[i] = -imag[i];
+        }
+
+        Forward(real, imag);
+
+        float invN = 1.0f / n;
+        for (int i = 0; i < n; i++)
+        {
+            real[i] *= invN;
+            imag[i] *= -invN;
+        }
+    }
+
+    /// <summary>
     /// Computes single-sided magnitude spectrum in dBFS (0 dBFS = full-scale sine) for bins 0..N/2-1,
     /// returning the dominant peak frequency in Hz (parabolically interpolated).
     /// </summary>

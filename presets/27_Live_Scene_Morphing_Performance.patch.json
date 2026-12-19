@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "clock",
+      "customLabel": "Performance Clock",
+      "x": 20,
+      "y": 40,
+      "bypassed": false,
+      "parameters": { "bpm": 116.0, "swing": 0.08, "pulse_width": 0.35, "run": 1 }
+    },
+    {
+      "id": 2,
+      "typeId": "sequencer",
+      "customLabel": "Chord Melody Seq",
+      "x": 270,
+      "y": 20,
+      "bypassed": false,
+      "parameters": { "steps": 8, "direction": 0, "glide_ms": 15.0, "pitch_range": 1.0 }
+    },
+    {
+      "id": 3,
+      "typeId": "adsr",
+      "customLabel": "Synth Amp Env",
+      "x": 270,
+      "y": 355,
+      "bypassed": false,
+      "parameters": { "attack_ms": 12.0, "decay_ms": 280.0, "sustain": 0.45, "release_ms": 350.0 }
+    },
+    {
+      "id": 4,
+      "typeId": "chord_synth",
+      "customLabel": "SuperSaw Morph Synth",
+      "x": 605,
+      "y": 40,
+      "bypassed": false,
+      "parameters": {
+        "base_midi": 57, "chord_type": 2, "detune": 0.38, "spread": 0.78,
+        "sub_level": 0.25, "level": 0.55
+      }
+    },
+    {
+      "id": 5,
+      "typeId": "svf_filter",
+      "customLabel": "Morphing SVF Filter",
+      "x": 910,
+      "y": 40,
+      "bypassed": false,
+      "parameters": {
+        "cutoff_hz": 2600.0, "resonance": 0.28, "drive": 0.15,
+        "cutoff_cv_depth": 1.2, "res_cv_depth": 0.0, "mode": 0
+      }
+    },
+    {
+      "id": 6,
+      "typeId": "echo",
+      "customLabel": "Morphing Dub Echo",
+      "x": 1185,
+      "y": 40,
+      "bypassed": false,
+      "parameters": {
+        "delay_ms": 260.0, "feedback": 0.32, "damping_hz": 5500.0,
+        "mix": 0.22, "ping_pong": 1
+      }
+    },
+    {
+      "id": 7,
+      "typeId": "reverb",
+      "customLabel": "Morphing Space Reverb",
+      "x": 1445,
+      "y": 40,
+      "bypassed": false,
+      "parameters": {
+        "room_size": 0.55, "damping": 0.50, "pre_delay_ms": 15.0,
+        "width": 1.0, "mix": 0.20, "freeze": 0
+      }
+    },
+    {
+      "id": 8,
+      "typeId": "speaker_out",
+      "customLabel": "Speaker Out",
+      "x": 1705,
+      "y": 40,
+      "bypassed": false,
+      "parameters": { "volume_db": -3.0, "mute": 0, "soft_limit": 1 }
+    },
+    {
+      "id": 9,
+      "typeId": "scene_morph",
+      "customLabel": "Live Scenes A-D (Click or Drag Morph!)",
+      "x": 910,
+      "y": 395,
+      "bypassed": false,
+      "parameters": {
+        "morph_ab": 0.0, "morph_time_ms": 950.0, "morph_curve": 0,
+        "scene_a": 0, "scene_b": 1, "morph_cv_depth": 1.0
+      },
+      "customState": {
+        "scenes": [
+          {
+            "hasData": true,
+            "name": "Clean Pluck",
+            "nodes": {
+              "4": { "chord_type": 2, "detune": 0.35, "sub_level": 0.20 },
+              "5": { "cutoff_hz": 2600.0, "resonance": 0.25, "drive": 0.12 },
+              "6": { "delay_ms": 260.0, "feedback": 0.28, "mix": 0.20 },
+              "7": { "room_size": 0.52, "mix": 0.18 }
+            },
+            "bypasses": { "5": false, "6": false, "7": false }
+          },
+          {
+            "hasData": true,
+            "name": "Deep Dub Wash",
+            "nodes": {
+              "4": { "chord_type": 4, "detune": 0.65, "sub_level": 0.45 },
+              "5": { "cutoff_hz": 440.0, "resonance": 0.62, "drive": 0.35 },
+              "6": { "delay_ms": 388.0, "feedback": 0.72, "mix": 0.60 },
+              "7": { "room_size": 0.84, "mix": 0.62 }
+            },
+            "bypasses": { "5": false, "6": false, "7": false }
+          },
+          {
+            "hasData": true,
+            "name": "Acid Shimmer",
+            "nodes": {
+              "4": { "chord_type": 5, "detune": 0.82, "sub_level": 0.35 },
+              "5": { "cutoff_hz": 1480.0, "resonance": 0.78, "drive": 0.48 },
+              "6": { "delay_ms": 172.0, "feedback": 0.55, "mix": 0.42 },
+              "7": { "room_size": 0.70, "mix": 0.35 }
+            },
+            "bypasses": { "5": false, "6": false, "7": false }
+          },
+          {
+            "hasData": true,
+            "name": "Frozen Space",
+            "nodes": {
+              "4": { "chord_type": 7, "detune": 0.90, "sub_level": 0.15 },
+              "5": { "cutoff_hz": 920.0, "resonance": 0.35, "drive": 0.08 },
+              "6": { "delay_ms": 517.0, "feedback": 0.65, "mix": 0.48 },
+              "7": { "room_size": 0.94, "mix": 0.82 }
+            },
+            "bypasses": { "5": false, "6": false, "7": false }
+          },
+          { "hasData": false, "name": "Scene E" },
+          { "hasData": false, "name": "Scene F" },
+          { "hasData": false, "name": "Scene G" },
+          { "hasData": false, "name": "Scene H" }
+        ]
+      }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 2, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 2, "sourcePortIndex": 1, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 5, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 6, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 5, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 7, "sourceNodeId": 5, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 8, "sourceNodeId": 6, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 9, "sourceNodeId": 7, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}

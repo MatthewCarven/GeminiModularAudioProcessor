@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "playlist_deck",
+      "customLabel": "DJ Playlist Deck A",
+      "x": 20,
+      "y": 20,
+      "bypassed": false,
+      "parameters": {
+        "gain_db": 0.0, "speed": 1.0, "key_lock": 1,
+        "repeat_mode": 0, "shuffle": 0, "speed_cv_depth": 0.5
+      }
+    },
+    {
+      "id": 2,
+      "typeId": "playlist_deck",
+      "customLabel": "DJ Playlist Deck B",
+      "x": 20,
+      "y": 430,
+      "bypassed": false,
+      "parameters": {
+        "gain_db": 0.0, "speed": 1.0, "key_lock": 1,
+        "repeat_mode": 0, "shuffle": 0, "speed_cv_depth": 0.5
+      }
+    },
+    {
+      "id": 3,
+      "typeId": "crossfader",
+      "customLabel": "DJ Deck A / B Fader",
+      "x": 380,
+      "y": 195,
+      "bypassed": false,
+      "parameters": { "position": 0.0, "curve": 2, "morph_cv_depth": 0.5 }
+    },
+    {
+      "id": 4,
+      "typeId": "dj_isolator",
+      "customLabel": "Master DJ Kill-EQ & Filter",
+      "x": 640,
+      "y": 160,
+      "bypassed": false,
+      "parameters": {
+        "low_db": 0.0, "mid_db": 0.0, "high_db": 0.0,
+        "kill_low": 0, "kill_mid": 0, "kill_high": 0,
+        "dj_filter": 0.0, "filter_res": 0.35
+      }
+    },
+    {
+      "id": 5,
+      "typeId": "audio_input",
+      "customLabel": "Live Vocal Mic",
+      "x": 370,
+      "y": 540,
+      "bypassed": false,
+      "parameters": { "gain_db": 3.0, "mute": 0 }
+    },
+    {
+      "id": 6,
+      "typeId": "vocal_strip",
+      "customLabel": "MC / Singer Vocal Strip",
+      "x": 645,
+      "y": 500,
+      "bypassed": false,
+      "parameters": {
+        "hpf_hz": 85.0, "de_ess": 0.45, "de_ess_hz": 6800.0,
+        "opto_comp": 0.45, "warmth_db": 1.5, "presence_db": 2.0,
+        "air_exciter": 0.30, "output_db": 0.0
+      }
+    },
+    {
+      "id": 7,
+      "typeId": "studio_mixer_8ch",
+      "customLabel": "8-Ch Studio Aux Console",
+      "x": 945,
+      "y": 160,
+      "bypassed": false,
+      "parameters": {
+        "ch1_gain_db": -1.0, "ch1_pan": 0.0, "ch1_aux_a": 0.05, "ch1_aux_b": 0.12, "ch1_mute": 0, "ch1_solo": 0,
+        "ch2_gain_db": 1.0, "ch2_pan": 0.0, "ch2_aux_a": 0.34, "ch2_aux_b": 0.18, "ch2_mute": 0, "ch2_solo": 0,
+        "aux_a_ret_db": -2.0, "aux_b_ret_db": -3.0, "master_gain_db": 0.0
+      }
+    },
+    {
+      "id": 8,
+      "typeId": "reverb",
+      "customLabel": "Shared Aux A Reverb (100% Wet)",
+      "x": 965,
+      "y": 605,
+      "bypassed": false,
+      "parameters": {
+        "room_size": 0.72, "damping": 0.45, "pre_delay_ms": 20.0,
+        "width": 1.0, "mix": 1.0, "freeze": 0
+      }
+    },
+    {
+      "id": 9,
+      "typeId": "echo",
+      "customLabel": "Shared Aux B Echo (100% Wet)",
+      "x": 1225,
+      "y": 605,
+      "bypassed": false,
+      "parameters": {
+        "delay_ms": 340.0, "feedback": 0.48, "damping_hz": 4500.0,
+        "mix": 1.0, "ping_pong": 1
+      }
+    },
+    {
+      "id": 10,
+      "typeId": "brickwall_limiter",
+      "customLabel": "Console Master Limiter",
+      "x": 1415,
+      "y": 180,
+      "bypassed": false,
+      "parameters": {
+        "drive_db": 1.5, "ceiling_db": -1.0, "lookahead_ms": 4.0,
+        "release_ms": 100.0, "auto_release": 1
+      }
+    },
+    {
+      "id": 11,
+      "typeId": "speaker_out",
+      "customLabel": "Main Speakers / Headphones",
+      "x": 1705,
+      "y": 140,
+      "bypassed": false,
+      "parameters": { "volume_db": -2.0, "mute": 0, "soft_limit": 0 }
+    },
+    {
+      "id": 12,
+      "typeId": "disk_writer",
+      "customLabel": "Record Live Set",
+      "x": 1705,
+      "y": 330,
+      "bypassed": false,
+      "parameters": { "gain_db": 0.0, "soft_limit": 1 }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 5, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 6, "sourceNodeId": 6, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 7, "sourceNodeId": 7, "sourcePortIndex": 1, "targetNodeId": 8, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 8, "sourceNodeId": 8, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 8, "bendPoints": [] },
+    { "id": 9, "sourceNodeId": 7, "sourcePortIndex": 2, "targetNodeId": 9, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 10, "sourceNodeId": 9, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 9, "bendPoints": [] },
+    { "id": 11, "sourceNodeId": 7, "sourcePortIndex": 0, "targetNodeId": 10, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 12, "sourceNodeId": 10, "sourcePortIndex": 0, "targetNodeId": 11, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 13, "sourceNodeId": 10, "sourcePortIndex": 0, "targetNodeId": 12, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}

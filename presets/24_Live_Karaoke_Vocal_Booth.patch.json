@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "audio_input",
+      "customLabel": "Lead Vocal Mic",
+      "x": 20,
+      "y": 20,
+      "bypassed": false,
+      "parameters": { "gain_db": 4.0, "mute": 0 }
+    },
+    {
+      "id": 2,
+      "typeId": "noise_gate",
+      "customLabel": "Mic Room Gate",
+      "x": 295,
+      "y": 20,
+      "bypassed": false,
+      "parameters": {
+        "threshold_db": -38.0, "hysteresis_db": 4.0, "range_db": -60.0,
+        "attack_ms": 2.0, "hold_ms": 90.0, "release_ms": 150.0, "key_hp_hz": 90.0
+      }
+    },
+    {
+      "id": 3,
+      "typeId": "vocal_strip",
+      "customLabel": "Studio Vocal Strip",
+      "x": 565,
+      "y": 20,
+      "bypassed": false,
+      "parameters": {
+        "hpf_hz": 85.0, "de_ess": 0.45, "de_ess_hz": 6800.0,
+        "opto_comp": 0.48, "warmth_db": 1.5, "presence_db": 2.5,
+        "air_exciter": 0.35, "output_db": 0.0
+      }
+    },
+    {
+      "id": 4,
+      "typeId": "vocal_tuner",
+      "customLabel": "Vocal Tuner & Harmonies",
+      "x": 850,
+      "y": 20,
+      "bypassed": false,
+      "parameters": {
+        "key": 0, "scale": 1, "retune_ms": 32.0, "amount": 0.78, "humanize": 0.25,
+        "harm1": 6, "harm2": 8, "harm_mix": 0.28, "harm_spread": 0.70, "wet_mix": 1.0
+      }
+    },
+    {
+      "id": 5,
+      "typeId": "reverb",
+      "customLabel": "Stage Vocal Reverb",
+      "x": 1155,
+      "y": 20,
+      "bypassed": false,
+      "parameters": {
+        "room_size": 0.62, "damping": 0.50, "pre_delay_ms": 22.0,
+        "width": 1.0, "mix": 0.24, "freeze": 0
+      }
+    },
+    {
+      "id": 6,
+      "typeId": "file_reader",
+      "customLabel": "Karaoke Song Deck (Drop Song)",
+      "x": 20,
+      "y": 420,
+      "bypassed": false,
+      "parameters": { "gain_db": -1.5, "loop": 1 }
+    },
+    {
+      "id": 7,
+      "typeId": "karaoke_remover",
+      "customLabel": "Karaoke Vocal Remover",
+      "x": 310,
+      "y": 420,
+      "bypassed": false,
+      "parameters": {
+        "mode": 0, "cancel_depth": 0.94, "low_cut_hz": 180.0, "high_cut_hz": 5800.0,
+        "bass_keep": 1.0, "backing_width": 1.05, "output_gain_db": 1.5
+      }
+    },
+    {
+      "id": 8,
+      "typeId": "mixer",
+      "customLabel": "Karaoke Booth Mixer",
+      "x": 1410,
+      "y": 170,
+      "bypassed": false,
+      "parameters": {
+        "ch1_gain_db": 1.0, "ch1_pan": 0.0, "ch1_mute": 0, "ch1_solo": 0,
+        "ch2_gain_db": -2.0, "ch2_pan": 0.0, "ch2_mute": 0, "ch2_solo": 0,
+        "ch3_gain_db": -60.0, "ch3_pan": 0.0, "ch3_mute": 1, "ch3_solo": 0,
+        "ch4_gain_db": -60.0, "ch4_pan": 0.0, "ch4_mute": 1, "ch4_solo": 0,
+        "master_gain_db": 0.0
+      }
+    },
+    {
+      "id": 9,
+      "typeId": "brickwall_limiter",
+      "customLabel": "Master Limiter + LUFS",
+      "x": 1730,
+      "y": 170,
+      "bypassed": false,
+      "parameters": {
+        "drive_db": 1.5, "ceiling_db": -1.0, "lookahead_ms": 4.0,
+        "release_ms": 100.0, "auto_release": 1
+      }
+    },
+    {
+      "id": 10,
+      "typeId": "speaker_out",
+      "customLabel": "Headphones Out",
+      "x": 2020,
+      "y": 110,
+      "bypassed": false,
+      "parameters": { "volume_db": -2.0, "mute": 0, "soft_limit": 0 }
+    },
+    {
+      "id": 11,
+      "typeId": "disk_writer",
+      "customLabel": "Record Performance",
+      "x": 2020,
+      "y": 310,
+      "bypassed": false,
+      "parameters": { "gain_db": 0.0, "soft_limit": 1 }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 2, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 5, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 5, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 6, "sourceNodeId": 6, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 7, "sourceNodeId": 7, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 8, "sourceNodeId": 8, "sourcePortIndex": 0, "targetNodeId": 9, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 9, "sourceNodeId": 9, "sourcePortIndex": 0, "targetNodeId": 10, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 10, "sourceNodeId": 9, "sourcePortIndex": 0, "targetNodeId": 11, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}

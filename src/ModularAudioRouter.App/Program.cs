@@ -7,6 +7,7 @@ using Hexa.NET.OpenGL;
 using Hexa.NET.SDL3;
 using ImPatch;
 using ModularAudioRouter.App;
+using ModularAudioRouter.App.Platform;
 using ModularAudioRouter.App.UI;
 using SDLEvent = Hexa.NET.SDL3.SDLEvent;
 using SDLWindow = Hexa.NET.SDL3.SDLWindow;
@@ -37,6 +38,7 @@ unsafe
     }
 
     uint windowId = SDL.GetWindowID(window);
+    NativeFileDialog.SetOwnerWindow((nint)window);
     SDLGLContext glContext = SDL.GLCreateContext(window);
     SDL.GLSetSwapInterval(1); // VSync 60fps for smooth audio-friendly frame pacing
 
@@ -123,6 +125,8 @@ unsafe
                 }
             }
 
+            controller.ProcessPendingMainThreadActions();
+
             gl.MakeCurrent();
             gl.ClearColor(0.09f, 0.10f, 0.12f, 1.0f);
             gl.Clear(GLClearBufferMask.ColorBufferBit);
@@ -160,6 +164,8 @@ unsafe
             ImGui.Render();
             ImGui.EndFrame();
 
+            controller.ProcessPendingMainThreadActions();
+
             gl.MakeCurrent();
             ImGuiImplOpenGL3.RenderDrawData(ImGui.GetDrawData());
             gl.SwapBuffers();
@@ -167,6 +173,7 @@ unsafe
     }
     finally
     {
+        NativeFileDialog.SetOwnerWindow(nint.Zero);
         // Guaranteed cleanup of WASAPI drivers and all FFmpeg child processes before graphics teardown
         controller.Dispose();
         NodeEditor.DestroyContext();

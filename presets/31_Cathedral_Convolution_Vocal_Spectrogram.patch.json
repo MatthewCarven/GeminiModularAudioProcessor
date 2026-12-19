@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "audio_input",
+      "customLabel": "Lead Vocal Mic",
+      "x": 20,
+      "y": 60,
+      "bypassed": false,
+      "parameters": { "gain_db": 4.0, "mute": 0 }
+    },
+    {
+      "id": 2,
+      "typeId": "vocal_strip",
+      "customLabel": "Studio Vocal Channel",
+      "x": 300,
+      "y": 40,
+      "bypassed": false,
+      "parameters": {
+        "hpf_hz": 85.0, "de_ess": 0.45, "de_ess_hz": 6800.0,
+        "opto_comp": 0.48, "warmth_db": 1.5, "presence_db": 2.2,
+        "air_exciter": 0.35, "output_db": 0.0
+      }
+    },
+    {
+      "id": 3,
+      "typeId": "vocal_tuner",
+      "customLabel": "Cathedral Choir Harmonizer",
+      "x": 585,
+      "y": 40,
+      "bypassed": false,
+      "parameters": {
+        "key": 0, "scale": 1, "retune_ms": 28.0, "amount": 0.80, "humanize": 0.25,
+        "harm1": 6, "harm2": 8, "harm_mix": 0.32, "harm_spread": 0.75, "wet_mix": 1.0
+      }
+    },
+    {
+      "id": 4,
+      "typeId": "convolution_reverb",
+      "customLabel": "Concert Cathedral Convolution",
+      "x": 895,
+      "y": 40,
+      "bypassed": false,
+      "parameters": {
+        "ir_preset": 0, "pre_delay_ms": 26.0, "ir_trim": 1.0,
+        "low_cut_hz": 120.0, "high_cut_hz": 11000.0, "width": 1.15, "mix": 0.38
+      }
+    },
+    {
+      "id": 5,
+      "typeId": "spectrogram",
+      "customLabel": "Vocal Harmonics Spectrogram",
+      "x": 1205,
+      "y": 40,
+      "bypassed": false,
+      "parameters": { "palette": 1, "floor_db": -74.0, "scroll_speed": 2.0, "freeze": 0 }
+    },
+    {
+      "id": 6,
+      "typeId": "speaker_out",
+      "customLabel": "Headphones Out",
+      "x": 1560,
+      "y": 60,
+      "bypassed": false,
+      "parameters": { "volume_db": -2.0, "mute": 0, "soft_limit": 1 }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 2, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 5, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 5, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}

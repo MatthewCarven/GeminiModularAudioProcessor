@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "audio_input",
+      "customLabel": "Voice Mic Input",
+      "x": 20,
+      "y": 140,
+      "bypassed": false,
+      "parameters": { "gain_db": 4.0, "mute": 0 }
+    },
+    {
+      "id": 2,
+      "typeId": "vocal_tuner",
+      "customLabel": "Choir Harmonizer",
+      "x": 310,
+      "y": 20,
+      "bypassed": false,
+      "parameters": {
+        "key": 0, "scale": 2, "retune_ms": 18.0, "amount": 0.90, "humanize": 0.15,
+        "harm1": 6, "harm2": 8, "harm_mix": 0.42, "harm_spread": 0.78, "wet_mix": 1.0
+      }
+    },
+    {
+      "id": 3,
+      "typeId": "voice_to_cv",
+      "customLabel": "Voice-to-CV Tracker",
+      "x": 310,
+      "y": 465,
+      "bypassed": false,
+      "parameters": {
+        "threshold_db": -34.0, "glide_ms": 18.0, "quantize_scale": 3,
+        "root_key": 0, "octave_shift": 0, "env_gain": 2.8
+      }
+    },
+    {
+      "id": 4,
+      "typeId": "chord_synth",
+      "customLabel": "Voice-Driven SuperSaw",
+      "x": 620,
+      "y": 320,
+      "bypassed": false,
+      "parameters": {
+        "base_midi": 60, "chord_type": 2, "detune": 0.42, "spread": 0.80,
+        "sub_level": 0.30, "level": 0.45
+      }
+    },
+    {
+      "id": 5,
+      "typeId": "svf_filter",
+      "customLabel": "Voice-Breath Filter",
+      "x": 910,
+      "y": 320,
+      "bypassed": false,
+      "parameters": {
+        "cutoff_hz": 450.0, "resonance": 0.28, "drive": 0.12,
+        "cutoff_cv_depth": 2.8, "res_cv_depth": 0.0, "mode": 0
+      }
+    },
+    {
+      "id": 6,
+      "typeId": "plucked_string",
+      "customLabel": "Voice-Plucked Harp",
+      "x": 620,
+      "y": 650,
+      "bypassed": false,
+      "parameters": {
+        "base_midi": 60, "decay_sec": 2.8, "brightness": 0.65,
+        "pluck_pos": 0.25, "hardness": 0.60, "body_mix": 0.45, "level": 0.75
+      }
+    },
+    {
+      "id": 7,
+      "typeId": "reverb",
+      "customLabel": "Lush Hall Reverb",
+      "x": 910,
+      "y": 650,
+      "bypassed": false,
+      "parameters": {
+        "room_size": 0.76, "damping": 0.42, "pre_delay_ms": 18.0,
+        "width": 1.0, "mix": 0.45, "freeze": 0
+      }
+    },
+    {
+      "id": 8,
+      "typeId": "mixer",
+      "customLabel": "Voice + Synth Mixer",
+      "x": 1200,
+      "y": 240,
+      "bypassed": false,
+      "parameters": {
+        "ch1_gain_db": 0.0, "ch1_pan": 0.0, "ch1_mute": 0, "ch1_solo": 0,
+        "ch2_gain_db": -5.0, "ch2_pan": 0.0, "ch2_mute": 0, "ch2_solo": 0,
+        "ch3_gain_db": -3.0, "ch3_pan": 0.0, "ch3_mute": 0, "ch3_solo": 0,
+        "ch4_gain_db": -60.0, "ch4_pan": 0.0, "ch4_mute": 1, "ch4_solo": 0,
+        "master_gain_db": 0.0
+      }
+    },
+    {
+      "id": 9,
+      "typeId": "speaker_out",
+      "customLabel": "Speaker Out",
+      "x": 1525,
+      "y": 240,
+      "bypassed": false,
+      "parameters": { "volume_db": -2.0, "mute": 0, "soft_limit": 1 }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 2, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 3, "sourcePortIndex": 2, "targetNodeId": 4, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 5, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 6, "sourceNodeId": 3, "sourcePortIndex": 2, "targetNodeId": 5, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 7, "sourceNodeId": 3, "sourcePortIndex": 3, "targetNodeId": 6, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 8, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 9, "sourceNodeId": 3, "sourcePortIndex": 2, "targetNodeId": 6, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 10, "sourceNodeId": 6, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 11, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 12, "sourceNodeId": 5, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 13, "sourceNodeId": 7, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 14, "sourceNodeId": 8, "sourcePortIndex": 0, "targetNodeId": 9, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}

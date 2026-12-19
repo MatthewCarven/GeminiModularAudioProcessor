@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Numerics;
 using ModularAudioRouter.Audio.Windows;
 using ModularAudioRouter.Core.Engine;
@@ -15,6 +16,7 @@ public sealed class AppController : IDisposable
     public WasapiSpeakerOutputManager SpeakerOutputManager { get; }
     public WasapiInputManager InputManager { get; }
     public MidiInputManager MidiManager { get; }
+    public MidiCcLearnMap MidiLearnMap { get; } = new();
     public UndoHistory History { get; } = new();
 
     private readonly bool _hardwareAudioEnabled;
@@ -35,6 +37,7 @@ public sealed class AppController : IDisposable
 
     // Node positions pending one-time push to ImPatch after load/add
     private readonly HashSet<int> _pendingPositionSyncNodeIds = [];
+    private readonly ConcurrentQueue<Action> _mainThreadActions = new();
     public bool PendingSettleLinks { get; set; }
 
     // Offline render background task state
@@ -72,6 +75,7 @@ public sealed class AppController : IDisposable
         SpeakerOutputManager = new WasapiSpeakerOutputManager(() => Engine.MasterMuted);
         InputManager = new WasapiInputManager();
         MidiManager = new MidiInputManager();
+        MidiManager.ControlChangeReceived += OnMidiControlChange;
 
         RefreshAudioDevices();
         BuildStarterDefaultPatch();
@@ -105,6 +109,36 @@ public sealed class AppController : IDisposable
         }
     }
 
+    public void ConnectGlobalMidiCcDevice(int deviceIndex)
+    {
+        if (MidiManager.ConnectGlobalCcDevice(deviceIndex, out string? error))
+        {
+            SetStatus(deviceIndex < 0 ? "Global MIDI CC disconnected" : $"MIDI CC Learn listening on: {MidiManager.GlobalCcDeviceName}");
+        }
+        else
+        {
+            SetStatus($"MIDI CC connect failed: {error}");
+        }
+    }
+
+    private void OnMidiControlChange(int ccNumber, int ccValue)
+    {
+        // Route incoming USB MIDI CCs to any XY/Macro Rack nodes AND global right-click MIDI Learn bindings
+        IReadOnlyList<PatchNode> nodes = Engine.Graph.Nodes;
+        for (int i = 0; i < nodes.Count; i++)
+        {
+            if (nodes[i].Module is XyMacroControllerModule xy &&
+                xy.HandleIncomingMidiCc(ccNumber, ccValue, out string? learnedSlot) &&
+                learnedSlot is not null)
+            {
+                string capturedSlot = learnedSlot;
+                EnqueueMainThreadAction(() => SetStatus($"MIDI Learned CC #{ccNumber} -> {xy.DisplayName}: {capturedSlot}"));
+            }
+        }
+
+        MidiLearnMap.ProcessIncomingCc(ccNumber, ccValue, Engine.Graph);
+    }
+
     public void SetSpeakerOutputDevice(SpeakerOutModule spk, string? deviceId, string? deviceName)
     {
         spk.DeviceId = deviceId ?? string.Empty;
@@ -129,6 +163,27 @@ public sealed class AppController : IDisposable
     public void RestartActiveAudioInputs()
     {
         InputManager.RestartAll(Engine.SampleRate);
+    }
+
+    public void EnqueueMainThreadAction(Action action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        _mainThreadActions.Enqueue(action);
+    }
+
+    public void ProcessPendingMainThreadActions()
+    {
+        while (_mainThreadActions.TryDequeue(out Action? action))
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception ex)
+            {
+                SetStatus($"Action error: {ex.Message}");
+            }
+        }
     }
 
     public void SetStatus(string message, double durationSeconds = 6.0)
@@ -171,6 +226,7 @@ public sealed class AppController : IDisposable
         InputManager.StopCapture(nodeId);
         SpeakerOutputManager.StopNode(nodeId);
         MidiManager.Disconnect(nodeId);
+        MidiLearnMap.UnbindNode(nodeId);
         if (Engine.Graph.RemoveNode(nodeId, disposeModule: true))
         {
             Engine.RebuildGraph();
@@ -262,7 +318,31 @@ public sealed class AppController : IDisposable
 
     public void HandleDroppedFile(string filePath, Vector2 spawnGridPos)
     {
-        if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
+        if (string.IsNullOrWhiteSpace(filePath))
+        {
+            return;
+        }
+
+        // Dropped folder -> spawn a Playlist / Jukebox Deck queued with the entire folder!
+        if (Directory.Exists(filePath))
+        {
+            PatchNode deckNode = AddModule("playlist_deck", spawnGridPos, recordUndo: false);
+            var deck = (PlaylistDeckModule)deckNode.Module;
+            int added = deck.AddFolder(filePath, includeSubdirectories: false, autoPlayIfEmpty: true);
+            PatchNode? spk = Engine.Graph.Nodes.FirstOrDefault(n => n.Module is SpeakerOutModule);
+            if (spk is not null && !Engine.Graph.Cables.Any(c => c.TargetNodeId == spk.Id))
+            {
+                Engine.Graph.AddCable(deckNode.Id, PlaylistDeckModule.OutAudio, spk.Id, SpeakerOutModule.InAudio);
+                Engine.RebuildGraph();
+            }
+            SetStatus(added > 0
+                ? $"Loaded {added} tracks from folder {Path.GetFileName(filePath)}"
+                : "No media files found in dropped folder.");
+            CommitUndoSnapshot();
+            return;
+        }
+
+        if (!File.Exists(filePath))
         {
             return;
         }
@@ -354,6 +434,7 @@ public sealed class AppController : IDisposable
         InputManager.StopAll();
         SpeakerOutputManager.StopAll();
         MidiManager.DisconnectAll();
+        MidiLearnMap.ClearAll();
         using PatchGraph loaded = PatchSerializer.Deserialize(json, Registry, out int sr, out int bs);
 
         // Transfer nodes/cables into Engine.Graph cleanly without double-disposing loaded modules
@@ -450,6 +531,10 @@ public sealed class AppController : IDisposable
             {
                 fr.Play();
             }
+            else if (node.Module is PlaylistDeckModule deck)
+            {
+                deck.Play();
+            }
         }
     }
 
@@ -461,6 +546,10 @@ public sealed class AppController : IDisposable
             {
                 fr.Pause();
             }
+            else if (node.Module is PlaylistDeckModule deck)
+            {
+                deck.Pause();
+            }
         }
     }
 
@@ -471,6 +560,10 @@ public sealed class AppController : IDisposable
             if (node.Module is FileReaderModule fr)
             {
                 fr.Stop();
+            }
+            else if (node.Module is PlaylistDeckModule deck)
+            {
+                deck.Stop();
             }
         }
     }

@@ -15,6 +15,11 @@ public static class DefaultModuleRegistry
             id => new FileReaderModule(id)));
 
         registry.Register(new ModuleRegistration(
+            "playlist_deck", "Playlist / Jukebox Deck", ModuleCategory.Input,
+            "Multi-track FFmpeg playlist deck with folder queue, clickable 96-bin waveform scrubber, Shuffle/Repeat, and 0.5x-2.0x Vinyl or Key-Lock tempo.",
+            id => new PlaylistDeckModule(id)));
+
+        registry.Register(new ModuleRegistration(
             "audio_input", "Mic / System Input", ModuleCategory.Input,
             "Captures live Windows Microphone or System Audio Loopback via WASAPI.",
             id => new AudioInputModule(id)));
@@ -58,6 +63,11 @@ public static class DefaultModuleRegistry
             "fm_voice", "2-Op FM Bell / EP", ModuleCategory.Input,
             "4-voice DX7-style 2-operator phase-modulation synth for glassy bells, Rhodes electric piano, and metallic bass.",
             id => new FmVoiceModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "slice_sampler", "8-Pad Slice Sampler", ModuleCategory.Input,
+            "MPC-style 8-pad stereo sampler with FFmpeg file loading, live take recording, auto transient slicing, Reverse, Mono Choke, and Pitch CV.",
+            id => new SliceSamplerModule(id)));
 
         // Control Voltage (CV)
         registry.Register(new ModuleRegistration(
@@ -104,6 +114,26 @@ public static class DefaultModuleRegistry
             "keyboard_cv", "Keyboard / MIDI CV", ModuleCategory.Cv,
             "Playable 2-octave on-screen piano, QWERTY keyboard, and Windows USB MIDI-to-CV controller.",
             id => new KeyboardCvModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "voice_to_cv", "Voice-to-CV Tracker", ModuleCategory.Cv,
+            "Sing or hum into a mic to drive synths via 1V/Oct Pitch CV, Gate, Voice Envelope, Note Trigger, and Pitch Lock CV.",
+            id => new VoiceToCvModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "scene_morph", "Scene Snapshots & Morph", ModuleCategory.Cv,
+            "Store up to 8 full-patch parameter snapshots (Scenes A-H) and glide or continuously crossfade every knob across the patch via slider or CV.",
+            id => new SceneMorphModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "xy_macro", "XY Pad & Macro Rack", ModuleCategory.Cv,
+            "Kaoss-style 2D XY Touchpad + 4-knob multi-target Macro Rack + USB MIDI CC Learn to sweep multiple parameters across any modules simultaneously.",
+            id => new XyMacroControllerModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "euclidean_rhythm", "Euclidean Rhythm Gen", ModuleCategory.Cv,
+            "4-channel polyrhythmic Bjorklund Euclidean beat generator with concentric geometric rings, per-lane Steps/Hits/Rotate/Prob, and Accent CV.",
+            id => new EuclideanRhythmModule(id)));
 
         // Effects
         registry.Register(new ModuleRegistration(
@@ -211,6 +241,26 @@ public static class DefaultModuleRegistry
             "Vintage surf/dub analog spring tank with 12-stage dispersive metallic drip chirp, slapback pre-delay, and tank drive.",
             id => new SpringReverbModule(id)));
 
+        registry.Register(new ModuleRegistration(
+            "karaoke_remover", "Karaoke Vocal Remover", ModuleCategory.Effect,
+            "Phase-coherent 3-band Mid/Side LR4 center vocal canceler & acapella isolator with bass preserve and simultaneous Vocal Extract out.",
+            id => new KaraokeRemoverModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "vocal_tuner", "Vocal Tuner & Harmonizer", ModuleCategory.Effect,
+            "Real-time YIN vocal pitch corrector (subtle polish to hard T-Pain snap) plus 2 stereo-spread diatonic or MIDI-controlled harmony voices.",
+            id => new VocalTunerHarmonizerModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "vocal_strip", "Vocal Channel Strip", ModuleCategory.Effect,
+            "Studio live vocal chain: Rumble HPF, relative split-band De-Esser, warm LA-2A optical leveler, Presence EQ, and condenser Air Exciter.",
+            id => new VocalStripModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "convolution_reverb", "Convolution Reverb (IR)", ModuleCategory.Effect,
+            "Real-time FFT partitioned stereo convolution reverb with 5 handcrafted studio IRs (Cathedral, Plate, Room, Cavern, 4x12 Cab) + custom .wav IR loader.",
+            id => new ConvolutionReverbModule(id)));
+
         // Utilities & Monitoring
         registry.Register(new ModuleRegistration(
             "gain_pan", "Gain / Pan / VCA", ModuleCategory.Utility,
@@ -226,6 +276,11 @@ public static class DefaultModuleRegistry
             "mixer", "4-Ch Stereo Mixer", ModuleCategory.Utility,
             "4-channel stereo mixer with per-channel fader, pan, mute, solo, and master gain.",
             id => new MixerModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "studio_mixer_8ch", "8-Ch Studio Aux Mixer", ModuleCategory.Utility,
+            "8-channel studio console with per-channel Gain, Pan, Mute, Solo, inline peak meters, and 2 Stereo Aux FX Send/Return buses (Aux A & B).",
+            id => new StudioMixer8ChModule(id)));
 
         registry.Register(new ModuleRegistration(
             "possibility_audio_router", "Possibility Audio Router", ModuleCategory.Utility,
@@ -246,6 +301,11 @@ public static class DefaultModuleRegistry
             "spectrum_analyzer", "FFT Spectrum Analyzer", ModuleCategory.Monitor,
             "Real-time 2048-pt 20 Hz - 20 kHz FFT spectrum analyzer with peak hold and dominant pitch readout.",
             id => new SpectrumAnalyzerModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "spectrogram", "Spectrogram Waterfall", ModuleCategory.Monitor,
+            "Real-time scrolling 96x64 log-frequency FFT waterfall heat-map with 4 color palettes, Freeze, and hover Hz/Note crosshair.",
+            id => new SpectrogramModule(id)));
 
         // Outputs
         registry.Register(new ModuleRegistration(

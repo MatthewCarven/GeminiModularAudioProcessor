@@ -12,6 +12,18 @@ public sealed record MidiDeviceInfo(int DeviceIndex, string ProductName);
 public sealed class MidiInputManager : IDisposable
 {
     private readonly Dictionary<int, (MidiIn Midi, KeyboardCvModule Target)> _sessions = [];
+    private MidiIn? _globalCcMidi;
+    private int _globalCcDeviceIndex = -1;
+    private string _globalCcDeviceName = "None (Use Keyboard MIDI)";
+
+    /// <summary>
+    /// Fires on any incoming MIDI Control Change (CC 0..127, Value 0..127) from either a connected
+    /// Keyboard/MIDI CV node OR the global MIDI CC controller device. Powers live MIDI Learn!
+    /// </summary>
+    public event Action<int, int>? ControlChangeReceived;
+
+    public int GlobalCcDeviceIndex => _globalCcDeviceIndex;
+    public string GlobalCcDeviceName => _globalCcDeviceName;
 
     public static IReadOnlyList<MidiDeviceInfo> GetMidiInputDevices()
     {
@@ -108,6 +120,73 @@ public sealed class MidiInputManager : IDisposable
         }
     }
 
+    public bool ConnectGlobalCcDevice(int deviceIndex, out string? error)
+    {
+        DisconnectGlobalCcDevice();
+        error = null;
+
+        if (deviceIndex < 0)
+        {
+            _globalCcDeviceIndex = -1;
+            _globalCcDeviceName = "None (Use Keyboard MIDI)";
+            return true;
+        }
+
+        if (!OperatingSystem.IsWindows())
+        {
+            error = "MIDI input requires Windows.";
+            return false;
+        }
+
+        try
+        {
+            if (deviceIndex >= MidiIn.NumberOfDevices)
+            {
+                error = "Selected MIDI CC device is no longer connected.";
+                return false;
+            }
+
+            string name = MidiIn.DeviceInfo(deviceIndex).ProductName;
+            var midiIn = new MidiIn(deviceIndex);
+            midiIn.MessageReceived += (_, e) =>
+            {
+                if (e.MidiEvent is ControlChangeEvent cc)
+                {
+                    ControlChangeReceived?.Invoke((int)cc.Controller, cc.ControllerValue);
+                }
+            };
+            midiIn.Start();
+
+            _globalCcMidi = midiIn;
+            _globalCcDeviceIndex = deviceIndex;
+            _globalCcDeviceName = name;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+            _globalCcDeviceIndex = -1;
+            _globalCcDeviceName = "None (Use Keyboard MIDI)";
+            return false;
+        }
+    }
+
+    public void DisconnectGlobalCcDevice()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            _globalCcMidi = null;
+            return;
+        }
+
+        if (_globalCcMidi is not null)
+        {
+            try { _globalCcMidi.Stop(); } catch { }
+            try { _globalCcMidi.Dispose(); } catch { }
+            _globalCcMidi = null;
+        }
+    }
+
     public void DisconnectAll()
     {
         if (!OperatingSystem.IsWindows())
@@ -124,7 +203,7 @@ public sealed class MidiInputManager : IDisposable
         _sessions.Clear();
     }
 
-    private static void HandleMidiEvent(KeyboardCvModule target, MidiEvent midiEvent)
+    private void HandleMidiEvent(KeyboardCvModule target, MidiEvent midiEvent)
     {
         switch (midiEvent)
         {
@@ -148,15 +227,23 @@ public sealed class MidiInputManager : IDisposable
                 target.SetPitchBend((bend.Pitch - 8192) / 8192f);
                 break;
 
-            case ControlChangeEvent cc when cc.Controller == MidiController.Modulation:
-                target.ModWheelValue = cc.ControllerValue / 127f;
-                break;
-
-            case ControlChangeEvent cc when (int)cc.Controller == 123: // All Notes Off
-                target.AllNotesOff();
+            case ControlChangeEvent cc:
+                if (cc.Controller == MidiController.Modulation)
+                {
+                    target.ModWheelValue = cc.ControllerValue / 127f;
+                }
+                else if ((int)cc.Controller == 123) // All Notes Off
+                {
+                    target.AllNotesOff();
+                }
+                ControlChangeReceived?.Invoke((int)cc.Controller, cc.ControllerValue);
                 break;
         }
     }
 
-    public void Dispose() => DisconnectAll();
+    public void Dispose()
+    {
+        DisconnectAll();
+        DisconnectGlobalCcDevice();
+    }
 }

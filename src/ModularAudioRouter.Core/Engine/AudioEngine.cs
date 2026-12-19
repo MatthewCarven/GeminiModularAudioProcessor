@@ -52,6 +52,20 @@ public sealed class AudioEngine : IDisposable
 
     public void RebuildGraph()
     {
+        IAudioModule[] moduleSnapshot = new IAudioModule[Graph.Nodes.Count];
+        for (int i = 0; i < Graph.Nodes.Count; i++)
+        {
+            moduleSnapshot[i] = Graph.Nodes[i].Module;
+        }
+
+        for (int i = 0; i < moduleSnapshot.Length; i++)
+        {
+            if (moduleSnapshot[i] is IGraphAwareModule aware)
+            {
+                aware.BindGraphSnapshot(moduleSnapshot);
+            }
+        }
+
         CompiledGraph compiled = GraphCompiler.Compile(Graph, SampleRate, BlockSize, _feedbackPool);
         Volatile.Write(ref _activeGraph, compiled);
     }

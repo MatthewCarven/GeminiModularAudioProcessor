@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "clock",
+      "customLabel": "Performance Clock",
+      "x": 20,
+      "y": 30,
+      "bypassed": false,
+      "parameters": { "bpm": 118.0, "swing": 0.08, "pulse_width": 0.40, "run": 1 }
+    },
+    {
+      "id": 2,
+      "typeId": "sequencer",
+      "customLabel": "Synth Sequence",
+      "x": 265,
+      "y": 20,
+      "bypassed": false,
+      "parameters": { "steps": 8, "direction": 0, "glide_ms": 12.0, "pitch_range": 1.0 }
+    },
+    {
+      "id": 3,
+      "typeId": "adsr",
+      "customLabel": "Amp Envelope",
+      "x": 265,
+      "y": 360,
+      "bypassed": false,
+      "parameters": { "attack_ms": 8.0, "decay_ms": 220.0, "sustain": 0.35, "release_ms": 280.0 }
+    },
+    {
+      "id": 4,
+      "typeId": "chord_synth",
+      "customLabel": "SuperSaw Chord Synth",
+      "x": 605,
+      "y": 30,
+      "bypassed": false,
+      "parameters": {
+        "base_midi": 57, "chord_type": 2, "detune": 0.45, "spread": 0.80,
+        "sub_level": 0.25, "level": 0.55
+      }
+    },
+    {
+      "id": 5,
+      "typeId": "svf_filter",
+      "customLabel": "XY-Controlled SVF Filter",
+      "x": 910,
+      "y": 30,
+      "bypassed": false,
+      "parameters": {
+        "cutoff_hz": 1200.0, "resonance": 0.40, "drive": 0.20,
+        "cutoff_cv_depth": 1.0, "res_cv_depth": 0.0, "mode": 0
+      }
+    },
+    {
+      "id": 6,
+      "typeId": "dj_isolator",
+      "customLabel": "Macro 1 Club Filter",
+      "x": 1185,
+      "y": 30,
+      "bypassed": false,
+      "parameters": {
+        "low_db": 0.0, "mid_db": 0.0, "high_db": 0.0,
+        "kill_low": 0, "kill_mid": 0, "kill_high": 0,
+        "dj_filter": 0.0, "filter_res": 0.40
+      }
+    },
+    {
+      "id": 7,
+      "typeId": "echo",
+      "customLabel": "XY-Controlled Dub Echo",
+      "x": 1465,
+      "y": 30,
+      "bypassed": false,
+      "parameters": {
+        "delay_ms": 254.0, "feedback": 0.42, "damping_hz": 4800.0,
+        "mix": 0.30, "ping_pong": 1
+      }
+    },
+    {
+      "id": 8,
+      "typeId": "reverb",
+      "customLabel": "XY-Controlled Space Verb",
+      "x": 1720,
+      "y": 30,
+      "bypassed": false,
+      "parameters": {
+        "room_size": 0.72, "damping": 0.45, "pre_delay_ms": 18.0,
+        "width": 1.0, "mix": 0.32, "freeze": 0
+      }
+    },
+    {
+      "id": 9,
+      "typeId": "speaker_out",
+      "customLabel": "Speaker Out",
+      "x": 1975,
+      "y": 30,
+      "bypassed": false,
+      "parameters": { "volume_db": -3.0, "mute": 0, "soft_limit": 1 }
+    },
+    {
+      "id": 10,
+      "typeId": "xy_macro",
+      "customLabel": "Kaoss XY Pad & Macro Rack",
+      "x": 910,
+      "y": 385,
+      "bypassed": false,
+      "parameters": {
+        "pad_x": 0.5, "pad_y": 0.4, "macro_1": 0.5, "macro_2": 0.45,
+        "macro_3": 0.5, "macro_4": 0.5, "spring_return": 0, "smooth_ms": 16.0
+      },
+      "customState": {
+        "midiCc": [-1, -1, -1, -1, -1, -1],
+        "mappings": [
+          { "source": 0, "nodeId": 5, "paramKey": "cutoff_hz", "min": 160.0, "max": 9500.0 },
+          { "source": 0, "nodeId": 8, "paramKey": "mix", "min": 0.12, "max": 0.72 },
+          { "source": 1, "nodeId": 5, "paramKey": "resonance", "min": 0.15, "max": 0.82 },
+          { "source": 1, "nodeId": 7, "paramKey": "feedback", "min": 0.18, "max": 0.78 },
+          { "source": 1, "nodeId": 7, "paramKey": "mix", "min": 0.12, "max": 0.62 },
+          { "source": 2, "nodeId": 6, "paramKey": "dj_filter", "min": -1.0, "max": 1.0 },
+          { "source": 3, "nodeId": 4, "paramKey": "detune", "min": 0.08, "max": 0.95 }
+        ]
+      }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 2, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 2, "sourcePortIndex": 1, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 5, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 6, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 5, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 7, "sourceNodeId": 5, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 8, "sourceNodeId": 6, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 9, "sourceNodeId": 7, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 10, "sourceNodeId": 8, "sourcePortIndex": 0, "targetNodeId": 9, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}
