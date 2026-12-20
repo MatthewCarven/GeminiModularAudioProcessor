@@ -4,6 +4,9 @@
 
 A native **.NET 10 (C#)** real-time **Modular Audio & Control Voltage (CV) Router** with an interactive visual patchbay canvas powered by [ImPatch](https://github.com/MatthewCarven/ImPatch) (`Hexa.NET.ImGui 2.2.9` + SDL3 + OpenGL3), Windows WASAPI I/O via `NAudio.Wasapi 3.3.0`, and audio-only media decoding & multi-format disk writing via **FFmpeg**.
 
+<img width="1920" height="1041" alt="ModularAudioRouter App_PXYs3HHJyQ" src="https://github.com/user-attachments/assets/78d20cfa-8419-42b2-8e8a-1bce9ae649a2" />
+
+
 ## Download Pre-Built Windows `.exe` (No Dev Environment Needed)
 
 Grab the latest portable Windows x64 zip directly from **[GitHub Releases](https://github.com/MatthewCarven/GeminiModularAudioProcessor/releases)**:
