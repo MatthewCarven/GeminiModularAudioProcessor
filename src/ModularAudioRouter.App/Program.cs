@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Hexa.NET.ImGui;
 using Hexa.NET.ImGui.Backends.OpenGL3;
@@ -84,59 +85,121 @@ unsafe
     var offlineModal = new OfflineRenderModal();
     var batchModal = new BatchRenderModal();
     var settingsModal = new AudioSettingsModal();
+    var frameGuard = new FrameGuard();
 
     try
     {
         SDLEvent sdlEvent = default;
         bool exiting = false;
+        bool isMinimized = false;
+        bool lastFrameShown = true;
 
-        while (!exiting)
+        void HandleSdlEvent(ref SDLEvent ev)
         {
-            SDL.PumpEvents();
+            ImGuiImplSDL3.ProcessEvent((Hexa.NET.ImGui.Backends.SDL3.SDLEvent*)Unsafe.AsPointer(ref ev));
 
-            while (SDL.PollEvent(ref sdlEvent))
+            SDLEventType evType = (SDLEventType)ev.Type;
+            switch (evType)
             {
-                ImGuiImplSDL3.ProcessEvent((Hexa.NET.ImGui.Backends.SDL3.SDLEvent*)&sdlEvent);
+                case SDLEventType.Quit:
+                case SDLEventType.Terminating:
+                    exiting = true;
+                    break;
 
-                switch ((SDLEventType)sdlEvent.Type)
-                {
-                    case SDLEventType.Quit:
-                    case SDLEventType.Terminating:
+                case SDLEventType.WindowCloseRequested:
+                    if (ev.Window.WindowID == windowId)
+                    {
                         exiting = true;
-                        break;
+                    }
+                    break;
 
-                    case SDLEventType.WindowCloseRequested:
-                        if (sdlEvent.Window.WindowID == windowId)
-                        {
-                            exiting = true;
-                        }
-                        break;
+                case SDLEventType.WindowMinimized:
+                    if (ev.Window.WindowID == windowId)
+                    {
+                        isMinimized = true;
+                    }
+                    break;
 
-                    case SDLEventType.WindowRestored:
-                        if (sdlEvent.Window.WindowID == windowId && controller.CableSwingEnabled)
+                case SDLEventType.WindowRestored:
+                    if (ev.Window.WindowID == windowId)
+                    {
+                        isMinimized = false;
+                        frameGuard.Invalidate();
+                        if (controller.CableSwingEnabled)
                         {
                             controller.PendingShakeLinks = true;
                         }
-                        break;
-
-                    case SDLEventType.DropFile:
-                    {
-                        string? droppedPath = Marshal.PtrToStringUTF8((nint)sdlEvent.Drop.Data);
-                        if (!string.IsNullOrWhiteSpace(droppedPath))
-                        {
-                            Vector2 spawnGrid = -NodeEditor.EditorContextGetPanning() + new Vector2(120f, 120f);
-                            controller.HandleDroppedFile(droppedPath, spawnGrid);
-                        }
-                        break;
                     }
+                    break;
+
+                case SDLEventType.WindowShown:
+                case SDLEventType.WindowExposed:
+                case SDLEventType.WindowMoved:
+                case SDLEventType.WindowResized:
+                case SDLEventType.WindowPixelSizeChanged:
+                case SDLEventType.WindowMaximized:
+                case SDLEventType.WindowDisplayChanged:
+                case SDLEventType.WindowDisplayScaleChanged:
+                case SDLEventType.WindowFocusGained:
+                    if (ev.Window.WindowID == windowId)
+                    {
+                        if (evType is SDLEventType.WindowShown or SDLEventType.WindowMaximized)
+                        {
+                            isMinimized = false;
+                        }
+                        frameGuard.Invalidate();
+                    }
+                    break;
+
+                case SDLEventType.DropFile:
+                {
+                    string? droppedPath = Marshal.PtrToStringUTF8((nint)ev.Drop.Data);
+                    if (!string.IsNullOrWhiteSpace(droppedPath))
+                    {
+                        Vector2 spawnGrid = -NodeEditor.EditorContextGetPanning() + new Vector2(120f, 120f);
+                        controller.HandleDroppedFile(droppedPath, spawnGrid);
+                        frameGuard.Invalidate();
+                    }
+                    break;
                 }
+            }
+        }
+
+        while (!exiting)
+        {
+            // When minimized or after an unchanged frame (no SwapBuffers to pace the loop),
+            // wait briefly for SDL input so idle GPU & CPU usage drops near 0% while staying instant on wake.
+            if (isMinimized)
+            {
+                if (SDL.WaitEventTimeout(ref sdlEvent, 50))
+                {
+                    HandleSdlEvent(ref sdlEvent);
+                }
+            }
+            else if (!lastFrameShown)
+            {
+                if (SDL.WaitEventTimeout(ref sdlEvent, 16))
+                {
+                    HandleSdlEvent(ref sdlEvent);
+                }
+            }
+            else
+            {
+                SDL.PumpEvents();
+            }
+
+            while (SDL.PollEvent(ref sdlEvent))
+            {
+                HandleSdlEvent(ref sdlEvent);
             }
 
             controller.ProcessPendingMainThreadActions();
 
-            gl.MakeCurrent();
-            gl.ClearColor(0.09f, 0.10f, 0.12f, 1.0f);
-            gl.Clear(GLClearBufferMask.ColorBufferBit);
+            if (isMinimized)
+            {
+                lastFrameShown = false;
+                continue;
+            }
 
             ImGuiImplOpenGL3.NewFrame();
             ImGuiImplSDL3.NewFrame();
@@ -173,9 +236,16 @@ unsafe
 
             controller.ProcessPendingMainThreadActions();
 
-            gl.MakeCurrent();
-            ImGuiImplOpenGL3.RenderDrawData(ImGui.GetDrawData());
-            gl.SwapBuffers();
+            ImDrawDataPtr drawData = ImGui.GetDrawData();
+            lastFrameShown = frameGuard.HasChanged(drawData);
+            if (lastFrameShown)
+            {
+                gl.MakeCurrent();
+                gl.ClearColor(0.09f, 0.10f, 0.12f, 1.0f);
+                gl.Clear(GLClearBufferMask.ColorBufferBit);
+                ImGuiImplOpenGL3.RenderDrawData(drawData);
+                gl.SwapBuffers();
+            }
         }
     }
     finally

@@ -11,6 +11,8 @@ namespace ModularAudioRouter.App.UI;
 public static class TopToolbarView
 {
     private const string PatchFilter = "Modular Audio Patch (*.patch.json)\0*.patch.json\0JSON Files (*.json)\0*.json\0All Files (*.*)\0*.*\0\0";
+    private static double _lastDspSampleTime = -10.0;
+    private static float _displayedDspPct;
 
     public static void RenderMenuBar(AppController controller)
     {
@@ -190,7 +192,13 @@ public static class TopToolbarView
         }
 
         ImGui.SameLine();
-        ImGui.TextUnformatted($"| {controller.Engine.SampleRate} Hz / {controller.Engine.BlockSize}f | DSP: {controller.Engine.CpuLoadFraction * 100f:0.0}%");
+        double now = ImGui.GetTime();
+        if (now - _lastDspSampleTime >= 0.50)
+        {
+            _lastDspSampleTime = now;
+            _displayedDspPct = MathF.Round(controller.Engine.CpuLoadFraction * 100f, 1);
+        }
+        ImGui.TextUnformatted($"| {controller.Engine.SampleRate} Hz / {controller.Engine.BlockSize}f | DSP: {_displayedDspPct:0.0}%");
 
         ImGui.SameLine();
         MeterWidgets.DrawStereoHorizontalMeter(controller.Engine.MasterPeakLeft, controller.Engine.MasterPeakRight, 110f, 6f);
