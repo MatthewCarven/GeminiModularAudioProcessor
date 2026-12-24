@@ -163,6 +163,12 @@ public sealed class PatchCanvasView
             controller.PendingSettleLinks = false;
         }
 
+        if (controller.PendingShakeLinks)
+        {
+            NodeEditor.ShakeLinks();
+            controller.PendingShakeLinks = false;
+        }
+
         if (controller.ShowMiniMap)
         {
             NodeEditor.MiniMap(0.18f, MiniMapLocation.BottomRight);

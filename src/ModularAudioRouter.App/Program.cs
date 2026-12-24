@@ -112,6 +112,13 @@ unsafe
                         }
                         break;
 
+                    case SDLEventType.WindowRestored:
+                        if (sdlEvent.Window.WindowID == windowId && controller.CableSwingEnabled)
+                        {
+                            controller.PendingShakeLinks = true;
+                        }
+                        break;
+
                     case SDLEventType.DropFile:
                     {
                         string? droppedPath = Marshal.PtrToStringUTF8((nint)sdlEvent.Drop.Data);

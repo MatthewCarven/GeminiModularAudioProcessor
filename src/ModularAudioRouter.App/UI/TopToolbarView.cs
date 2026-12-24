@@ -86,6 +86,11 @@ public static class TopToolbarView
             {
                 controller.Redo();
             }
+            ImGui.Separator();
+            if (ImGui.MenuItem("Shake Cables", "", false, controller.CableSwingEnabled))
+            {
+                controller.PendingShakeLinks = true;
+            }
             ImGui.EndMenu();
         }
 

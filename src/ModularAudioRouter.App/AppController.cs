@@ -39,6 +39,7 @@ public sealed class AppController : IDisposable
     private readonly HashSet<int> _pendingPositionSyncNodeIds = [];
     private readonly ConcurrentQueue<Action> _mainThreadActions = new();
     public bool PendingSettleLinks { get; set; }
+    public bool PendingShakeLinks { get; set; }
 
     // Offline render background task state
     private CancellationTokenSource? _offlineCts;
