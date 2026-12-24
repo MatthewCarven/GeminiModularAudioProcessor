@@ -40,7 +40,7 @@ unsafe
     uint windowId = SDL.GetWindowID(window);
     NativeFileDialog.SetOwnerWindow((nint)window);
     SDLGLContext glContext = SDL.GLCreateContext(window);
-    SDL.GLSetSwapInterval(1); // VSync 60fps for smooth audio-friendly frame pacing
+    SDL.GLSetSwapInterval(1); // VSync: a frame that is shown waits for the display
 
     ImGuiContextPtr guiContext = ImGui.CreateContext();
     ImGui.SetCurrentContext(guiContext);
@@ -90,13 +90,30 @@ unsafe
         SDLEvent sdlEvent = default;
         bool exiting = false;
 
+        // Most frames look exactly like the one before. Those are neither drawn nor swapped, so
+        // the GPU rests, and the loop waits for an event or one display frame instead of VSync.
+        var frameGuard = new FrameGuard();
+        bool frameShown = true;
+        int displayFrameMs = FramePacing.DisplayFrameMs(window);
+
         while (!exiting)
         {
+            if (!frameShown)
+            {
+                SDL.WaitEventTimeout((SDLEvent*)null, displayFrameMs);
+            }
+
             SDL.PumpEvents();
 
             while (SDL.PollEvent(ref sdlEvent))
             {
                 ImGuiImplSDL3.ProcessEvent((Hexa.NET.ImGui.Backends.SDL3.SDLEvent*)&sdlEvent);
+
+                if (FramePacing.MayLoseThePicture((SDLEventType)sdlEvent.Type))
+                {
+                    frameGuard.Invalidate();
+                    displayFrameMs = FramePacing.DisplayFrameMs(window);
+                }
 
                 switch ((SDLEventType)sdlEvent.Type)
                 {
@@ -135,9 +152,6 @@ unsafe
             controller.ProcessPendingMainThreadActions();
 
             gl.MakeCurrent();
-            gl.ClearColor(0.09f, 0.10f, 0.12f, 1.0f);
-            gl.Clear(GLClearBufferMask.ColorBufferBit);
-
             ImGuiImplOpenGL3.NewFrame();
             ImGuiImplSDL3.NewFrame();
             ImGui.NewFrame();
@@ -173,9 +187,15 @@ unsafe
 
             controller.ProcessPendingMainThreadActions();
 
-            gl.MakeCurrent();
-            ImGuiImplOpenGL3.RenderDrawData(ImGui.GetDrawData());
-            gl.SwapBuffers();
+            frameShown = frameGuard.HasChanged(ImGui.GetDrawData());
+            if (frameShown)
+            {
+                gl.MakeCurrent();
+                gl.ClearColor(0.09f, 0.10f, 0.12f, 1.0f);
+                gl.Clear(GLClearBufferMask.ColorBufferBit);
+                ImGuiImplOpenGL3.RenderDrawData(ImGui.GetDrawData());
+                gl.SwapBuffers();
+            }
         }
     }
     finally

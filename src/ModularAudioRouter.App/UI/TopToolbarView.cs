@@ -10,6 +10,10 @@ namespace ModularAudioRouter.App.UI;
 
 public static class TopToolbarView
 {
+    // The load changes with every audio block. Shown as it comes it can't be read, and each new
+    // digit makes the whole window draw again.
+    private static readonly HeldReadout DspLoad = new(secondsHeld: 0.25);
+
     private const string PatchFilter = "Modular Audio Patch (*.patch.json)\0*.patch.json\0JSON Files (*.json)\0*.json\0All Files (*.*)\0*.*\0\0";
 
     public static void RenderMenuBar(AppController controller)
@@ -190,7 +194,8 @@ public static class TopToolbarView
         }
 
         ImGui.SameLine();
-        ImGui.TextUnformatted($"| {controller.Engine.SampleRate} Hz / {controller.Engine.BlockSize}f | DSP: {controller.Engine.CpuLoadFraction * 100f:0.0}%");
+        float dspLoad = DspLoad.Show(controller.Engine.CpuLoadFraction, ImGui.GetTime());
+        ImGui.TextUnformatted($"| {controller.Engine.SampleRate} Hz / {controller.Engine.BlockSize}f | DSP: {dspLoad * 100f:0.0}%");
 
         ImGui.SameLine();
         MeterWidgets.DrawStereoHorizontalMeter(controller.Engine.MasterPeakLeft, controller.Engine.MasterPeakRight, 110f, 6f);
