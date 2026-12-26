@@ -20,7 +20,9 @@ public sealed record OfflineRenderRequest(
     OfflineDurationMode DurationMode = OfflineDurationMode.AutoUntilFilesEndPlusTail,
     double FixedDurationSeconds = 10.0,
     double TailSeconds = 3.0,
-    double MaxSafetyDurationSeconds = 3600.0);
+    double MaxSafetyDurationSeconds = 3600.0,
+    bool AppendTimestamp = false,
+    DateTime? TimestampOverride = null);
 
 public sealed record OfflineRenderProgress(
     double RenderedSeconds,
@@ -74,6 +76,10 @@ public static class OfflineRenderer
             return new OfflineRenderResult(false, false, request.OutputPath, 0, 0, "No Disk Writer module exists in the patch.");
         }
 
+        string resolvedOutputPath = request.AppendTimestamp
+            ? Modules.DiskWriterModule.AppendTimestampToPath(request.OutputPath, request.TimestampOverride ?? DateTime.Now)
+            : request.OutputPath;
+
         var feedbackPool = new FeedbackBufferPool(request.BlockSize);
         CompiledGraph compiled = GraphCompiler.Compile(clonedGraph, request.SampleRate, request.BlockSize, feedbackPool);
 
@@ -121,7 +127,7 @@ public static class OfflineRenderer
                 src.BeginOfflinePlayback();
             }
 
-            diskSink.BeginOfflineCapture(request.OutputPath, request.Format, request.SampleRate, request.BitrateKbps);
+            diskSink.BeginOfflineCapture(resolvedOutputPath, request.Format, request.SampleRate, request.BitrateKbps);
             captureStarted = true;
 
             float[] masterL = new float[request.BlockSize];
@@ -135,7 +141,7 @@ public static class OfflineRenderer
                     return new OfflineRenderResult(
                         Succeeded: false,
                         Cancelled: true,
-                        OutputPath: request.OutputPath,
+                        OutputPath: resolvedOutputPath,
                         RenderedSeconds: (double)renderedFrames / request.SampleRate,
                         RenderedFrames: renderedFrames,
                         ErrorMessage: "Cancelled by user.");
@@ -198,18 +204,18 @@ public static class OfflineRenderer
             string? diskError = (diskSink as Modules.DiskWriterModule)?.StatusError;
             if (!string.IsNullOrEmpty(diskError))
             {
-                return new OfflineRenderResult(false, false, request.OutputPath, finalSeconds, renderedFrames, diskError);
+                return new OfflineRenderResult(false, false, resolvedOutputPath, finalSeconds, renderedFrames, diskError);
             }
 
             progress?.Report(new OfflineRenderProgress(finalSeconds, finalSeconds, 1f, "Complete"));
-            return new OfflineRenderResult(true, false, request.OutputPath, finalSeconds, renderedFrames, null);
+            return new OfflineRenderResult(true, false, resolvedOutputPath, finalSeconds, renderedFrames, null);
         }
         catch (Exception ex)
         {
             return new OfflineRenderResult(
                 false,
                 cancellationToken.IsCancellationRequested,
-                request.OutputPath,
+                resolvedOutputPath,
                 (double)renderedFrames / request.SampleRate,
                 renderedFrames,
                 ex.Message);

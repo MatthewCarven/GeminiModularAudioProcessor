@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using ModularAudioRouter.Core.Dsp;
 using ModularAudioRouter.Core.Engine;
@@ -10,6 +11,7 @@ public sealed class DiskWriterModule : ModuleBase, IOfflineDiskSinkModule
     public const int InAudio = 0;
     public const int ParamGainDb = 0;
     public const int ParamSoftLimit = 1;
+    public const string TimestampFormat = "yyyy-MM-dd HH-mm";
 
     private readonly FfmpegAudioEncoder _encoder = new();
     private ParameterSmoother _gainSmoother;
@@ -20,6 +22,8 @@ public sealed class DiskWriterModule : ModuleBase, IOfflineDiskSinkModule
         "modular_recording.wav");
     private OutputAudioFormat _format = OutputAudioFormat.Wav24;
     private int _bitrateKbps = 320;
+    private bool _appendTimestamp = true;
+    private string? _lastOutputPath;
     private bool _offlineCaptureActive;
     private string? _statusError;
 
@@ -56,6 +60,14 @@ public sealed class DiskWriterModule : ModuleBase, IOfflineDiskSinkModule
         set => _bitrateKbps = Math.Clamp(value, 64, 512);
     }
 
+    public bool AppendTimestamp
+    {
+        get => _appendTimestamp;
+        set => _appendTimestamp = value;
+    }
+
+    public string? LastOutputPath => _lastOutputPath;
+
     public bool IsRecording => _encoder.IsRunning && !_offlineCaptureActive;
     public double RecordedSeconds => _encoder.RecordedSeconds;
     public long DroppedSamples => _encoder.DroppedSamples;
@@ -87,10 +99,46 @@ public sealed class DiskWriterModule : ModuleBase, IOfflineDiskSinkModule
         }
     }
 
-    public bool StartLiveRecording()
+    public static string AppendTimestampToPath(string outputPath, DateTime timestamp)
+    {
+        if (string.IsNullOrWhiteSpace(outputPath))
+        {
+            return string.Empty;
+        }
+
+        string trimmed = outputPath.Trim();
+        string? directory = Path.GetDirectoryName(trimmed);
+        string fileNameWithoutExt = Path.GetFileNameWithoutExtension(trimmed);
+        string extension = Path.GetExtension(trimmed);
+        string stamp = timestamp.ToString(TimestampFormat, CultureInfo.InvariantCulture);
+        string stampedFileName = string.IsNullOrEmpty(fileNameWithoutExt)
+            ? $"{stamp}{extension}"
+            : $"{fileNameWithoutExt} {stamp}{extension}";
+
+        return string.IsNullOrEmpty(directory)
+            ? stampedFileName
+            : Path.Combine(directory, stampedFileName);
+    }
+
+    public string ResolveOutputPath(DateTime? timestamp = null)
+    {
+        if (string.IsNullOrWhiteSpace(_outputPath))
+        {
+            return string.Empty;
+        }
+
+        return _appendTimestamp
+            ? AppendTimestampToPath(_outputPath, timestamp ?? DateTime.Now)
+            : _outputPath;
+    }
+
+    public bool StartLiveRecording() => StartLiveRecording(DateTime.Now);
+
+    public bool StartLiveRecording(DateTime timestamp)
     {
         _statusError = null;
-        if (string.IsNullOrWhiteSpace(_outputPath))
+        string targetPath = ResolveOutputPath(timestamp);
+        if (string.IsNullOrWhiteSpace(targetPath))
         {
             _statusError = "Select an output file path first.";
             return false;
@@ -99,7 +147,8 @@ public sealed class DiskWriterModule : ModuleBase, IOfflineDiskSinkModule
         try
         {
             _offlineCaptureActive = false;
-            _encoder.StartLive(_outputPath, _format, SampleRate, _bitrateKbps);
+            _encoder.StartLive(targetPath, _format, SampleRate, _bitrateKbps);
+            _lastOutputPath = targetPath;
             return true;
         }
         catch (Exception ex)
@@ -118,6 +167,7 @@ public sealed class DiskWriterModule : ModuleBase, IOfflineDiskSinkModule
     {
         _statusError = null;
         _outputPath = outputPath;
+        _lastOutputPath = outputPath;
         _format = format;
         _bitrateKbps = bitrateKbps;
         _offlineCaptureActive = true;
@@ -190,6 +240,7 @@ public sealed class DiskWriterModule : ModuleBase, IOfflineDiskSinkModule
         writer.WriteString("outputPath", _outputPath);
         writer.WriteString("format", _format.ToString());
         writer.WriteNumber("bitrateKbps", _bitrateKbps);
+        writer.WriteBoolean("appendTimestamp", _appendTimestamp);
     }
 
     public override void ReadCustomState(JsonElement element)
@@ -207,6 +258,11 @@ public sealed class DiskWriterModule : ModuleBase, IOfflineDiskSinkModule
         if (element.TryGetProperty("bitrateKbps", out JsonElement br) && br.TryGetInt32(out int kbps))
         {
             _bitrateKbps = Math.Clamp(kbps, 64, 512);
+        }
+        if (element.TryGetProperty("appendTimestamp", out JsonElement ts) &&
+            (ts.ValueKind == JsonValueKind.True || ts.ValueKind == JsonValueKind.False))
+        {
+            _appendTimestamp = ts.GetBoolean();
         }
     }
 

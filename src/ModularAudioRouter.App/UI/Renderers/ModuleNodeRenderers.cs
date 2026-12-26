@@ -2388,8 +2388,15 @@ public static class ModuleNodeRenderers
     private static void RenderDiskWriter(DiskWriterModule dw, AppController controller, ref bool commitUndo)
     {
         const float w = 230f;
-        string displayFile = string.IsNullOrWhiteSpace(dw.OutputPath) ? "(Choose output file)" : Path.GetFileName(dw.OutputPath);
+        string? previewPath = dw.IsRecording && !string.IsNullOrWhiteSpace(dw.LastOutputPath)
+            ? dw.LastOutputPath
+            : dw.ResolveOutputPath();
+        string displayFile = string.IsNullOrWhiteSpace(previewPath) ? "(Choose output file)" : Path.GetFileName(previewPath);
         ImGui.TextUnformatted(Truncate(displayFile, 28));
+        if (!string.IsNullOrWhiteSpace(previewPath) && ImGui.IsItemHovered())
+        {
+            ImGui.SetTooltip(previewPath);
+        }
 
         if (ImGui.Button("Browse Output...", new Vector2(w, 0f)))
         {
@@ -2404,6 +2411,17 @@ public static class ModuleNodeRenderers
                 dw.OutputPath = picked;
                 commitUndo = true;
             }
+        }
+
+        bool appendTimestamp = dw.AppendTimestamp;
+        if (ImGui.Checkbox("Append Date/Time##dwts", ref appendTimestamp))
+        {
+            dw.AppendTimestamp = appendTimestamp;
+            commitUndo = true;
+        }
+        if (ImGui.IsItemHovered())
+        {
+            ImGui.SetTooltip("Automatically appends \" YYYY-MM-DD HH-mm\" before the file extension.");
         }
 
         // Format dropdown
@@ -2445,8 +2463,9 @@ public static class ModuleNodeRenderers
         {
             if (ImGui.Button($"STOP REC ({FormatTime((float)dw.RecordedSeconds)})", new Vector2(w, 0f)))
             {
+                string recordedFile = Path.GetFileName(dw.LastOutputPath ?? dw.OutputPath);
                 dw.StopLiveRecording();
-                controller.SetStatus($"Saved live recording -> {Path.GetFileName(dw.OutputPath)}");
+                controller.SetStatus($"Saved live recording -> {recordedFile}");
             }
         }
         else
@@ -2455,7 +2474,8 @@ public static class ModuleNodeRenderers
             {
                 if (dw.StartLiveRecording())
                 {
-                    controller.SetStatus($"Recording live to {Path.GetFileName(dw.OutputPath)}");
+                    string recordedFile = Path.GetFileName(dw.LastOutputPath ?? dw.OutputPath);
+                    controller.SetStatus($"Recording live to {recordedFile}");
                 }
             }
 

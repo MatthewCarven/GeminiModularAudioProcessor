@@ -14,6 +14,7 @@ public sealed class OfflineRenderModal
         "modular_export.wav");
     private OutputAudioFormat _format = OutputAudioFormat.Wav24;
     private int _bitrateKbps = 320;
+    private bool _appendTimestamp = true;
     private int _durationModeIdx; // 0 = Auto EOF + Tail, 1 = Fixed Duration
     private float _fixedDurationSec = 10f;
     private float _tailSec = 3f;
@@ -31,6 +32,7 @@ public sealed class OfflineRenderModal
                 _outputPath = dw.OutputPath;
                 _format = dw.Format;
                 _bitrateKbps = dw.BitrateKbps;
+                _appendTimestamp = dw.AppendTimestamp;
             }
 
             ImGui.OpenPopup("Offline Render to Disk");
@@ -60,6 +62,11 @@ public sealed class OfflineRenderModal
         if (!diskWriters.Any(d => d.Id == _selectedDiskWriterId))
         {
             _selectedDiskWriterId = diskWriters[0].Id;
+            var dw = (DiskWriterModule)diskWriters[0].Module;
+            _outputPath = dw.OutputPath;
+            _format = dw.Format;
+            _bitrateKbps = dw.BitrateKbps;
+            _appendTimestamp = dw.AppendTimestamp;
         }
 
         bool rendering = controller.IsOfflineRendering;
@@ -79,6 +86,7 @@ public sealed class OfflineRenderModal
                     _outputPath = dw.OutputPath;
                     _format = dw.Format;
                     _bitrateKbps = dw.BitrateKbps;
+                    _appendTimestamp = dw.AppendTimestamp;
                 }
             }
             ImGui.EndCombo();
@@ -100,6 +108,13 @@ public sealed class OfflineRenderModal
             {
                 _outputPath = picked;
             }
+        }
+
+        ImGui.Checkbox("Append Date/Time (YYYY-MM-DD HH-mm)", ref _appendTimestamp);
+        if (_appendTimestamp && !string.IsNullOrWhiteSpace(_outputPath))
+        {
+            string preview = Path.GetFileName(DiskWriterModule.AppendTimestampToPath(_outputPath, DateTime.Now));
+            ImGui.TextDisabled($"Output: {preview}");
         }
 
         // Format selector
@@ -196,7 +211,8 @@ public sealed class OfflineRenderModal
                     _bitrateKbps,
                     _durationModeIdx == 0 ? OfflineDurationMode.AutoUntilFilesEndPlusTail : OfflineDurationMode.FixedDuration,
                     _fixedDurationSec,
-                    _tailSec);
+                    _tailSec,
+                    _appendTimestamp);
             }
 
             ImGui.SameLine();

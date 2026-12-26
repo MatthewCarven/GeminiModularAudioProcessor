@@ -596,7 +596,8 @@ public sealed class AppController : IDisposable
         int bitrateKbps,
         OfflineDurationMode durationMode,
         double fixedDurationSeconds,
-        double tailSeconds)
+        double tailSeconds,
+        bool appendTimestamp = false)
     {
         if (IsOfflineRendering)
         {
@@ -614,7 +615,8 @@ public sealed class AppController : IDisposable
             BitrateKbps: bitrateKbps,
             DurationMode: durationMode,
             FixedDurationSeconds: fixedDurationSeconds,
-            TailSeconds: tailSeconds);
+            TailSeconds: tailSeconds,
+            AppendTimestamp: appendTimestamp);
 
         _lastOfflineResult = null;
         _offlineProgress = new OfflineRenderProgress(0, null, 0f, "Starting...");
