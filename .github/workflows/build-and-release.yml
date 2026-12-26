@@ -63,7 +63,7 @@ jobs:
           1. Extract ALL files in this zip to a folder (keep the .dll files and the presets/ and racks/ folders next to the .exe).
           2. Double-click ModularAudioRouter.App.exe to launch.
              (If Windows SmartScreen warns about an unsigned indie app, click "More info" -> "Run anyway".)
-          3. Try File -> Starter Presets to explore all 31 built-in patches, or press Tab / Ctrl+K to quick-add modules.
+          3. Try File -> Starter Presets (35 patches) or Starter Racks (5 chains), or press Tab / Ctrl+K to quick-add any of the 74 modules.
 
           Optional FFmpeg (only needed for File Reader & Disk Writer):
           - All synths, drums, live Mic/System Input, effects, Vocoder, Pitch Shifter, Granular Cloud,

@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "sticky_note",
+      "customLabel": "Acid 303 + Rings + Wavetable",
+      "x": 36,
+      "y": 24,
+      "bypassed": false,
+      "parameters": {},
+      "customState": {
+        "text": "Instant Acid & Physical-Modeling Jam!\n- Click steps on TB-303 (Left=Gate, Right=Accent, Shift+Click=Slide) or press Rand Acid.\n- Sweep Wavetable Position or change Bank (Formants / PPG Bell / Growl).\n- Switch Material on Modal Resonator (Rings) between Glass Bell, Marimba, Strings & Sitar!",
+        "color": "Violet",
+        "size": "Wide"
+      }
+    },
+    {
+      "id": 2,
+      "typeId": "clock",
+      "customLabel": "Acid Master Clock (130 BPM)",
+      "x": 36,
+      "y": 255,
+      "bypassed": false,
+      "parameters": { "bpm": 130.0, "swing": 0.08, "pulse_width": 0.45, "run": 1, "bpm_cv_depth": 20.0 }
+    },
+    {
+      "id": 3,
+      "typeId": "acid_303",
+      "customLabel": "TB-303 Squelch Bass",
+      "x": 325,
+      "y": 215,
+      "bypassed": false,
+      "parameters": {
+        "waveform": 0, "tune_hz": 55.0, "cutoff_hz": 410.0, "resonance": 0.78,
+        "env_mod": 0.74, "decay_ms": 240.0, "accent": 0.75, "overdrive": 0.42,
+        "internal_seq": 1, "level": 0.80
+      }
+    },
+    {
+      "id": 4,
+      "typeId": "lfo",
+      "customLabel": "Wavetable Morph LFO",
+      "x": 36,
+      "y": 600,
+      "bypassed": false,
+      "parameters": { "waveform": 0, "rate_hz": 0.22, "depth": 0.90, "polarity": 0 }
+    },
+    {
+      "id": 5,
+      "typeId": "wavetable_synth",
+      "customLabel": "Vocal Formant Pad",
+      "x": 325,
+      "y": 640,
+      "bypassed": false,
+      "parameters": {
+        "bank": 1, "freq_hz": 110.0, "position": 0.45, "detune_cents": 14.0,
+        "sub_level": 0.20, "attack_ms": 60.0, "release_ms": 480.0, "fm_depth": 0.10, "level": 0.42
+      }
+    },
+    {
+      "id": 6,
+      "typeId": "turing_machine",
+      "customLabel": "Modal Melody Gen",
+      "x": 655,
+      "y": 215,
+      "bypassed": false,
+      "parameters": { "lock_prob": 0.12, "length": 8.0, "range_oct": 2.0, "bipolar": 0, "slew_ms": 0.0, "seed": 9.0 }
+    },
+    {
+      "id": 7,
+      "typeId": "quantizer",
+      "customLabel": "Minor Pentatonic",
+      "x": 965,
+      "y": 215,
+      "bypassed": false,
+      "parameters": { "scale": 4, "root_note": 9, "octave_shift": 0, "input_scale": 1.0 }
+    },
+    {
+      "id": 8,
+      "typeId": "modal_resonator",
+      "customLabel": "Rings Glass Bell",
+      "x": 965,
+      "y": 530,
+      "bypassed": false,
+      "parameters": {
+        "material": 2, "tune_hz": 220.0, "structure": 0.32, "brightness": 0.68,
+        "damping": 2.1, "position": 0.30, "stereo_width": 0.80, "level": 0.78
+      }
+    },
+    {
+      "id": 9,
+      "typeId": "mixer",
+      "customLabel": "Synth Jam Mixer",
+      "x": 1295,
+      "y": 350,
+      "bypassed": false,
+      "parameters": {
+        "ch1_gain_db": 0.0, "ch1_pan": 0.0, "ch1_mute": 0, "ch1_solo": 0,
+        "ch2_gain_db": -5.0, "ch2_pan": 0.0, "ch2_mute": 0, "ch2_solo": 0,
+        "ch3_gain_db": -1.5, "ch3_pan": 0.0, "ch3_mute": 0, "ch3_solo": 0,
+        "ch4_gain_db": -60.0, "ch4_pan": 0.0, "ch4_mute": 1, "ch4_solo": 0,
+        "master_gain_db": 0.0
+      }
+    },
+    {
+      "id": 10,
+      "typeId": "echo",
+      "customLabel": "Stereo Dub Delay",
+      "x": 1645,
+      "y": 330,
+      "bypassed": false,
+      "parameters": { "delay_ms": 346.0, "feedback": 0.42, "ping_pong": 1, "damping_hz": 4200.0, "mix": 0.28 }
+    },
+    {
+      "id": 11,
+      "typeId": "reverb",
+      "customLabel": "Space Reverb",
+      "x": 1920,
+      "y": 330,
+      "bypassed": false,
+      "parameters": { "room_size": 0.82, "damping": 0.40, "pre_delay_ms": 18.0, "width": 1.0, "mix": 0.30 }
+    },
+    {
+      "id": 12,
+      "typeId": "speaker_out",
+      "customLabel": "Main Speaker Out",
+      "x": 2200,
+      "y": 355,
+      "bypassed": false,
+      "parameters": { "volume_db": -2.5, "mute": 0, "soft_limit": 1 }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 2, "sourcePortIndex": 1, "targetNodeId": 6, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 5, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 6, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 6, "sourcePortIndex": 1, "targetNodeId": 8, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 6, "sourceNodeId": 7, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 7, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 9, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 8, "sourceNodeId": 5, "sourcePortIndex": 0, "targetNodeId": 9, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 9, "sourceNodeId": 8, "sourcePortIndex": 0, "targetNodeId": 9, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 10, "sourceNodeId": 9, "sourcePortIndex": 0, "targetNodeId": 10, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 11, "sourceNodeId": 10, "sourcePortIndex": 0, "targetNodeId": 11, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 12, "sourceNodeId": 11, "sourcePortIndex": 0, "targetNodeId": 12, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}

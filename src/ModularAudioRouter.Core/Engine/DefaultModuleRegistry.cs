@@ -69,6 +69,31 @@ public static class DefaultModuleRegistry
             "MPC-style 8-pad stereo sampler with FFmpeg file loading, live take recording, auto transient slicing, Reverse, Mono Choke, and Pitch CV.",
             id => new SliceSamplerModule(id)));
 
+        registry.Register(new ModuleRegistration(
+            "modal_resonator", "Modal Resonator (Rings)", ModuleCategory.Input,
+            "4-voice physical-modeling 12-mode resonator (Strings, Marimba, Glass Bell, Metallic Plate, Sitar) excited by external Audio In or internal Strum triggers.",
+            id => new ModalResonatorModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "wavetable_synth", "Wavetable Morph Synth", ModuleCategory.Input,
+            "4-voice morphing wavetable synth with 6 multi-frame banks (Analog, Vocal Formants, PPG Bell, Acid Growl, Organ, Metallic), WT Pos CV, Unison, and Sub-Osc.",
+            id => new WavetableSynthModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "acid_303", "TB-303 Acid Bassline", ModuleCategory.Input,
+            "Monophonic acid squelch synth with PolyBLEP Saw/303 Square, 18 dB/oct Diode Ladder filter, authentic Accent & 60 ms Slide, and clickable 16-step pattern.",
+            id => new Acid303SynthModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "midi_player", "MIDI File (.mid) Player", ModuleCategory.Input,
+            "Standard MIDI File (.mid) player with multi-track isolation, 3 built-in demos, Clock Sync, mini piano-roll, and Top Pitch / Gate / Velocity / Bass CV outs.",
+            id => new MidiFilePlayerModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "soundfont_player", "SoundFont (.sf2) Player", ModuleCategory.Input,
+            "8-voice polyphonic SoundFont 2 (.sf2) sample synth with preset browser, 4 built-in studio instruments, Cubic Hermite looping, SVF filter, and Vibrato CV.",
+            id => new SoundFontPlayerModule(id)));
+
         // Control Voltage (CV)
         registry.Register(new ModuleRegistration(
             "lfo", "LFO", ModuleCategory.Cv,
@@ -134,6 +159,31 @@ public static class DefaultModuleRegistry
             "euclidean_rhythm", "Euclidean Rhythm Gen", ModuleCategory.Cv,
             "4-channel polyrhythmic Bjorklund Euclidean beat generator with concentric geometric rings, per-lane Steps/Hits/Rotate/Prob, and Accent CV.",
             id => new EuclideanRhythmModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "function_gen", "Dual Function Gen (Maths)", ModuleCategory.Cv,
+            "Dual Make Noise Maths / Buchla 281 function generator, portamento slew limiter, EOR/EOC triggers, bipolar attenuverters, and Sum / Analog OR mixer.",
+            id => new DualFunctionGenModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "turing_machine", "Turing Machine + S&H", ModuleCategory.Cv,
+            "16-bit evolving shift-register melody generator (Lock / Mutate / 2x Mirror Slip) with clickable bit LEDs, rhythmic Pulse Gates, and classic Sample & Hold.",
+            id => new TuringMachineModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "audio_to_clock", "Audio-to-Clock & Triggers", ModuleCategory.Cv,
+            "3-band transient onset detector & PLL tempo tracker that extracts live BPM Beat/Sub Clocks and Kick, Snare, and Hi-Hat triggers from any audio.",
+            id => new AudioToClockModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "arpeggiator", "Arpeggiator & Strum CV", ModuleCategory.Cv,
+            "1-to-4 octave musical arpeggiator & chord strummer with 10 chord qualities, Up/Down/Ping-Pong/Random/Strum modes, Latch, Accent, and EOC trigger.",
+            id => new ArpeggiatorModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "cv_logic", "CV Logic & Bernoulli Gate", ModuleCategory.Cv,
+            "Boolean Gate Logic (AND/XOR/OR/NAND/NOR), Analog Window Comparator (LFO/Audio to Gates), and Mutable Branches-style Bernoulli probabilistic coin-flip router.",
+            id => new CvLogicBernoulliModule(id)));
 
         // Effects
         registry.Register(new ModuleRegistration(

@@ -656,6 +656,45 @@ public sealed class AppController : IDisposable
             return;
         }
 
+        if (filePath.EndsWith(".mid", StringComparison.OrdinalIgnoreCase) ||
+            filePath.EndsWith(".midi", StringComparison.OrdinalIgnoreCase))
+        {
+            PatchNode midNode = AddModule("midi_player", spawnGridPos, recordUndo: false);
+            var mid = (MidiFilePlayerModule)midNode.Module;
+            if (mid.LoadMidiFile(filePath, autoPlay: true))
+            {
+                SetStatus($"Loaded MIDI {Path.GetFileName(filePath)} ({mid.Song.Notes.Length} notes)");
+            }
+            else
+            {
+                SetStatus($"Failed to load MIDI: {mid.StatusError}");
+            }
+            CommitUndoSnapshot();
+            return;
+        }
+
+        if (filePath.EndsWith(".sf2", StringComparison.OrdinalIgnoreCase))
+        {
+            PatchNode sfNode = AddModule("soundfont_player", spawnGridPos, recordUndo: false);
+            var sf = (SoundFontPlayerModule)sfNode.Module;
+            if (sf.LoadSf2File(filePath))
+            {
+                PatchNode? spk = Engine.Graph.Nodes.FirstOrDefault(n => n.Module is SpeakerOutModule);
+                if (spk is not null && !Engine.Graph.Cables.Any(c => c.TargetNodeId == spk.Id))
+                {
+                    Engine.Graph.AddCable(sfNode.Id, SoundFontPlayerModule.OutAudio, spk.Id, SpeakerOutModule.InAudio);
+                    Engine.RebuildGraph();
+                }
+                SetStatus($"Loaded SoundFont {sf.Bank.BankName} ({sf.Bank.Presets.Count} presets)");
+            }
+            else
+            {
+                SetStatus($"Failed to load SoundFont: {sf.StatusError}");
+            }
+            CommitUndoSnapshot();
+            return;
+        }
+
         if (filePath.EndsWith(".patch.json", StringComparison.OrdinalIgnoreCase) ||
             filePath.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
         {
@@ -843,14 +882,9 @@ public sealed class AppController : IDisposable
     {
         foreach (PatchNode node in Engine.Graph.Nodes)
         {
-            if (node.Module is FileReaderModule fr)
-            {
-                fr.Play();
-            }
-            else if (node.Module is PlaylistDeckModule deck)
-            {
-                deck.Play();
-            }
+            if (node.Module is FileReaderModule fr) fr.Play();
+            else if (node.Module is PlaylistDeckModule deck) deck.Play();
+            else if (node.Module is MidiFilePlayerModule mid) mid.Play();
         }
     }
 
@@ -858,14 +892,9 @@ public sealed class AppController : IDisposable
     {
         foreach (PatchNode node in Engine.Graph.Nodes)
         {
-            if (node.Module is FileReaderModule fr)
-            {
-                fr.Pause();
-            }
-            else if (node.Module is PlaylistDeckModule deck)
-            {
-                deck.Pause();
-            }
+            if (node.Module is FileReaderModule fr) fr.Pause();
+            else if (node.Module is PlaylistDeckModule deck) deck.Pause();
+            else if (node.Module is MidiFilePlayerModule mid) mid.Pause();
         }
     }
 
@@ -873,14 +902,9 @@ public sealed class AppController : IDisposable
     {
         foreach (PatchNode node in Engine.Graph.Nodes)
         {
-            if (node.Module is FileReaderModule fr)
-            {
-                fr.Stop();
-            }
-            else if (node.Module is PlaylistDeckModule deck)
-            {
-                deck.Stop();
-            }
+            if (node.Module is FileReaderModule fr) fr.Stop();
+            else if (node.Module is PlaylistDeckModule deck) deck.Stop();
+            else if (node.Module is MidiFilePlayerModule mid) mid.Stop();
         }
     }
 

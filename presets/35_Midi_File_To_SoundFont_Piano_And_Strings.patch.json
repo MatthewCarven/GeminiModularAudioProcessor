@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "sticky_note",
+      "customLabel": "MIDI + SoundFont Studio",
+      "x": 40,
+      "y": 24,
+      "bypassed": false,
+      "parameters": {},
+      "customState": {
+        "text": "MIDI File (.mid) + SoundFont (.sf2) Rig!\n- Press Play on MIDI Player (or open/drop ANY .mid file!).\n- Top melody drives Grand Piano; Bass Pitch CV drives Lush Strings!\n- Click Load .sf2 on either SoundFont node to load orchestral, GM, or retro SNES/N64 SoundFonts!",
+        "color": "Sage",
+        "size": "Wide"
+      }
+    },
+    {
+      "id": 2,
+      "typeId": "midi_player",
+      "customLabel": "MIDI File (.mid) Deck",
+      "x": 40,
+      "y": 265,
+      "bypassed": false,
+      "parameters": { "speed": 1.0, "transpose": 0.0, "loop": 1, "demo_idx": 0 },
+      "customState": { "filePath": "", "selectedTrack": -1, "isPlaying": true }
+    },
+    {
+      "id": 3,
+      "typeId": "soundfont_player",
+      "customLabel": "SoundFont Lead Piano",
+      "x": 385,
+      "y": 175,
+      "bypassed": false,
+      "parameters": { "transpose": 0.0, "attack_ms": 6.0, "release_ms": 520.0, "cutoff_hz": 14000.0, "resonance": 0.10, "stereo_width": 0.75, "level": 0.85 },
+      "customState": { "sf2Path": "", "presetIndex": 0 }
+    },
+    {
+      "id": 4,
+      "typeId": "soundfont_player",
+      "customLabel": "SoundFont Bass Strings",
+      "x": 385,
+      "y": 540,
+      "bypassed": false,
+      "parameters": { "transpose": 0.0, "attack_ms": 140.0, "release_ms": 820.0, "cutoff_hz": 4200.0, "resonance": 0.15, "stereo_width": 0.85, "level": 0.65 },
+      "customState": { "sf2Path": "", "presetIndex": 1 }
+    },
+    {
+      "id": 5,
+      "typeId": "mixer",
+      "customLabel": "Orchestral Bus Mixer",
+      "x": 730,
+      "y": 325,
+      "bypassed": false,
+      "parameters": {
+        "ch1_gain_db": 0.0, "ch1_pan": -0.10, "ch1_mute": 0, "ch1_solo": 0,
+        "ch2_gain_db": -2.5, "ch2_pan": 0.12, "ch2_mute": 0, "ch2_solo": 0,
+        "ch3_gain_db": -60.0, "ch3_pan": 0.0, "ch3_mute": 1, "ch3_solo": 0,
+        "ch4_gain_db": -60.0, "ch4_pan": 0.0, "ch4_mute": 1, "ch4_solo": 0,
+        "master_gain_db": 0.0
+      }
+    },
+    {
+      "id": 6,
+      "typeId": "convolution_reverb",
+      "customLabel": "Cathedral Concert Hall IR",
+      "x": 1075,
+      "y": 300,
+      "bypassed": false,
+      "parameters": { "ir_preset": 0, "mix": 0.32, "predelay_ms": 20.0, "damping_hz": 8500.0, "width": 1.0 }
+    },
+    {
+      "id": 7,
+      "typeId": "speaker_out",
+      "customLabel": "Main Speaker Out",
+      "x": 1405,
+      "y": 335,
+      "bypassed": false,
+      "parameters": { "volume_db": -2.0, "mute": 0, "soft_limit": 1 }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 2, "sourcePortIndex": 1, "targetNodeId": 3, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 2, "sourcePortIndex": 2, "targetNodeId": 3, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 2, "sourcePortIndex": 3, "targetNodeId": 4, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 2, "sourcePortIndex": 1, "targetNodeId": 4, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 6, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 5, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 7, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 5, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 8, "sourceNodeId": 5, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 9, "sourceNodeId": 6, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}

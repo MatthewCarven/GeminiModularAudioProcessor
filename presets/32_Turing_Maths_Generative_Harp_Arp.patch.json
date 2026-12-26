@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "sticky_note",
+      "customLabel": "Eurorack Generative Patch",
+      "x": 40,
+      "y": 24,
+      "bypassed": false,
+      "parameters": {},
+      "customState": {
+        "text": "Turing Machine + Maths + Bernoulli Gate!\n- Click LEDs on Turing Machine to flip notes live, or hit Lock to freeze a riff.\n- Bernoulli coin-flips each beat between Harp and FM Bells.\n- Maths Ch A sweeps the filter and Ch B breathes the reverb!",
+        "color": "Amber",
+        "size": "Wide"
+      }
+    },
+    {
+      "id": 2,
+      "typeId": "clock",
+      "customLabel": "Master Clock (112 BPM)",
+      "x": 40,
+      "y": 265,
+      "bypassed": false,
+      "parameters": { "bpm": 112.0, "swing": 0.12, "pulse_width": 0.45, "run": 1, "bpm_cv_depth": 20.0 }
+    },
+    {
+      "id": 3,
+      "typeId": "turing_machine",
+      "customLabel": "Turing Shift-Register",
+      "x": 310,
+      "y": 210,
+      "bypassed": false,
+      "parameters": { "lock_prob": 0.14, "length": 8.0, "range_oct": 2.0, "bipolar": 0, "slew_ms": 0.0, "seed": 11.0 },
+      "customState": { "register": 46290 }
+    },
+    {
+      "id": 4,
+      "typeId": "quantizer",
+      "customLabel": "Dorian Scale Quantizer",
+      "x": 620,
+      "y": 210,
+      "bypassed": false,
+      "parameters": { "scale": 5, "root_note": 2, "octave_shift": 0, "input_scale": 1.0 }
+    },
+    {
+      "id": 5,
+      "typeId": "cv_logic",
+      "customLabel": "Bernoulli Voice Splitter",
+      "x": 620,
+      "y": 540,
+      "bypassed": false,
+      "parameters": { "comp_center": 0.25, "comp_width": 0.30, "comp_mode": 1, "coin_prob": 0.45, "coin_toggle": 0, "logic3_mode": 0 }
+    },
+    {
+      "id": 6,
+      "typeId": "function_gen",
+      "customLabel": "Maths Dual Function Gen",
+      "x": 310,
+      "y": 595,
+      "bypassed": false,
+      "parameters": {
+        "a_rise_ms": 140.0, "a_fall_ms": 920.0, "a_shape": 0.40, "a_cycle": 1, "a_atten": 0.75,
+        "b_rise_ms": 850.0, "b_fall_ms": 1600.0, "b_shape": -0.25, "b_cycle": 1, "b_atten": 0.65
+      }
+    },
+    {
+      "id": 7,
+      "typeId": "plucked_string",
+      "customLabel": "Karplus-Strong Harp",
+      "x": 945,
+      "y": 170,
+      "bypassed": false,
+      "parameters": { "tune_hz": 220.0, "decay_sec": 3.4, "damping": 0.32, "pluck_pos": 0.28, "hardness": 0.48, "body_res": 0.42, "stereo_width": 0.75, "level": 0.78 }
+    },
+    {
+      "id": 8,
+      "typeId": "fm_voice",
+      "customLabel": "2-Op Glass FM Bells",
+      "x": 945,
+      "y": 495,
+      "bypassed": false,
+      "parameters": { "freq_hz": 220.0, "mod_ratio": 3.5, "fm_index": 3.2, "index_decay_ms": 380.0, "feedback": 0.12, "amp_decay_ms": 1100.0, "sustain": 0.0, "stereo_shimmer": 0.65, "level": 0.56 }
+    },
+    {
+      "id": 9,
+      "typeId": "mixer",
+      "customLabel": "Generative Voice Mixer",
+      "x": 1255,
+      "y": 295,
+      "bypassed": false,
+      "parameters": {
+        "ch1_gain_db": 0.0, "ch1_pan": -0.22, "ch1_mute": 0, "ch1_solo": 0,
+        "ch2_gain_db": -1.5, "ch2_pan": 0.24, "ch2_mute": 0, "ch2_solo": 0,
+        "ch3_gain_db": -60.0, "ch3_pan": 0.0, "ch3_mute": 1, "ch3_solo": 0,
+        "ch4_gain_db": -60.0, "ch4_pan": 0.0, "ch4_mute": 1, "ch4_solo": 0,
+        "master_gain_db": 0.0
+      }
+    },
+    {
+      "id": 10,
+      "typeId": "echo",
+      "customLabel": "Ping-Pong Tape Echo",
+      "x": 1605,
+      "y": 270,
+      "bypassed": false,
+      "parameters": { "delay_ms": 402.0, "feedback": 0.48, "ping_pong": 1, "damping_hz": 4400.0, "mix": 0.34 }
+    },
+    {
+      "id": 11,
+      "typeId": "reverb",
+      "customLabel": "Lush Hall Reverb",
+      "x": 1885,
+      "y": 270,
+      "bypassed": false,
+      "parameters": { "room_size": 0.86, "damping": 0.38, "pre_delay_ms": 22.0, "width": 1.0, "mix": 0.42 }
+    },
+    {
+      "id": 12,
+      "typeId": "speaker_out",
+      "customLabel": "Main Speaker Out",
+      "x": 2165,
+      "y": 295,
+      "bypassed": false,
+      "parameters": { "volume_db": -3.0, "mute": 0, "soft_limit": 1 }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 3, "sourcePortIndex": 1, "targetNodeId": 5, "targetPortIndex": 3, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 6, "sourceNodeId": 5, "sourcePortIndex": 4, "targetNodeId": 7, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 7, "sourceNodeId": 5, "sourcePortIndex": 5, "targetNodeId": 8, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 8, "sourceNodeId": 6, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 9, "sourceNodeId": 6, "sourcePortIndex": 1, "targetNodeId": 11, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 10, "sourceNodeId": 7, "sourcePortIndex": 0, "targetNodeId": 9, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 11, "sourceNodeId": 8, "sourcePortIndex": 0, "targetNodeId": 9, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 12, "sourceNodeId": 9, "sourcePortIndex": 0, "targetNodeId": 10, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 13, "sourceNodeId": 10, "sourcePortIndex": 0, "targetNodeId": 11, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 14, "sourceNodeId": 11, "sourcePortIndex": 0, "targetNodeId": 12, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}

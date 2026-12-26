@@ -34,9 +34,9 @@ public static class ModuleNodeRenderers
         SequencerModule => 265f,
         SceneMorphModule => 255f,
         VocoderModule or AudioLooperModule => 250f,
-        GranularCloudModule or MultibandSplitterModule or TapeMachineModule or VocalTunerHarmonizerModule or ConvolutionReverbModule => 245f,
-        ChordSynthModule or KaraokeRemoverModule => 235f,
-        FileReaderModule or MeterScopeModule or DiskWriterModule or BrickwallLimiterModule => 230f,
+        GranularCloudModule or MultibandSplitterModule or TapeMachineModule or VocalTunerHarmonizerModule or ConvolutionReverbModule or DualFunctionGenModule or AudioToClockModule or Acid303SynthModule or MidiFilePlayerModule or SoundFontPlayerModule => 245f,
+        ChordSynthModule or KaraokeRemoverModule or TuringMachineModule or CvLogicBernoulliModule or ModalResonatorModule or WavetableSynthModule => 235f,
+        FileReaderModule or MeterScopeModule or DiskWriterModule or BrickwallLimiterModule or ArpeggiatorModule => 230f,
         AudioInputModule or SpeakerOutModule or StereoImagerModule or VocalStripModule => 225f,
         FmVoiceModule or RingModFreqShifterModule or AmpCabModule or VoiceToCvModule => 220f,
         SvfFilterModule or CompressorModule or QuantizerModule or PluckedStringModule or PhaserModule or NoiseGateModule or DjIsolatorModule => 215f,
@@ -66,6 +66,21 @@ public static class ModuleNodeRenderers
                     break;
                 case SliceSamplerModule sampler:
                     RenderSliceSampler(sampler, controller, ref commitUndo);
+                    break;
+                case ModalResonatorModule modal:
+                    RenderModalResonator(modal, ref commitUndo);
+                    break;
+                case WavetableSynthModule wt:
+                    RenderWavetableSynth(wt, ref commitUndo);
+                    break;
+                case Acid303SynthModule acid:
+                    RenderAcid303(acid, ref commitUndo);
+                    break;
+                case MidiFilePlayerModule mid:
+                    RenderMidiPlayer(mid, controller, ref commitUndo);
+                    break;
+                case SoundFontPlayerModule sf2:
+                    RenderSoundFontPlayer(sf2, controller, ref commitUndo);
                     break;
                 case AudioInputModule ai:
                     RenderAudioInput(ai, controller, ref commitUndo);
@@ -213,6 +228,21 @@ public static class ModuleNodeRenderers
                     break;
                 case EuclideanRhythmModule euc:
                     RenderEuclideanRhythm(euc, ref commitUndo);
+                    break;
+                case DualFunctionGenModule fg:
+                    RenderDualFunctionGen(fg, ref commitUndo);
+                    break;
+                case TuringMachineModule tm:
+                    RenderTuringMachine(tm, ref commitUndo);
+                    break;
+                case AudioToClockModule a2c:
+                    RenderAudioToClock(a2c, ref commitUndo);
+                    break;
+                case ArpeggiatorModule arp:
+                    RenderArpeggiator(arp, ref commitUndo);
+                    break;
+                case CvLogicBernoulliModule cvl:
+                    RenderCvLogic(cvl, ref commitUndo);
                     break;
                 case CrossfaderModule xf:
                     RenderCrossfader(xf, ref commitUndo);
@@ -2549,6 +2579,330 @@ public static class ModuleNodeRenderers
             module.Bypassed = bypassed;
             commitUndo = true;
         }
+    }
+
+    private static void RenderModalResonator(ModalResonatorModule modal, ref bool commitUndo)
+    {
+        const float w = 235f;
+        InstrumentPackWidgets.DrawModalSpectrum(modal, w, 46f);
+        if (ImGui.Button("Strike Mallet", new Vector2(w, 0f)))
+        {
+            modal.TriggerManualStrike();
+        }
+        DrawNodeSeparator(w);
+        RenderParamEnum(modal, ModalResonatorModule.ParamMaterial, w, ref commitUndo);
+        RenderParamSlider(modal, ModalResonatorModule.ParamTuneHz, w, ref commitUndo);
+        RenderParamSlider(modal, ModalResonatorModule.ParamStructure, w, ref commitUndo);
+        RenderParamSlider(modal, ModalResonatorModule.ParamBrightness, w, ref commitUndo);
+        RenderParamSlider(modal, ModalResonatorModule.ParamDamping, w, ref commitUndo);
+        RenderParamSlider(modal, ModalResonatorModule.ParamPosition, w, ref commitUndo);
+        RenderParamSlider(modal, ModalResonatorModule.ParamStereoWidth, w, ref commitUndo);
+        RenderParamSlider(modal, ModalResonatorModule.ParamLevel, w, ref commitUndo);
+    }
+
+    private static void RenderWavetableSynth(WavetableSynthModule wt, ref bool commitUndo)
+    {
+        const float w = 235f;
+        InstrumentPackWidgets.DrawWavetable3DPreview(wt, w, 56f);
+        DrawNodeSeparator(w);
+        RenderParamEnum(wt, WavetableSynthModule.ParamBank, w, ref commitUndo);
+        RenderParamSlider(wt, WavetableSynthModule.ParamFreqHz, w, ref commitUndo);
+        RenderParamSlider(wt, WavetableSynthModule.ParamPosition, w, ref commitUndo);
+        RenderParamSlider(wt, WavetableSynthModule.ParamUnisonDetune, w, ref commitUndo);
+        RenderParamSlider(wt, WavetableSynthModule.ParamSubLevel, w, ref commitUndo);
+        RenderParamSlider(wt, WavetableSynthModule.ParamAttackMs, w, ref commitUndo);
+        RenderParamSlider(wt, WavetableSynthModule.ParamReleaseMs, w, ref commitUndo);
+        RenderParamSlider(wt, WavetableSynthModule.ParamFmDepth, w, ref commitUndo);
+        RenderParamSlider(wt, WavetableSynthModule.ParamLevel, w, ref commitUndo);
+    }
+
+    private static void RenderAcid303(Acid303SynthModule acid, ref bool commitUndo)
+    {
+        const float w = 245f;
+        InstrumentPackWidgets.DrawAcid303StepStrip(acid, w, out bool stepEdited);
+        if (stepEdited) commitUndo = true;
+
+        RenderParamCheckbox(acid, Acid303SynthModule.ParamUseInternalSeq, ref commitUndo);
+        ImGui.SameLine(0f, 18f);
+        if (ImGui.SmallButton("Rand Acid"))
+        {
+            acid.TriggerRandomizePattern();
+            commitUndo = true;
+        }
+
+        DrawNodeSeparator(w);
+        RenderParamEnum(acid, Acid303SynthModule.ParamWaveform, w, ref commitUndo);
+        RenderParamSlider(acid, Acid303SynthModule.ParamTuneHz, w, ref commitUndo);
+        RenderParamSlider(acid, Acid303SynthModule.ParamCutoffHz, w, ref commitUndo);
+        RenderParamSlider(acid, Acid303SynthModule.ParamResonance, w, ref commitUndo);
+        RenderParamSlider(acid, Acid303SynthModule.ParamEnvMod, w, ref commitUndo);
+        RenderParamSlider(acid, Acid303SynthModule.ParamDecayMs, w, ref commitUndo);
+        RenderParamSlider(acid, Acid303SynthModule.ParamAccent, w, ref commitUndo);
+        RenderParamSlider(acid, Acid303SynthModule.ParamOverdrive, w, ref commitUndo);
+        RenderParamSlider(acid, Acid303SynthModule.ParamLevel, w, ref commitUndo);
+    }
+
+    private static void RenderMidiPlayer(MidiFilePlayerModule mid, AppController controller, ref bool commitUndo)
+    {
+        const float w = 245f;
+        MidiSongData song = mid.Song;
+        ImGui.TextUnformatted(Truncate(song.Name, 32));
+        InstrumentPackWidgets.DrawMidiPianoRoll(mid, w, 52f);
+
+        if (ImGui.Button(mid.IsPlaying ? "Pause" : "Play", new Vector2(68f, 0f)))
+        {
+            if (mid.IsPlaying) mid.Pause();
+            else mid.Play();
+        }
+        ImGui.SameLine(0f, 4f);
+        if (ImGui.Button("Stop", new Vector2(54f, 0f)))
+        {
+            mid.Stop();
+        }
+        ImGui.SameLine(0f, 4f);
+        if (ImGui.Button("Open .mid...", new Vector2(115f, 0f)))
+        {
+            string? picked = NativeFileDialog.OpenFile(
+                "Load Standard MIDI File (.mid)",
+                "MIDI Files (*.mid;*.midi)\0*.mid;*.midi\0All Files (*.*)\0*.*\0\0");
+            if (!string.IsNullOrWhiteSpace(picked))
+            {
+                if (mid.LoadMidiFile(picked, autoPlay: true))
+                {
+                    controller.SetStatus($"Loaded MIDI: {Path.GetFileName(picked)} ({mid.Song.Notes.Length} notes)");
+                    commitUndo = true;
+                }
+                else
+                {
+                    controller.SetStatus($"MIDI load failed: {mid.StatusError}");
+                }
+            }
+        }
+
+        ImGui.TextDisabled($"{FormatTime((float)mid.PositionSeconds)} / {FormatTime((float)mid.DurationSeconds)} | {song.InitialBpm:0} BPM | {song.Notes.Length} notes");
+
+        // Track isolation selector
+        int selTrack = mid.SelectedTrackIndex;
+        string trackPreview = selTrack < 0
+            ? "Track: All Merged"
+            : $"Track: {song.Tracks.FirstOrDefault(t => t.TrackIndex == selTrack)?.Name ?? $"#{selTrack + 1}"}";
+        ImGui.SetNextItemWidth(w);
+        if (ImGui.BeginCombo("##mid_trk", Truncate(trackPreview, 28)))
+        {
+            if (ImGui.Selectable("All Tracks Merged", selTrack < 0))
+            {
+                mid.SetSelectedTrack(-1);
+                commitUndo = true;
+            }
+            foreach (MidiTrackInfo trk in song.Tracks)
+            {
+                if (ImGui.Selectable($"{trk.Name} ({trk.NoteCount} notes)##t{trk.TrackIndex}", selTrack == trk.TrackIndex))
+                {
+                    mid.SetSelectedTrack(trk.TrackIndex);
+                    commitUndo = true;
+                }
+            }
+            ImGui.EndCombo();
+        }
+
+        if (string.IsNullOrEmpty(mid.FilePath))
+        {
+            RenderParamEnum(mid, MidiFilePlayerModule.ParamDemoPreset, w, ref commitUndo);
+        }
+        else if (ImGui.SmallButton("Switch Back to Built-In Demos"))
+        {
+            mid.LoadDemo(0, autoPlay: true);
+            commitUndo = true;
+        }
+
+        DrawNodeSeparator(w);
+        RenderParamSlider(mid, MidiFilePlayerModule.ParamSpeed, w, ref commitUndo);
+        RenderParamSlider(mid, MidiFilePlayerModule.ParamTranspose, w, ref commitUndo);
+        RenderParamCheckbox(mid, MidiFilePlayerModule.ParamLoop, ref commitUndo);
+
+        if (!string.IsNullOrEmpty(mid.StatusError))
+        {
+            ImGui.TextColored(new Vector4(1f, 0.4f, 0.4f, 1f), Truncate(mid.StatusError, 36));
+        }
+    }
+
+    private static void RenderSoundFontPlayer(SoundFontPlayerModule sf2, AppController controller, ref bool commitUndo)
+    {
+        const float w = 245f;
+        SoundFontBank bank = sf2.Bank;
+        ImGui.TextUnformatted(Truncate(bank.BankName, 32));
+        InstrumentPackWidgets.DrawSoundFontVoiceLeds(sf2, w);
+
+        if (ImGui.Button("Load .sf2...", new Vector2(100f, 0f)))
+        {
+            string? picked = NativeFileDialog.OpenFile(
+                "Load SoundFont 2 Bank (.sf2)",
+                "SoundFont 2 (*.sf2)\0*.sf2\0All Files (*.*)\0*.*\0\0");
+            if (!string.IsNullOrWhiteSpace(picked))
+            {
+                if (sf2.LoadSf2File(picked))
+                {
+                    controller.SetStatus($"Loaded SoundFont: {sf2.Bank.BankName} ({sf2.Bank.Presets.Count} presets)");
+                    commitUndo = true;
+                }
+                else
+                {
+                    controller.SetStatus($"SoundFont load failed: {sf2.StatusError}");
+                }
+            }
+        }
+        ImGui.SameLine(0f, 4f);
+        if (ImGui.Button("Test C4", new Vector2(68f, 0f)))
+        {
+            sf2.TriggerTestNote();
+        }
+        ImGui.SameLine(0f, 4f);
+        if (ImGui.Button("Built-In", new Vector2(69f, 0f)))
+        {
+            sf2.LoadBuiltInBank(0);
+            commitUndo = true;
+        }
+
+        // Preset selector
+        int pIdx = sf2.SelectedPresetIndex;
+        string pPreview = bank.Presets.Count > 0 ? bank.Presets[pIdx].DisplayLabel : "(No Presets)";
+        ImGui.SetNextItemWidth(w);
+        if (ImGui.BeginCombo("##sf2_preset", Truncate(pPreview, 29)))
+        {
+            for (int i = 0; i < bank.Presets.Count; i++)
+            {
+                if (ImGui.Selectable($"{bank.Presets[i].DisplayLabel}##sfp{i}", i == pIdx))
+                {
+                    sf2.SelectPreset(i);
+                    commitUndo = true;
+                }
+            }
+            ImGui.EndCombo();
+        }
+
+        DrawNodeSeparator(w);
+        RenderParamSlider(sf2, SoundFontPlayerModule.ParamTranspose, w, ref commitUndo);
+        RenderParamSlider(sf2, SoundFontPlayerModule.ParamCutoffHz, w, ref commitUndo);
+        RenderParamSlider(sf2, SoundFontPlayerModule.ParamResonance, w, ref commitUndo);
+        RenderParamSlider(sf2, SoundFontPlayerModule.ParamAttackMs, w, ref commitUndo);
+        RenderParamSlider(sf2, SoundFontPlayerModule.ParamReleaseMs, w, ref commitUndo);
+        RenderParamSlider(sf2, SoundFontPlayerModule.ParamStereoWidth, w, ref commitUndo);
+        RenderParamSlider(sf2, SoundFontPlayerModule.ParamLevel, w, ref commitUndo);
+
+        if (!string.IsNullOrEmpty(sf2.StatusError))
+        {
+            ImGui.TextColored(new Vector4(1f, 0.4f, 0.4f, 1f), Truncate(sf2.StatusError, 36));
+        }
+    }
+
+    private static void RenderDualFunctionGen(DualFunctionGenModule fg, ref bool commitUndo)
+    {
+        const float w = 245f;
+        EurorackCvWidgets.DrawDualFunctionScope(fg, w, 62f);
+
+        if (ImGui.Button("Trig A", new Vector2(78f, 0f))) fg.TriggerManualA();
+        ImGui.SameLine(0f, 6f);
+        if (ImGui.Button("Trig B", new Vector2(78f, 0f))) fg.TriggerManualB();
+        ImGui.SameLine(0f, 6f);
+        if (ImGui.Button("Both", new Vector2(77f, 0f)))
+        {
+            fg.TriggerManualA();
+            fg.TriggerManualB();
+        }
+
+        DrawNodeSeparator(w);
+        ImGui.TextColored(new Vector4(0.95f, 0.72f, 0.30f, 1f), "Channel A (EOR)");
+        ImGui.SameLine(0f, 14f);
+        RenderParamCheckbox(fg, DualFunctionGenModule.ParamACycle, ref commitUndo);
+        RenderParamSlider(fg, DualFunctionGenModule.ParamARiseMs, w, ref commitUndo);
+        RenderParamSlider(fg, DualFunctionGenModule.ParamAFallMs, w, ref commitUndo);
+        RenderParamSlider(fg, DualFunctionGenModule.ParamAShape, w, ref commitUndo);
+        RenderParamSlider(fg, DualFunctionGenModule.ParamAAtten, w, ref commitUndo);
+
+        DrawNodeSeparator(w);
+        ImGui.TextColored(new Vector4(0.32f, 0.80f, 0.96f, 1f), "Channel B (EOC)");
+        ImGui.SameLine(0f, 14f);
+        RenderParamCheckbox(fg, DualFunctionGenModule.ParamBCycle, ref commitUndo);
+        RenderParamSlider(fg, DualFunctionGenModule.ParamBRiseMs, w, ref commitUndo);
+        RenderParamSlider(fg, DualFunctionGenModule.ParamBFallMs, w, ref commitUndo);
+        RenderParamSlider(fg, DualFunctionGenModule.ParamBShape, w, ref commitUndo);
+        RenderParamSlider(fg, DualFunctionGenModule.ParamBAtten, w, ref commitUndo);
+    }
+
+    private static void RenderTuringMachine(TuringMachineModule tm, ref bool commitUndo)
+    {
+        const float w = 235f;
+        EurorackCvWidgets.DrawTuringRegisterLeds(tm, w, out bool bitChanged);
+        if (bitChanged) commitUndo = true;
+
+        if (ImGui.Button("Lock", new Vector2(74f, 0f)))
+        {
+            tm.SetParameter(TuringMachineModule.ParamLockProb, 0f);
+            commitUndo = true;
+        }
+        ImGui.SameLine(0f, 6f);
+        if (ImGui.Button("Random", new Vector2(75f, 0f)))
+        {
+            tm.TriggerRandomize();
+            commitUndo = true;
+        }
+        ImGui.SameLine(0f, 6f);
+        if (ImGui.Button("Invert", new Vector2(74f, 0f)))
+        {
+            tm.TriggerInvertBits();
+            commitUndo = true;
+        }
+
+        DrawNodeSeparator(w);
+        RenderParamSlider(tm, TuringMachineModule.ParamLockProb, w, ref commitUndo);
+        RenderParamSlider(tm, TuringMachineModule.ParamLength, w, ref commitUndo);
+        RenderParamSlider(tm, TuringMachineModule.ParamRangeOct, w, ref commitUndo);
+        RenderParamSlider(tm, TuringMachineModule.ParamSlewMs, w, ref commitUndo);
+        RenderParamCheckbox(tm, TuringMachineModule.ParamBipolar, ref commitUndo);
+    }
+
+    private static void RenderAudioToClock(AudioToClockModule a2c, ref bool commitUndo)
+    {
+        const float w = 245f;
+        EurorackCvWidgets.DrawAudioToClockPanel(a2c, w);
+        DrawNodeSeparator(w);
+        RenderParamSlider(a2c, AudioToClockModule.ParamSensitivity, w, ref commitUndo);
+        RenderParamEnum(a2c, AudioToClockModule.ParamSubMult, w, ref commitUndo);
+        RenderParamSlider(a2c, AudioToClockModule.ParamKickThresh, w, ref commitUndo);
+        RenderParamSlider(a2c, AudioToClockModule.ParamSnareThresh, w, ref commitUndo);
+        RenderParamSlider(a2c, AudioToClockModule.ParamHatThresh, w, ref commitUndo);
+        RenderParamSlider(a2c, AudioToClockModule.ParamMinRetrigMs, w, ref commitUndo);
+    }
+
+    private static void RenderArpeggiator(ArpeggiatorModule arp, ref bool commitUndo)
+    {
+        const float w = 230f;
+        EurorackCvWidgets.DrawArpeggiatorRibbon(arp, w, 48f);
+        DrawNodeSeparator(w);
+        RenderParamEnum(arp, ArpeggiatorModule.ParamMode, w, ref commitUndo);
+        RenderParamEnum(arp, ArpeggiatorModule.ParamChordType, w, ref commitUndo);
+        RenderParamSlider(arp, ArpeggiatorModule.ParamOctaves, w, ref commitUndo);
+        RenderParamSlider(arp, ArpeggiatorModule.ParamGateLen, w, ref commitUndo);
+        if ((ArpeggiatorMode)Math.Clamp((int)MathF.Round(arp.GetParameter(ArpeggiatorModule.ParamMode)), 0, 5) == ArpeggiatorMode.ChordStrum)
+        {
+            RenderParamSlider(arp, ArpeggiatorModule.ParamStrumMs, w, ref commitUndo);
+        }
+        RenderParamSlider(arp, ArpeggiatorModule.ParamTranspose, w, ref commitUndo);
+        RenderParamCheckbox(arp, ArpeggiatorModule.ParamLatch, ref commitUndo);
+    }
+
+    private static void RenderCvLogic(CvLogicBernoulliModule cvl, ref bool commitUndo)
+    {
+        const float w = 235f;
+        EurorackCvWidgets.DrawLogicAndComparatorPanel(cvl, w);
+        DrawNodeSeparator(w);
+        RenderParamEnum(cvl, CvLogicBernoulliModule.ParamCompMode, w, ref commitUndo);
+        RenderParamSlider(cvl, CvLogicBernoulliModule.ParamCompCenter, w, ref commitUndo);
+        RenderParamSlider(cvl, CvLogicBernoulliModule.ParamCompWidth, w, ref commitUndo);
+        DrawNodeSeparator(w);
+        RenderParamSlider(cvl, CvLogicBernoulliModule.ParamCoinProb, w, ref commitUndo);
+        RenderParamCheckbox(cvl, CvLogicBernoulliModule.ParamCoinToggle, ref commitUndo);
+        RenderParamEnum(cvl, CvLogicBernoulliModule.ParamLogic3Mode, w, ref commitUndo);
     }
 
     private static void RenderStemWriter(StemWriterModule sw, AppController controller, ref bool commitUndo)
