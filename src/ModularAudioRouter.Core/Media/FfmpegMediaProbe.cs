@@ -28,7 +28,8 @@ public sealed record MediaProbeResult(
     string FilePath,
     string FormatName,
     double DurationSeconds,
-    IReadOnlyList<AudioStreamInfo> AudioStreams);
+    IReadOnlyList<AudioStreamInfo> AudioStreams,
+    bool HasVideoStream = false);
 
 public static class FfmpegMediaProbe
 {
@@ -53,7 +54,7 @@ public static class FfmpegMediaProbe
         proc.StartInfo.ArgumentList.Add("-v");
         proc.StartInfo.ArgumentList.Add("error");
         proc.StartInfo.ArgumentList.Add("-show_entries");
-        proc.StartInfo.ArgumentList.Add("format=duration,format_name:stream=index,codec_type,codec_name,channels,sample_rate:stream_tags=language,title");
+        proc.StartInfo.ArgumentList.Add("format=duration,format_name:stream=index,codec_type,codec_name,channels,sample_rate:stream_disposition=attached_pic:stream_tags=language,title");
         proc.StartInfo.ArgumentList.Add("-of");
         proc.StartInfo.ArgumentList.Add("json");
         proc.StartInfo.ArgumentList.Add(filePath);
@@ -101,13 +102,33 @@ public static class FfmpegMediaProbe
         }
 
         var audioStreams = new List<AudioStreamInfo>();
+        bool hasVideoStream = false;
         if (root.TryGetProperty("streams", out JsonElement streams) && streams.ValueKind == JsonValueKind.Array)
         {
             int audioTrackIndex = 0;
             foreach (JsonElement stream in streams.EnumerateArray())
             {
-                if (!stream.TryGetProperty("codec_type", out JsonElement ct) ||
-                    !string.Equals(ct.GetString(), "audio", StringComparison.OrdinalIgnoreCase))
+                if (!stream.TryGetProperty("codec_type", out JsonElement ct) || ct.ValueKind != JsonValueKind.String)
+                {
+                    continue;
+                }
+
+                string? codecType = ct.GetString();
+                if (string.Equals(codecType, "video", StringComparison.OrdinalIgnoreCase))
+                {
+                    bool isAttachedPic = stream.TryGetProperty("disposition", out JsonElement disp) &&
+                                         disp.ValueKind == JsonValueKind.Object &&
+                                         disp.TryGetProperty("attached_pic", out JsonElement ap) &&
+                                         ap.TryGetInt32(out int apVal) &&
+                                         apVal != 0;
+                    if (!isAttachedPic)
+                    {
+                        hasVideoStream = true;
+                    }
+                    continue;
+                }
+
+                if (!string.Equals(codecType, "audio", StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
                 }
@@ -151,6 +172,6 @@ public static class FfmpegMediaProbe
             throw new InvalidDataException("No usable audio stream found in file.");
         }
 
-        return new MediaProbeResult(filePath, formatName, duration, audioStreams);
+        return new MediaProbeResult(filePath, formatName, duration, audioStreams, hasVideoStream);
     }
 }

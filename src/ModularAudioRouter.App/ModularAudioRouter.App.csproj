@@ -24,6 +24,7 @@
 
   <ItemGroup>
     <None Include="..\..\presets\**\*" LinkBase="presets" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\presets')" />
+    <None Include="..\..\racks\**\*" LinkBase="racks" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\racks')" />
   </ItemGroup>
 
 </Project>

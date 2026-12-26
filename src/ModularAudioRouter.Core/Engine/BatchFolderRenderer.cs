@@ -1,3 +1,4 @@
+using ModularAudioRouter.Core.Dsp;
 using ModularAudioRouter.Core.Media;
 using ModularAudioRouter.Core.Modules;
 using ModularAudioRouter.Core.Serialization;
@@ -13,7 +14,9 @@ public sealed record BatchFolderRenderRequest(
     int BlockSize = AudioConstants.DefaultBlockSize,
     int BitrateKbps = 320,
     double TailSeconds = 3.0,
-    bool IncludeSubdirectories = false);
+    bool IncludeSubdirectories = false,
+    bool RemuxVideoFiles = false,
+    LufsNormalizationOptions? LufsNormalization = null);
 
 public sealed record BatchFolderRenderProgress(
     int CompletedFiles,
@@ -26,11 +29,14 @@ public sealed record BatchFolderRenderResult(
     int SucceededCount,
     int FailedCount,
     bool Cancelled,
-    IReadOnlyList<string> Errors);
+    IReadOnlyList<string> Errors,
+    int VideoRemuxedCount = 0);
 
 /// <summary>
 /// Batch-processes every supported audio/video file in an input directory through the current patch's
 /// File Reader -> ... -> Disk Writer chain using isolated OfflineRenderer passes.
+/// Supports optional Lossless Video Audio-Remux (<c>-c:v copy</c>) for video files and
+/// two-pass Auto-LUFS Mastering Normalization across the entire folder!
 /// </summary>
 public static class BatchFolderRenderer
 {
@@ -68,22 +74,28 @@ public static class BatchFolderRenderer
 
         Directory.CreateDirectory(request.OutputDirectory);
 
-        string outExt = OutputAudioFormatInfo.GetExtension(request.OutputFormat);
+        string audioExt = OutputAudioFormatInfo.GetExtension(request.OutputFormat);
         int succeeded = 0;
         int failed = 0;
+        int videoRemuxed = 0;
         var errors = new List<string>();
 
         for (int i = 0; i < files.Count; i++)
         {
             if (cancellationToken.IsCancellationRequested)
             {
-                return new BatchFolderRenderResult(files.Count, succeeded, failed, Cancelled: true, errors);
+                return new BatchFolderRenderResult(files.Count, succeeded, failed, Cancelled: true, errors, videoRemuxed);
             }
 
             string inputFile = files[i];
             string fileName = Path.GetFileName(inputFile);
             string baseName = Path.GetFileNameWithoutExtension(inputFile);
-            string outPath = Path.Combine(request.OutputDirectory, baseName + outExt);
+
+            // Preserve relative subfolder structure when scanning subdirectories
+            string relDir = Path.GetDirectoryName(Path.GetRelativePath(request.InputDirectory, inputFile)) ?? string.Empty;
+            string targetSubDir = string.IsNullOrEmpty(relDir) || relDir == "."
+                ? request.OutputDirectory
+                : Path.Combine(request.OutputDirectory, relDir);
 
             progress?.Report(new BatchFolderRenderProgress(i, files.Count, fileName, (float)i / files.Count));
 
@@ -96,11 +108,13 @@ public static class BatchFolderRenderer
 
                 if (fileReader is null)
                 {
-                    return new BatchFolderRenderResult(files.Count, succeeded, failed + 1, false, ["Current patch must contain a File Reader module."]);
+                    return new BatchFolderRenderResult(files.Count, succeeded, failed + 1, false,
+                        ["Current patch must contain a File Reader module."], videoRemuxed);
                 }
                 if (diskWriter is null)
                 {
-                    return new BatchFolderRenderResult(files.Count, succeeded, failed + 1, false, ["Current patch must contain a Disk Writer module."]);
+                    return new BatchFolderRenderResult(files.Count, succeeded, failed + 1, false,
+                        ["Current patch must contain a Disk Writer module."], videoRemuxed);
                 }
 
                 if (!fileReader.LoadFile(inputFile, autoPlay: false))
@@ -108,6 +122,17 @@ public static class BatchFolderRenderer
                     failed++;
                     errors.Add($"{fileName}: {fileReader.StatusError ?? "Could not probe audio stream"}");
                     continue;
+                }
+
+                bool shouldRemuxThisFile = request.RemuxVideoFiles &&
+                                           (fileReader.ProbeResult?.HasVideoStream == true) &&
+                                           FfmpegVideoRemuxer.IsVideoContainerPath(inputFile);
+
+                string outExt = shouldRemuxThisFile ? Path.GetExtension(inputFile) : audioExt;
+                string outPath = Path.Combine(targetSubDir, baseName + outExt);
+                if (string.Equals(Path.GetFullPath(outPath), Path.GetFullPath(inputFile), StringComparison.OrdinalIgnoreCase))
+                {
+                    outPath = Path.Combine(targetSubDir, baseName + "_processed" + outExt);
                 }
 
                 string perFileJson = PatchSerializer.Serialize(tempGraph, request.SampleRate, request.BlockSize);
@@ -120,16 +145,20 @@ public static class BatchFolderRenderer
                     BlockSize: request.BlockSize,
                     BitrateKbps: request.BitrateKbps,
                     DurationMode: OfflineDurationMode.AutoUntilFilesEndPlusTail,
-                    TailSeconds: request.TailSeconds);
+                    TailSeconds: shouldRemuxThisFile ? 0.0 : request.TailSeconds,
+                    LufsNormalization: request.LufsNormalization,
+                    RemuxIntoSourceVideo: shouldRemuxThisFile,
+                    SourceVideoPathOverride: shouldRemuxThisFile ? inputFile : null);
 
                 OfflineRenderResult res = OfflineRenderer.Render(offlineReq, registry, progress: null, cancellationToken);
                 if (res.Cancelled)
                 {
-                    return new BatchFolderRenderResult(files.Count, succeeded, failed, Cancelled: true, errors);
+                    return new BatchFolderRenderResult(files.Count, succeeded, failed, Cancelled: true, errors, videoRemuxed);
                 }
                 if (res.Succeeded)
                 {
                     succeeded++;
+                    if (res.VideoRemuxed) videoRemuxed++;
                 }
                 else
                 {
@@ -145,6 +174,6 @@ public static class BatchFolderRenderer
         }
 
         progress?.Report(new BatchFolderRenderProgress(files.Count, files.Count, "Complete", 1f));
-        return new BatchFolderRenderResult(files.Count, succeeded, failed, Cancelled: false, errors);
+        return new BatchFolderRenderResult(files.Count, succeeded, failed, Cancelled: false, errors, videoRemuxed);
     }
 }

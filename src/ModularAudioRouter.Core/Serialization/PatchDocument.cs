@@ -10,6 +10,14 @@ public sealed class PatchDocument
     public List<PatchNodeDto> Nodes { get; set; } = [];
     public List<PatchCableDto> Cables { get; set; } = [];
     public List<LooseCableDto> LooseCables { get; set; } = [];
+    public List<MidiCcBindingDto>? MidiCcBindings { get; set; }
+}
+
+public sealed class MidiCcBindingDto
+{
+    public int CcNumber { get; set; }
+    public int NodeId { get; set; }
+    public string ParamKey { get; set; } = string.Empty;
 }
 
 public sealed class PatchNodeDto
@@ -34,6 +42,7 @@ public sealed class PatchCableDto
     public List<PointDto> BendPoints { get; set; } = [];
     public int? TrunkLinkId { get; set; }
     public int? TrunkPointIndex { get; set; }
+    public string? Color { get; set; }
 }
 
 public sealed class LooseCableDto
@@ -43,6 +52,7 @@ public sealed class LooseCableDto
     public int SourcePortIndex { get; set; }
     public PointDto FreeEnd { get; set; } = new();
     public List<PointDto> BendPoints { get; set; } = [];
+    public string? Color { get; set; }
 }
 
 public sealed class PointDto

@@ -100,6 +100,45 @@ public sealed class MidiCcLearnMap
         }
     }
 
+    public IReadOnlyList<MidiCcBinding> GetBindingsSnapshot()
+    {
+        lock (_lock)
+        {
+            return _bindings.ToArray();
+        }
+    }
+
+    public void RestoreBindings(IEnumerable<MidiCcBinding> bindings)
+    {
+        ArgumentNullException.ThrowIfNull(bindings);
+        lock (_lock)
+        {
+            _bindings.Clear();
+            _learnArmed = false;
+            _onLearnedNotification = null;
+            foreach (MidiCcBinding b in bindings)
+            {
+                int cc = Math.Clamp(b.CcNumber, 0, 127);
+                _bindings.RemoveAll(existing => existing.NodeId == b.NodeId && existing.ParamIndex == b.ParamIndex);
+                _bindings.Add(new MidiCcBinding(cc, b.NodeId, b.ParamIndex));
+            }
+        }
+    }
+
+    public void AddBindings(IEnumerable<MidiCcBinding> bindings)
+    {
+        ArgumentNullException.ThrowIfNull(bindings);
+        lock (_lock)
+        {
+            foreach (MidiCcBinding b in bindings)
+            {
+                int cc = Math.Clamp(b.CcNumber, 0, 127);
+                _bindings.RemoveAll(existing => existing.NodeId == b.NodeId && existing.ParamIndex == b.ParamIndex);
+                _bindings.Add(new MidiCcBinding(cc, b.NodeId, b.ParamIndex));
+            }
+        }
+    }
+
     /// <summary>
     /// Called from the Windows MIDI callback thread whenever any MIDI Control Change message arrives.
     /// Applies learned bindings cleanly to matching sibling modules in <paramref name="graph"/>.

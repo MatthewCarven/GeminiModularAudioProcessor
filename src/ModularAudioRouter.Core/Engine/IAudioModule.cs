@@ -109,12 +109,58 @@ public interface IOfflineDiskSinkModule : IAudioModule
 }
 
 /// <summary>
+/// Optional offline raw stereo float32 PCM capture sink used for two-pass Auto-LUFS mastering
+/// and lossless video audio-remux rendering.
+/// </summary>
+public interface IOfflineRawPcmSinkModule : IOfflineDiskSinkModule
+{
+    void BeginOfflineRawPcmCapture(Stream rawFloat32Stream);
+    void EndOfflineRawPcmCapture();
+}
+
+public sealed record OfflineStemTarget(
+    int StemIndex,
+    string StemName,
+    string FinalOutputPath,
+    string? RawPcmTempPath);
+
+/// <summary>
+/// Multi-track synchronized stem sink (e.g. 6-Track Stem Writer) capable of capturing multiple
+/// sample-locked stereo audio stems simultaneously in one offline pass.
+/// </summary>
+public interface IOfflineMultiStemSinkModule : IAudioModule
+{
+    IReadOnlyList<OfflineStemTarget> BeginOfflineStemCapture(
+        string outputDirectory,
+        string sessionPrefix,
+        Media.OutputAudioFormat format,
+        int sampleRate,
+        int bitrateKbps,
+        bool appendTimestamp,
+        DateTime timestamp,
+        bool captureRawPcmForMastering,
+        IReadOnlyList<bool>? connectedInputMask = null);
+
+    void EndOfflineStemCapture();
+    string? StatusError { get; }
+}
+
+/// <summary>
 /// Optional interface for patch-level utility/controller modules (such as Scene Snapshots &amp; Morph)
 /// that need an immutable, lock-free snapshot of sibling modules whenever the audio graph is rebuilt.
 /// </summary>
 public interface IGraphAwareModule : IAudioModule
 {
     void BindGraphSnapshot(IReadOnlyList<IAudioModule> allModules);
+}
+
+/// <summary>
+/// Optional interface for modules that store references to sibling node IDs (such as XY Macro Rack
+/// and Scene Morph) so Copy/Paste and Rack imports remap internal target node IDs seamlessly.
+/// </summary>
+public interface INodeIdRemappableModule : IAudioModule
+{
+    void RemapNodeIds(IReadOnlyDictionary<int, int> nodeIdMap);
 }
 
 public abstract class ModuleBase : IAudioModule

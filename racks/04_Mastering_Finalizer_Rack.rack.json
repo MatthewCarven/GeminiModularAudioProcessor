@@ -1,0 +1,53 @@
+{
+  "format": "ModularAudioRouter.Rack",
+  "schemaVersion": 1,
+  "name": "Mastering Finalizer Rack",
+  "description": "End-of-chain mastering rack: 5-Band CV EQ -> M/S Stereo Imager -> True-Peak Brickwall Limiter.",
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "equalizer",
+      "customLabel": "Mastering Tone EQ",
+      "x": 0,
+      "y": 0,
+      "bypassed": false,
+      "parameters": {}
+    },
+    {
+      "id": 2,
+      "typeId": "stereo_imager",
+      "customLabel": "M/S Width & Bass Mono",
+      "x": 385,
+      "y": 0,
+      "bypassed": false,
+      "parameters": {
+        "width": 1.12,
+        "mid_gain_db": 0.0,
+        "side_gain_db": 0.0,
+        "bass_mono_hz": 120.0,
+        "balance": 0.0,
+        "swap_lr": 0
+      }
+    },
+    {
+      "id": 3,
+      "typeId": "brickwall_limiter",
+      "customLabel": "True-Peak Limiter (-0.5 dBTP)",
+      "x": 690,
+      "y": 0,
+      "bypassed": false,
+      "parameters": {
+        "drive_db": 2.5,
+        "ceiling_db": -0.5,
+        "lookahead_ms": 4.0,
+        "release_ms": 110.0,
+        "auto_release": 1
+      }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 2, "targetPortIndex": 0, "bendPoints": [], "color": "Green" },
+    { "id": 2, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [], "color": "Green" }
+  ],
+  "looseCables": []
+}

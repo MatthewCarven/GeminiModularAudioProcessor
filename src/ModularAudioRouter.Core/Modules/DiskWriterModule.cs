@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using ModularAudioRouter.Core.Dsp;
 using ModularAudioRouter.Core.Engine;
@@ -6,7 +7,7 @@ using ModularAudioRouter.Core.Media;
 
 namespace ModularAudioRouter.Core.Modules;
 
-public sealed class DiskWriterModule : ModuleBase, IOfflineDiskSinkModule
+public sealed class DiskWriterModule : ModuleBase, IOfflineRawPcmSinkModule
 {
     public const int InAudio = 0;
     public const int ParamGainDb = 0;
@@ -25,6 +26,7 @@ public sealed class DiskWriterModule : ModuleBase, IOfflineDiskSinkModule
     private bool _appendTimestamp = true;
     private string? _lastOutputPath;
     private bool _offlineCaptureActive;
+    private Stream? _offlineRawPcmStream;
     private string? _statusError;
 
     public override string TypeId => "disk_writer";
@@ -166,6 +168,7 @@ public sealed class DiskWriterModule : ModuleBase, IOfflineDiskSinkModule
     public void BeginOfflineCapture(string outputPath, OutputAudioFormat format, int sampleRate, int bitrateKbps)
     {
         _statusError = null;
+        _offlineRawPcmStream = null;
         _outputPath = outputPath;
         _lastOutputPath = outputPath;
         _format = format;
@@ -177,7 +180,25 @@ public sealed class DiskWriterModule : ModuleBase, IOfflineDiskSinkModule
     public void EndOfflineCapture()
     {
         _encoder.StopAndFinalize();
+        _offlineRawPcmStream = null;
         _offlineCaptureActive = false;
+    }
+
+    public void BeginOfflineRawPcmCapture(Stream rawFloat32Stream)
+    {
+        ArgumentNullException.ThrowIfNull(rawFloat32Stream);
+        _statusError = null;
+        _encoder.StopAndFinalize();
+        _offlineRawPcmStream = rawFloat32Stream;
+        _offlineCaptureActive = true;
+    }
+
+    public void EndOfflineRawPcmCapture()
+    {
+        Stream? raw = _offlineRawPcmStream;
+        _offlineRawPcmStream = null;
+        _offlineCaptureActive = false;
+        try { raw?.Flush(); } catch { }
     }
 
     public override void Reset()
@@ -220,16 +241,27 @@ public sealed class DiskWriterModule : ModuleBase, IOfflineDiskSinkModule
 
         SetRawAudioMeterPeaks(peakL, peakR);
 
+        if (ctx.IsOfflineRender && _offlineCaptureActive)
+        {
+            Stream? rawStream = _offlineRawPcmStream;
+            if (rawStream is not null)
+            {
+                rawStream.Write(MemoryMarshal.AsBytes(interleaved));
+                return;
+            }
+            if (_encoder.IsRunning)
+            {
+                _encoder.WriteOfflineSamples(interleaved);
+            }
+            return;
+        }
+
         if (!_encoder.IsRunning)
         {
             return;
         }
 
-        if (ctx.IsOfflineRender && _offlineCaptureActive)
-        {
-            _encoder.WriteOfflineSamples(interleaved);
-        }
-        else if (!ctx.IsOfflineRender && !_offlineCaptureActive)
+        if (!ctx.IsOfflineRender && !_offlineCaptureActive)
         {
             _encoder.PushLiveSamples(interleaved);
         }

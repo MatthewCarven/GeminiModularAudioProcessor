@@ -12,6 +12,8 @@ namespace ModularAudioRouter.App.UI.Renderers;
 public static class ModuleNodeRenderers
 {
     private static readonly Dictionary<int, bool> _sceneStoreArmedByNode = [];
+    private static readonly Dictionary<int, bool> _subPatchMacroEditOpen = [];
+    private static readonly Dictionary<int, (int Slot, int InnerNodeIdx, int ParamIdx)> _subPatchMacroPicker = [];
     private static AppController? _activeRenderController;
 
     /// <summary>
@@ -20,6 +22,9 @@ public static class ModuleNodeRenderers
     /// </summary>
     public static float GetNodeBodyWidth(IAudioModule module) => module switch
     {
+        StickyNoteModule sn => sn.WidthPx,
+        SubPatchModule => 255f,
+        StemWriterModule => 305f,
         StudioMixer8ChModule => 396f,
         EqualizerModule => 308f,
         SpectrumAnalyzerModule or PlaylistDeckModule or SpectrogramModule => 290f,
@@ -235,6 +240,15 @@ public static class ModuleNodeRenderers
                     break;
                 case DiskWriterModule dw:
                     RenderDiskWriter(dw, controller, ref commitUndo);
+                    break;
+                case StemWriterModule sw:
+                    RenderStemWriter(sw, controller, ref commitUndo);
+                    break;
+                case StickyNoteModule sn:
+                    RenderStickyNote(sn, ref commitUndo);
+                    break;
+                case SubPatchModule sp:
+                    RenderSubPatch(sp, controller, ref commitUndo);
                     break;
                 default:
                     RenderGenericParameters(module, 180f, ref commitUndo);
@@ -2535,6 +2549,410 @@ public static class ModuleNodeRenderers
             module.Bypassed = bypassed;
             commitUndo = true;
         }
+    }
+
+    private static void RenderStemWriter(StemWriterModule sw, AppController controller, ref bool commitUndo)
+    {
+        const float w = 305f;
+        bool rec = sw.IsRecording;
+
+        string folderName = string.IsNullOrWhiteSpace(sw.OutputDirectory)
+            ? "(Select Folder)"
+            : Path.GetFileName(sw.OutputDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        if (string.IsNullOrWhiteSpace(folderName)) folderName = sw.OutputDirectory;
+
+        ImGui.TextUnformatted($"Folder: {Truncate(folderName, 20)}");
+        ImGui.SameLine(0f, 6f);
+        ImGui.BeginDisabled(rec);
+        if (ImGui.SmallButton("Browse..."))
+        {
+            NativeFileDialog.OpenFolderAsync(folder =>
+            {
+                if (!string.IsNullOrWhiteSpace(folder))
+                {
+                    controller.EnqueueMainThreadAction(() =>
+                    {
+                        sw.OutputDirectory = folder;
+                        controller.CommitUndoSnapshot();
+                    });
+                }
+            }, sw.OutputDirectory);
+        }
+
+        string prefix = sw.SessionPrefix;
+        ImGui.SetNextItemWidth(135f);
+        if (ImGui.InputText("##sw_pref", ref prefix, 64))
+        {
+            sw.SessionPrefix = prefix;
+        }
+        if (ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+
+        ImGui.SameLine(0f, 6f);
+        ImGui.SetNextItemWidth(w - 141f);
+        if (ImGui.BeginCombo("##sw_fmt", OutputAudioFormatInfo.GetDisplayName(sw.Format)))
+        {
+            foreach (OutputAudioFormat fmt in OutputAudioFormatInfo.AllFormats)
+            {
+                if (ImGui.Selectable(OutputAudioFormatInfo.GetDisplayName(fmt), fmt == sw.Format))
+                {
+                    sw.Format = fmt;
+                    sw.BitrateKbps = OutputAudioFormatInfo.GetDefaultBitrateKbps(fmt);
+                    commitUndo = true;
+                }
+            }
+            ImGui.EndCombo();
+        }
+
+        bool ts = sw.AppendTimestamp;
+        if (ImGui.Checkbox("Date/Time##swts", ref ts))
+        {
+            sw.AppendTimestamp = ts;
+            commitUndo = true;
+        }
+        ImGui.SameLine(0f, 10f);
+        bool onlyConn = sw.OnlyConnectedStems;
+        if (ImGui.Checkbox("Connected Only##swoc", ref onlyConn))
+        {
+            sw.OnlyConnectedStems = onlyConn;
+            commitUndo = true;
+        }
+        ImGui.EndDisabled();
+
+        DrawNodeSeparator(w);
+
+        // 6 Synchronized Stem Lanes (Arm toggle, editable label, live connection status & peak meter)
+        for (int s = 0; s < StemWriterModule.StemCount; s++)
+        {
+            ImGui.PushID(s + 900);
+            ImGui.BeginDisabled(rec);
+            bool armed = sw.IsStemArmed(s);
+            if (ImGui.Checkbox($"##arm", ref armed))
+            {
+                sw.SetStemArmed(s, armed);
+                commitUndo = true;
+            }
+            ImGui.SameLine(0f, 4f);
+
+            string stemName = sw.GetStemName(s);
+            ImGui.SetNextItemWidth(112f);
+            if (ImGui.InputText("##sname", ref stemName, 32))
+            {
+                sw.SetStemName(s, stemName);
+            }
+            if (ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+            ImGui.EndDisabled();
+
+            ImGui.SameLine(0f, 6f);
+            bool connected = sw.IsStemConnected(s);
+            Vector4 dotCol = connected
+                ? new Vector4(0.32f, 0.85f, 1.0f, 1.0f)
+                : new Vector4(0.45f, 0.45f, 0.50f, 0.65f);
+            ImGui.TextColored(dotCol, connected ? "IN" : "--");
+
+            ImGui.SameLine(0f, 6f);
+            var (pl, pr) = sw.GetStemPeaks(s);
+            MeterWidgets.DrawStereoHorizontalMeter(pl, pr, 118f, 6f);
+            ImGui.PopID();
+        }
+
+        DrawNodeSeparator(w);
+
+        RenderParamSlider(sw, StemWriterModule.ParamGainDb, w, ref commitUndo);
+        RenderParamCheckbox(sw, StemWriterModule.ParamSoftLimit, ref commitUndo);
+
+        if (rec)
+        {
+            ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.82f, 0.18f, 0.18f, 1f));
+            if (ImGui.Button($"STOP ({sw.ActiveRecordingStemCount} stems {FormatTime((float)sw.RecordedSeconds)})", new Vector2(188f, 0f)))
+            {
+                sw.StopLiveRecording();
+                controller.SetStatus($"Saved {sw.LastWrittenPaths.Count} synchronized stems to {sw.OutputDirectory}");
+            }
+            ImGui.PopStyleColor();
+        }
+        else
+        {
+            if (ImGui.Button("REC ALL STEMS (Live)", new Vector2(188f, 0f)))
+            {
+                // Build exact connected input mask from current graph so live REC works even immediately after patching!
+                bool[] mask = new bool[StemWriterModule.StemCount];
+                foreach (PatchCable c in controller.Engine.Graph.Cables)
+                {
+                    if (c.TargetNodeId == sw.Id && (uint)c.TargetPortIndex < StemWriterModule.StemCount)
+                    {
+                        mask[c.TargetPortIndex] = true;
+                    }
+                }
+                if (sw.StartLiveRecording(mask))
+                {
+                    controller.SetStatus($"Recording {sw.ActiveRecordingStemCount} synchronized stems -> {sw.OutputDirectory}");
+                }
+                else
+                {
+                    controller.SetStatus($"Stem REC failed: {sw.StatusError}");
+                }
+            }
+        }
+
+        ImGui.SameLine(0f, 6f);
+        if (ImGui.Button("Offline Stems...", new Vector2(111f, 0f)))
+        {
+            controller.OfflineRenderTargetNodeId = sw.Id;
+            controller.OpenOfflineRenderRequested = true;
+        }
+
+        if (!string.IsNullOrEmpty(sw.StatusError))
+        {
+            ImGui.TextColored(new Vector4(1f, 0.4f, 0.4f, 1f), Truncate(sw.StatusError, 42));
+        }
+    }
+
+    private static void RenderStickyNote(StickyNoteModule note, ref bool commitUndo)
+    {
+        float w = note.WidthPx;
+
+        // Compact studio color tag swatches + S/M/W card size buttons
+        StickyNoteColor[] colors =
+        [
+            StickyNoteColor.Amber,
+            StickyNoteColor.Teal,
+            StickyNoteColor.Sage,
+            StickyNoteColor.Violet,
+            StickyNoteColor.Rose,
+            StickyNoteColor.Slate,
+        ];
+
+        for (int i = 0; i < colors.Length; i++)
+        {
+            if (i > 0) ImGui.SameLine(0f, 3f);
+            StickyNoteColor c = colors[i];
+            var theme = PatchTheme.GetStickyNoteNodeColors(c);
+            Vector4 swatch = PatchTheme.ToVec4(theme.TitleBar);
+            bool selected = note.ColorTheme == c;
+
+            ImGui.PushStyleColor(ImGuiCol.Button, swatch);
+            ImGui.PushStyleColor(ImGuiCol.ButtonHovered, PatchTheme.ToVec4(theme.TitleBarHovered));
+            ImGui.PushStyleColor(ImGuiCol.ButtonActive, PatchTheme.ToVec4(theme.TitleBarSelected));
+            if (selected)
+            {
+                ImGui.PushStyleVar(ImGuiStyleVar.FrameBorderSize, 1.5f);
+            }
+            if (ImGui.Button($"##snc{i}", new Vector2(16f, 16f)))
+            {
+                note.ColorTheme = c;
+                commitUndo = true;
+            }
+            if (selected)
+            {
+                ImGui.PopStyleVar();
+            }
+            ImGui.PopStyleColor(3);
+            if (ImGui.IsItemHovered())
+            {
+                ImGui.SetTooltip(c.ToString());
+            }
+        }
+
+        // Right-aligned S / M / W card size toggles
+        float sizeStripW = 66f;
+        float pad = MathF.Max(6f, w - (colors.Length * 19f) - sizeStripW);
+        ImGui.SameLine(0f, pad);
+        ReadOnlySpan<(string Label, StickyNoteSizePreset Preset)> sizes =
+        [
+            ("S", StickyNoteSizePreset.Compact),
+            ("M", StickyNoteSizePreset.Medium),
+            ("W", StickyNoteSizePreset.Wide),
+        ];
+        for (int i = 0; i < sizes.Length; i++)
+        {
+            if (i > 0) ImGui.SameLine(0f, 2f);
+            bool active = note.SizePreset == sizes[i].Preset;
+            if (active)
+            {
+                ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.35f, 0.56f, 0.78f, 0.9f));
+            }
+            if (ImGui.Button($"{sizes[i].Label}##snsz{i}", new Vector2(20f, 16f)))
+            {
+                note.SizePreset = sizes[i].Preset;
+                commitUndo = true;
+            }
+            if (active) ImGui.PopStyleColor();
+        }
+
+        string text = note.NoteText;
+        if (ImGui.InputTextMultiline("##note_body", ref text, StickyNoteModule.MaxTextLength, new Vector2(w, note.TextHeightPx)))
+        {
+            note.NoteText = text;
+        }
+        if (ImGui.IsItemDeactivatedAfterEdit())
+        {
+            commitUndo = true;
+        }
+    }
+
+    private static void RenderSubPatch(SubPatchModule sub, AppController controller, ref bool commitUndo)
+    {
+        const float w = 255f;
+
+        ImGui.TextDisabled($"{sub.InnerNodeCount} mods | {sub.InnerCableCount} cables");
+        ImGui.SameLine(0f, 8f);
+        if (ImGui.SmallButton("Unpack"))
+        {
+            int capturedId = sub.Id;
+            controller.EnqueueMainThreadAction(() => controller.UnpackSubPatchNode(capturedId));
+        }
+        if (ImGui.IsItemHovered())
+        {
+            ImGui.SetTooltip("Expand all inner modules back onto the canvas and reconnect cables");
+        }
+
+        ImGui.SameLine(0f, 4f);
+        bool editOpen = _subPatchMacroEditOpen.TryGetValue(sub.Id, out bool openFlag) && openFlag;
+        if (editOpen) ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.24f, 0.54f, 0.68f, 0.95f));
+        if (ImGui.SmallButton(editOpen ? "Done" : "Macros"))
+        {
+            _subPatchMacroEditOpen[sub.Id] = !editOpen;
+            editOpen = !editOpen;
+        }
+        if (editOpen) ImGui.PopStyleColor();
+
+        DrawNodeSeparator(w);
+
+        // Render active Macro sliders (with double-click numeric input & right-click MIDI Learn)
+        int shownMacros = 0;
+        for (int m = 0; m < SubPatchModule.MacroCount; m++)
+        {
+            if (!sub.HasMacroBinding(m)) continue;
+            shownMacros++;
+
+            string label = sub.GetMacroDisplayLabel(m);
+            float v = sub.GetParameter(m);
+            ParameterDescriptor p = sub.Parameters[m];
+
+            ImGui.SetNextItemWidth(w);
+            if (ImGui.SliderFloat($"##spm{m}", ref v, 0f, 1f, $"{Truncate(label, 22)}: %.2f", ImGuiSliderFlags.NoInput))
+            {
+                sub.SetParameter(m, v);
+            }
+            bool openedPopup = ValueInputPopup.AttachToLastSlider(
+                $"{sub.DisplayName} — {label}",
+                v, 0f, 1f, 0.5f, ValueInputKind.Float, "",
+                val => sub.SetParameter(m, val));
+            if (!openedPopup && ImGui.IsItemDeactivatedAfterEdit())
+            {
+                commitUndo = true;
+            }
+            AttachSliderContextMenu(sub, m, p, ref commitUndo);
+        }
+
+        if (shownMacros == 0 && !editOpen)
+        {
+            ImGui.TextDisabled("No macros mapped. Click 'Macros'.");
+        }
+
+        if (!editOpen)
+        {
+            return;
+        }
+
+        DrawNodeSeparator(w);
+        ImGui.TextDisabled("Macro Assignments:");
+
+        IReadOnlyList<SubPatchMacroBinding> bindings = sub.MacroBindings;
+        for (int i = 0; i < bindings.Count; i++)
+        {
+            SubPatchMacroBinding b = bindings[i];
+            ImGui.PushID(i + 500);
+            if (ImGui.SmallButton("x"))
+            {
+                sub.RemoveMacroBinding(b.MacroIndex, b.TargetNodeId, b.TargetParamKey);
+                commitUndo = true;
+            }
+            ImGui.SameLine(0f, 4f);
+            ImGui.TextUnformatted($"M{b.MacroIndex + 1}: {Truncate(b.Label, 26)}");
+            ImGui.PopID();
+        }
+
+        // Picker to bind any inner module's parameter to Macro 1..8
+        IReadOnlyList<PatchNode> innerNodes = sub.InnerGraph.Nodes;
+        List<PatchNode> paramNodes = innerNodes.Where(n => n.Module.Parameters.Count > 0).ToList();
+        if (paramNodes.Count == 0)
+        {
+            ImGui.TextDisabled("(No controllable inner modules)");
+            return;
+        }
+
+        if (!_subPatchMacroPicker.TryGetValue(sub.Id, out var pick))
+        {
+            pick = (0, 0, 0);
+        }
+        int slot = Math.Clamp(pick.Slot, 0, SubPatchModule.MacroCount - 1);
+        int nodeIdx = Math.Clamp(pick.InnerNodeIdx, 0, paramNodes.Count - 1);
+        PatchNode chosenNode = paramNodes[nodeIdx];
+        int paramIdx = Math.Clamp(pick.ParamIdx, 0, chosenNode.Module.Parameters.Count - 1);
+
+        ImGui.SetNextItemWidth(62f);
+        if (ImGui.BeginCombo("##sp_slot", $"M{slot + 1}"))
+        {
+            for (int s = 0; s < SubPatchModule.MacroCount; s++)
+            {
+                if (ImGui.Selectable($"M{s + 1}", s == slot)) slot = s;
+            }
+            ImGui.EndCombo();
+        }
+
+        ImGui.SameLine(0f, 4f);
+        string nodePreview = string.IsNullOrWhiteSpace(chosenNode.CustomLabel)
+            ? chosenNode.Module.DisplayName
+            : chosenNode.CustomLabel;
+        ImGui.SetNextItemWidth(w - 66f);
+        if (ImGui.BeginCombo("##sp_mod", Truncate(nodePreview, 20)))
+        {
+            for (int i = 0; i < paramNodes.Count; i++)
+            {
+                string nm = string.IsNullOrWhiteSpace(paramNodes[i].CustomLabel)
+                    ? $"{paramNodes[i].Module.DisplayName} #{paramNodes[i].Id}"
+                    : paramNodes[i].CustomLabel!;
+                if (ImGui.Selectable($"{nm}##spn{i}", i == nodeIdx))
+                {
+                    nodeIdx = i;
+                    paramIdx = 0;
+                    chosenNode = paramNodes[nodeIdx];
+                }
+            }
+            ImGui.EndCombo();
+        }
+
+        ParameterDescriptor chosenParam = chosenNode.Module.Parameters[paramIdx];
+        ImGui.SetNextItemWidth(w - 58f);
+        if (ImGui.BeginCombo("##sp_prm", Truncate(chosenParam.Name, 22)))
+        {
+            for (int p = 0; p < chosenNode.Module.Parameters.Count; p++)
+            {
+                if (ImGui.Selectable($"{chosenNode.Module.Parameters[p].Name}##spp{p}", p == paramIdx))
+                {
+                    paramIdx = p;
+                    chosenParam = chosenNode.Module.Parameters[paramIdx];
+                }
+            }
+            ImGui.EndCombo();
+        }
+
+        ImGui.SameLine(0f, 4f);
+        if (ImGui.Button("Bind", new Vector2(54f, 0f)))
+        {
+            string shortMod = Truncate(nodePreview, 12);
+            sub.AddOrUpdateMacroBinding(new SubPatchMacroBinding(
+                slot,
+                chosenNode.Id,
+                chosenParam.Key,
+                chosenParam.Min,
+                chosenParam.Max,
+                $"{shortMod}: {chosenParam.Name}"));
+            commitUndo = true;
+        }
+
+        _subPatchMacroPicker[sub.Id] = (slot, nodeIdx, paramIdx);
     }
 
     private static void RenderParamSlider(IAudioModule module, int paramIdx, float width, ref bool commitUndo)

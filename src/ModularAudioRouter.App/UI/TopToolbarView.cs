@@ -11,6 +11,7 @@ namespace ModularAudioRouter.App.UI;
 public static class TopToolbarView
 {
     private const string PatchFilter = "Modular Audio Patch (*.patch.json)\0*.patch.json\0JSON Files (*.json)\0*.json\0All Files (*.*)\0*.*\0\0";
+    private const string RackFilter = "Modular Audio Rack (*.rack.json)\0*.rack.json\0JSON Files (*.json)\0*.json\0All Files (*.*)\0*.*\0\0";
     private static double _lastDspSampleTime = -10.0;
     private static float _displayedDspPct;
 
@@ -57,6 +58,36 @@ public static class TopToolbarView
                 SavePatchAs(controller);
             }
 
+            ImGui.Separator();
+            if (ImGui.MenuItem("Save Selection as Rack (.rack.json)..."))
+            {
+                controller.PendingSaveSelectionAsRack = true;
+            }
+            if (ImGui.MenuItem("Import Rack (.rack.json)..."))
+            {
+                string? path = NativeFileDialog.OpenFile("Import Modular Rack", RackFilter);
+                if (!string.IsNullOrWhiteSpace(path))
+                {
+                    Vector2 spawnPos = -NodeEditor.EditorContextGetPanning() + new Vector2(160f, 120f);
+                    controller.ImportRackFromFile(path, spawnPos);
+                }
+            }
+
+            IReadOnlyList<string> racks = controller.DiscoverBuiltInRacks();
+            if (racks.Count > 0 && ImGui.BeginMenu("Starter Racks"))
+            {
+                Vector2 spawnPos = -NodeEditor.EditorContextGetPanning() + new Vector2(160f, 120f);
+                foreach (string rackPath in racks)
+                {
+                    string label = Path.GetFileNameWithoutExtension(rackPath).Replace(".rack", "", StringComparison.OrdinalIgnoreCase);
+                    if (ImGui.MenuItem(label))
+                    {
+                        controller.ImportRackFromFile(rackPath, spawnPos);
+                    }
+                }
+                ImGui.EndMenu();
+            }
+
             IReadOnlyList<string> presets = controller.DiscoverBuiltInPresets();
             if (presets.Count > 0)
             {
@@ -89,6 +120,40 @@ public static class TopToolbarView
                 controller.Redo();
             }
             ImGui.Separator();
+            if (ImGui.MenuItem("Copy Selection", "Ctrl+C"))
+            {
+                controller.PendingCopySelection = true;
+            }
+            if (ImGui.MenuItem("Paste", "Ctrl+V"))
+            {
+                controller.PendingPasteClipboard = true;
+            }
+            if (ImGui.MenuItem("Duplicate Selection", "Ctrl+D"))
+            {
+                controller.PendingDuplicateSelection = true;
+            }
+            if (ImGui.MenuItem("Select All Nodes", "Ctrl+A"))
+            {
+                controller.PendingSelectAll = true;
+            }
+            ImGui.Separator();
+            if (ImGui.MenuItem("Rename Selected Node...", "F2"))
+            {
+                controller.PendingRenameSelectedNode = true;
+            }
+            if (ImGui.MenuItem("Collapse Selection into Sub-Patch..."))
+            {
+                controller.PendingCollapseSelection = true;
+            }
+            ImGui.Separator();
+            if (ImGui.MenuItem("Auto-Layout Patch"))
+            {
+                controller.PendingAutoLayout = true;
+            }
+            if (ImGui.MenuItem("Frame / Center Patch", "F"))
+            {
+                controller.PendingFramePatch = true;
+            }
             if (ImGui.MenuItem("Shake Cables", "", false, controller.CableSwingEnabled))
             {
                 controller.PendingShakeLinks = true;
@@ -129,8 +194,8 @@ public static class TopToolbarView
             }
             if (ImGui.MenuItem("Offline Render to Disk..."))
             {
-                PatchNode? firstDw = controller.Engine.Graph.Nodes.FirstOrDefault(n => n.Module is DiskWriterModule);
-                controller.OfflineRenderTargetNodeId = firstDw?.Id ?? 0;
+                PatchNode? firstSink = controller.Engine.Graph.Nodes.FirstOrDefault(n => n.Module is DiskWriterModule or StemWriterModule);
+                controller.OfflineRenderTargetNodeId = firstSink?.Id ?? 0;
                 controller.OpenOfflineRenderRequested = true;
             }
             if (ImGui.MenuItem("Batch Folder Offline Render..."))
@@ -179,8 +244,8 @@ public static class TopToolbarView
         ImGui.SameLine();
         if (ImGui.Button("Offline Render"))
         {
-            PatchNode? firstDw = controller.Engine.Graph.Nodes.FirstOrDefault(n => n.Module is DiskWriterModule);
-            controller.OfflineRenderTargetNodeId = firstDw?.Id ?? 0;
+            PatchNode? firstSink = controller.Engine.Graph.Nodes.FirstOrDefault(n => n.Module is DiskWriterModule or StemWriterModule);
+            controller.OfflineRenderTargetNodeId = firstSink?.Id ?? 0;
             controller.OpenOfflineRenderRequested = true;
         }
 

@@ -60,7 +60,7 @@ jobs:
           ==========================================================
 
           Quick Start:
-          1. Extract ALL files in this zip to a folder (keep the .dll files and the presets/ folder next to the .exe).
+          1. Extract ALL files in this zip to a folder (keep the .dll files and the presets/ and racks/ folders next to the .exe).
           2. Double-click ModularAudioRouter.App.exe to launch.
              (If Windows SmartScreen warns about an unsigned indie app, click "More info" -> "Run anyway".)
           3. Try File -> Starter Presets to explore all 31 built-in patches, or press Tab / Ctrl+K to quick-add modules.
@@ -136,5 +136,5 @@ jobs:
             - **`GeminiModularAudioRouter-win-x64-standalone.zip`** (~35 MB) — **Recommended!** Includes the .NET 10 runtime. Unzip and double-click `ModularAudioRouter.App.exe` with zero dev tools or SDK required.
             - **`GeminiModularAudioRouter-win-x64-lite.zip`** (~4.5 MB) — Ultra-small download for slow connections if you already have the [.NET 10 Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) installed.
 
-            *(Keep the `.dll` files and `presets/` folder next to `ModularAudioRouter.App.exe` when extracting.)*
+            *(Keep the `.dll` files, `presets/`, and `racks/` folders next to `ModularAudioRouter.App.exe` when extracting.)*
           files: artifacts/zips/*.zip

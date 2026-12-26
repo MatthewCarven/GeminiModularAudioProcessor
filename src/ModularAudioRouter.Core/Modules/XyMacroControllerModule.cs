@@ -28,7 +28,7 @@ public sealed record MacroMappingEntry(
 /// and inverted range support), PLUS direct CV outputs for every axis &amp; macro!
 /// Zero allocations and zero locks on the real-time audio thread.
 /// </summary>
-public sealed class XyMacroControllerModule : ModuleBase, IGraphAwareModule
+public sealed class XyMacroControllerModule : ModuleBase, IGraphAwareModule, INodeIdRemappableModule
 {
     public const int SourceCount = 6;
     public const int TrailCapacity = 24;
@@ -241,6 +241,23 @@ public sealed class XyMacroControllerModule : ModuleBase, IGraphAwareModule
     public void ClearMappings()
     {
         lock (_mapLock) _mappings.Clear();
+        RebuildCompiledTargets();
+    }
+
+    public void RemapNodeIds(IReadOnlyDictionary<int, int> nodeIdMap)
+    {
+        ArgumentNullException.ThrowIfNull(nodeIdMap);
+        lock (_mapLock)
+        {
+            for (int i = 0; i < _mappings.Count; i++)
+            {
+                MacroMappingEntry m = _mappings[i];
+                if (nodeIdMap.TryGetValue(m.TargetNodeId, out int newId))
+                {
+                    _mappings[i] = m with { TargetNodeId = newId };
+                }
+            }
+        }
         RebuildCompiledTargets();
     }
 

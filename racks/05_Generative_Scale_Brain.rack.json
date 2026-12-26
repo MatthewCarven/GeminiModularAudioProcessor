@@ -1,0 +1,60 @@
+{
+  "format": "ModularAudioRouter.Rack",
+  "schemaVersion": 1,
+  "name": "Generative Scale Brain",
+  "description": "Self-playing CV melody generator: Master Clock -> Step Sequencer + Possibility Seq -> Scale Quantizer.",
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "clock",
+      "customLabel": "Master Clock (120 BPM)",
+      "x": 0,
+      "y": 60,
+      "bypassed": false,
+      "parameters": {
+        "bpm": 120.0,
+        "swing": 0.08,
+        "pulse_width": 0.4,
+        "run": 1
+      }
+    },
+    {
+      "id": 2,
+      "typeId": "sequencer",
+      "customLabel": "Pitch Pattern Seq",
+      "x": 275,
+      "y": 0,
+      "bypassed": false,
+      "parameters": {}
+    },
+    {
+      "id": 3,
+      "typeId": "possibility_seq",
+      "customLabel": "Probabilistic Rhythm Gate",
+      "x": 275,
+      "y": 320,
+      "bypassed": false,
+      "parameters": {}
+    },
+    {
+      "id": 4,
+      "typeId": "quantizer",
+      "customLabel": "Minor Pentatonic Quantizer",
+      "x": 625,
+      "y": 0,
+      "bypassed": false,
+      "parameters": {
+        "scale": 3,
+        "root_note": 0,
+        "octave_shift": 0,
+        "input_scale": 1.0
+      }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 2, "targetPortIndex": 0, "bendPoints": [], "color": "Amber" },
+    { "id": 2, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [], "color": "Amber" },
+    { "id": 3, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 0, "bendPoints": [], "color": "Amber" }
+  ],
+  "looseCables": []
+}

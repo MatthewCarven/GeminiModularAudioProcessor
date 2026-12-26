@@ -1,0 +1,63 @@
+{
+  "format": "ModularAudioRouter.Rack",
+  "schemaVersion": 1,
+  "name": "Dub Tape Delay Bus",
+  "description": "Aux FX send chain: Reel-to-Reel Tape saturation -> Ping-Pong Echo -> Splashy Dub Spring Reverb.",
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "tape_machine",
+      "customLabel": "Warm Dub Tape",
+      "x": 0,
+      "y": 0,
+      "bypassed": false,
+      "parameters": {
+        "drive": 0.42,
+        "wow": 0.24,
+        "flutter": 0.16,
+        "head_bump_db": 2.4,
+        "tone_hz": 11000.0,
+        "hiss": 0.05,
+        "stop_time_ms": 850.0,
+        "start_time_ms": 420.0,
+        "tape_stop": 0
+      }
+    },
+    {
+      "id": 2,
+      "typeId": "echo",
+      "customLabel": "Dub Ping-Pong Echo",
+      "x": 325,
+      "y": 0,
+      "bypassed": false,
+      "parameters": {
+        "delay_ms": 375.0,
+        "feedback": 0.56,
+        "ping_pong": 1,
+        "damping_hz": 3600.0,
+        "mix": 0.46
+      }
+    },
+    {
+      "id": 3,
+      "typeId": "spring_reverb",
+      "customLabel": "Dub Spring Tank",
+      "x": 600,
+      "y": 0,
+      "bypassed": false,
+      "parameters": {
+        "dwell": 0.72,
+        "drip": 0.78,
+        "tone_hz": 3100.0,
+        "slapback_ms": 26.0,
+        "drive": 0.32,
+        "mix": 0.44
+      }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 2, "targetPortIndex": 0, "bendPoints": [], "color": "Orange" },
+    { "id": 2, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [], "color": "Orange" }
+  ],
+  "looseCables": []
+}

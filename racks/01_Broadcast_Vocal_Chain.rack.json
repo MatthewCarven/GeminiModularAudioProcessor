@@ -1,0 +1,68 @@
+{
+  "format": "ModularAudioRouter.Rack",
+  "schemaVersion": 1,
+  "name": "Broadcast Vocal Chain",
+  "description": "Drop-in vocal processing rack: Noise Gate -> Vocal Channel Strip -> Brickwall Limiter.",
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "sticky_note",
+      "customLabel": "Vocal Chain Guide",
+      "x": 0,
+      "y": 0,
+      "bypassed": false,
+      "parameters": {},
+      "customState": {
+        "text": "1. Patch Mic Input -> Room Noise Gate\n2. Patch Brickwall Limiter -> Speaker Out / Mixer\n3. Adjust Gate threshold to mute room noise between phrases.",
+        "color": "Teal",
+        "size": "Compact"
+      }
+    },
+    {
+      "id": 2,
+      "typeId": "noise_gate",
+      "customLabel": "Room Noise Gate",
+      "x": 0,
+      "y": 210,
+      "bypassed": false,
+      "parameters": {
+        "threshold_db": -36.0,
+        "hysteresis_db": 4.0,
+        "range_db": -65.0,
+        "attack_ms": 2.0,
+        "hold_ms": 80.0,
+        "release_ms": 140.0,
+        "key_hp_hz": 90.0
+      }
+    },
+    {
+      "id": 3,
+      "typeId": "vocal_strip",
+      "customLabel": "Vocal Channel Strip",
+      "x": 295,
+      "y": 210,
+      "bypassed": false,
+      "parameters": {}
+    },
+    {
+      "id": 4,
+      "typeId": "brickwall_limiter",
+      "customLabel": "Broadcast Limiter",
+      "x": 605,
+      "y": 210,
+      "bypassed": false,
+      "parameters": {
+        "drive_db": 2.0,
+        "ceiling_db": -1.0,
+        "lookahead_ms": 4.0,
+        "release_ms": 95.0,
+        "auto_release": 1
+      }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [], "color": "Cyan" },
+    { "id": 2, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 0, "bendPoints": [], "color": "Cyan" }
+  ],
+  "looseCables": []
+}

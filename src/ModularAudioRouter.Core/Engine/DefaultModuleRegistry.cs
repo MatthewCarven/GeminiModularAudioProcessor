@@ -293,6 +293,16 @@ public static class DefaultModuleRegistry
             id => new MultibandSplitterModule(id)));
 
         registry.Register(new ModuleRegistration(
+            "sticky_note", "Sticky Note", ModuleCategory.Utility,
+            "Zero-CPU color-coded annotation card for documenting signal chains, tuning notes, and live performance cues.",
+            id => new StickyNoteModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "subpatch", "Sub-Patch Rack", ModuleCategory.Utility,
+            "Collapsible composite Rack encapsulating multiple modules with exposed Audio/CV pins and 8 assignable Macro knobs.",
+            id => new SubPatchModule(id, registry)));
+
+        registry.Register(new ModuleRegistration(
             "meter_scope", "Meter & Scope", ModuleCategory.Monitor,
             "Pass-through stereo VU/RMS meter and triggered dual-trace Audio + CV oscilloscope.",
             id => new MeterScopeModule(id)));
@@ -317,6 +327,11 @@ public static class DefaultModuleRegistry
             "disk_writer", "Disk Writer (FFmpeg)", ModuleCategory.Output,
             "Records live audio or renders offline to WAV, FLAC, MP3, OGG, Opus, or M4A.",
             id => new DiskWriterModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "stem_writer", "6-Track Stem Writer", ModuleCategory.Output,
+            "Sample-locked 6-bus synchronized multi-track stem recorder (Live & Offline) for exporting Vocals, Drums, Bass, Synth, FX, and Master stems.",
+            id => new StemWriterModule(id)));
 
         return registry;
     }

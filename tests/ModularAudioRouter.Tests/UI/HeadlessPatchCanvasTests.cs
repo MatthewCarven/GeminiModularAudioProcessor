@@ -71,9 +71,10 @@ public sealed class HeadlessPatchCanvasTests
                 PinIdCodec.Encode(created["meter_scope"].Id, PortDirection.Output, MeterScopeModule.OutAudioThru),
                 PinIdCodec.Encode(created["disk_writer"].Id, PortDirection.Input, DiskWriterModule.InAudio));
 
-            // Also test bend points, junction branch, & loose cable
+            // Also test bend points, junction branch, custom cable color, Sticky Note & loose cable
             PatchCable trunk = controller.Engine.Graph.Cables[0];
             trunk.BendPoints.Add(new Vector2(200f, 150f));
+            trunk.ColorPreset = CableColorPreset.Purple;
             PatchCable branch = controller.Engine.Graph.Cables[1];
             branch.TrunkLinkId = trunk.Id;
             branch.TrunkPointIndex = 0;
@@ -81,6 +82,11 @@ public sealed class HeadlessPatchCanvasTests
             controller.AddLooseCable(
                 PinIdCodec.Encode(created["lfo"].Id, PortDirection.Output, LfoModule.OutInvCv),
                 new Vector2(300f, 400f));
+
+            // Test Sticky Note custom label + text and a live MIDI CC binding shown in Settings
+            created["sticky_note"].CustomLabel = "Live Test Note";
+            ((StickyNoteModule)created["sticky_note"].Module).ColorTheme = StickyNoteColor.Teal;
+            controller.MidiLearnMap.Bind(74, created["oscillator"].Id, OscillatorModule.ParamFreqHz);
 
             // Process a couple of audio blocks so meters, EQ curve, spectrum, and scope have live data
             float[] audioOut = new float[controller.Engine.BlockSize * 2];
@@ -100,7 +106,7 @@ public sealed class HeadlessPatchCanvasTests
                 commitUndo: false,
                 new Vector2(300f, 300f));
 
-            // Render 3 full frames headless (warms ImPatch pools & exercises swing/sag/junctions/labels/minimap/popups)
+            // Render 3 full frames headless (warms ImPatch pools & exercises swing/sag/junctions/labels/colors/minimap/popups)
             for (int frame = 0; frame < 3; frame++)
             {
                 ImGui.NewFrame();
@@ -120,7 +126,7 @@ public sealed class HeadlessPatchCanvasTests
                 ImGui.Render();
             }
 
-            Assert.Equal(61, controller.Engine.Graph.Nodes.Count);
+            Assert.Equal(64, controller.Engine.Graph.Nodes.Count);
             Assert.Contains(controller.Engine.Graph.Cables, c => c.IsFeedback);
         }
         finally

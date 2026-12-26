@@ -2,6 +2,25 @@ using System.Numerics;
 
 namespace ModularAudioRouter.Core.Engine;
 
+/// <summary>
+/// Eurorack-style cable color override. <see cref="Auto"/> lets the UI automatically color-code
+/// cables by signal kind (Audio, CV, Cross-Patch, or Feedback).
+/// </summary>
+public enum CableColorPreset
+{
+    Auto = 0,
+    Cyan,
+    Blue,
+    Amber,
+    Orange,
+    Red,
+    Green,
+    Purple,
+    Pink,
+    White,
+    Gray,
+}
+
 public sealed class PatchNode
 {
     public int Id { get; }
@@ -26,6 +45,7 @@ public sealed class PatchCable
     public int TargetPortIndex { get; }
     public List<Vector2> BendPoints { get; } = [];
     public bool IsFeedback { get; internal set; }
+    public CableColorPreset ColorPreset { get; set; } = CableColorPreset.Auto;
 
     /// <summary>Optional ImPatch junction branching off a trunk cable's bend point.</summary>
     public int? TrunkLinkId { get; set; }
@@ -51,6 +71,7 @@ public sealed class LoosePatchCable
     public int SourcePortIndex { get; }
     public Vector2 FreeEndGridPosition { get; set; }
     public List<Vector2> BendPoints { get; } = [];
+    public CableColorPreset ColorPreset { get; set; } = CableColorPreset.Auto;
 
     public int StartPinId => PinIdCodec.Encode(SourceNodeId, PortDirection.Output, SourcePortIndex);
 

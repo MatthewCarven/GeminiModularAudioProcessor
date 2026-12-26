@@ -15,7 +15,11 @@ public static class PatchSerializer
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
-    public static PatchDocument ToDocument(PatchGraph graph, int sampleRate, int blockSize)
+    public static PatchDocument ToDocument(
+        PatchGraph graph,
+        int sampleRate,
+        int blockSize,
+        IReadOnlyList<MidiCcBinding>? midiCcBindings = null)
     {
         var doc = new PatchDocument
         {
@@ -62,6 +66,7 @@ public static class PatchSerializer
                 TargetPortIndex = cable.TargetPortIndex,
                 TrunkLinkId = cable.TrunkLinkId,
                 TrunkPointIndex = cable.TrunkLinkId.HasValue ? cable.TrunkPointIndex : null,
+                Color = cable.ColorPreset != CableColorPreset.Auto ? cable.ColorPreset.ToString() : null,
             };
 
             foreach (Vector2 pt in cable.BendPoints)
@@ -80,6 +85,7 @@ public static class PatchSerializer
                 SourceNodeId = loose.SourceNodeId,
                 SourcePortIndex = loose.SourcePortIndex,
                 FreeEnd = new PointDto { X = loose.FreeEndGridPosition.X, Y = loose.FreeEndGridPosition.Y },
+                Color = loose.ColorPreset != CableColorPreset.Auto ? loose.ColorPreset.ToString() : null,
             };
 
             foreach (Vector2 pt in loose.BendPoints)
@@ -90,12 +96,41 @@ public static class PatchSerializer
             doc.LooseCables.Add(dto);
         }
 
+        if (midiCcBindings is { Count: > 0 })
+        {
+            var list = new List<MidiCcBindingDto>(midiCcBindings.Count);
+            foreach (MidiCcBinding b in midiCcBindings)
+            {
+                PatchNode? node = graph.FindNode(b.NodeId);
+                if (node is null || (uint)b.ParamIndex >= (uint)node.Module.Parameters.Count)
+                {
+                    continue;
+                }
+
+                list.Add(new MidiCcBindingDto
+                {
+                    CcNumber = b.CcNumber,
+                    NodeId = b.NodeId,
+                    ParamKey = node.Module.Parameters[b.ParamIndex].Key,
+                });
+            }
+
+            if (list.Count > 0)
+            {
+                doc.MidiCcBindings = list;
+            }
+        }
+
         return doc;
     }
 
-    public static string Serialize(PatchGraph graph, int sampleRate = AudioConstants.DefaultSampleRate, int blockSize = AudioConstants.DefaultBlockSize)
+    public static string Serialize(
+        PatchGraph graph,
+        int sampleRate = AudioConstants.DefaultSampleRate,
+        int blockSize = AudioConstants.DefaultBlockSize,
+        IReadOnlyList<MidiCcBinding>? midiCcBindings = null)
     {
-        PatchDocument doc = ToDocument(graph, sampleRate, blockSize);
+        PatchDocument doc = ToDocument(graph, sampleRate, blockSize, midiCcBindings);
         return JsonSerializer.Serialize(doc, JsonOptions);
     }
 
@@ -103,7 +138,15 @@ public static class PatchSerializer
         string json,
         ModuleRegistry registry,
         out int sampleRate,
-        out int blockSize)
+        out int blockSize) =>
+        Deserialize(json, registry, out sampleRate, out blockSize, out _);
+
+    public static PatchGraph Deserialize(
+        string json,
+        ModuleRegistry registry,
+        out int sampleRate,
+        out int blockSize,
+        out List<MidiCcBinding> midiCcBindings)
     {
         PatchDocument? doc = JsonSerializer.Deserialize<PatchDocument>(json, JsonOptions)
             ?? throw new InvalidDataException("Patch JSON could not be deserialized.");
@@ -115,6 +158,7 @@ public static class PatchSerializer
 
         sampleRate = doc.SampleRate > 0 ? doc.SampleRate : AudioConstants.DefaultSampleRate;
         blockSize = doc.BlockSize > 0 ? doc.BlockSize : AudioConstants.DefaultBlockSize;
+        midiCcBindings = [];
 
         var graph = new PatchGraph();
         try
@@ -129,6 +173,11 @@ public static class PatchSerializer
                 IAudioModule module = registry.Create(dto.TypeId, dto.Id);
                 module.Bypassed = dto.Bypassed;
 
+                if (dto.CustomState.HasValue && dto.CustomState.Value.ValueKind == JsonValueKind.Object)
+                {
+                    module.ReadCustomState(dto.CustomState.Value);
+                }
+
                 if (dto.Parameters is not null)
                 {
                     IReadOnlyList<ParameterDescriptor> paramDescs = module.Parameters;
@@ -139,11 +188,6 @@ public static class PatchSerializer
                             module.SetParameter(i, val);
                         }
                     }
-                }
-
-                if (dto.CustomState.HasValue && dto.CustomState.Value.ValueKind == JsonValueKind.Object)
-                {
-                    module.ReadCustomState(dto.CustomState.Value);
                 }
 
                 PatchNode added = graph.AddNode(module, new Vector2(dto.X, dto.Y));
@@ -163,6 +207,7 @@ public static class PatchSerializer
                 {
                     cable.TrunkLinkId = cableDto.TrunkLinkId;
                     cable.TrunkPointIndex = cableDto.TrunkPointIndex ?? 0;
+                    cable.ColorPreset = ParseCableColor(cableDto.Color);
                     if (cableDto.BendPoints is not null)
                     {
                         foreach (PointDto pt in cableDto.BendPoints)
@@ -181,11 +226,37 @@ public static class PatchSerializer
                     new Vector2(looseDto.FreeEnd.X, looseDto.FreeEnd.Y),
                     looseDto.Id);
 
-                if (loose is not null && looseDto.BendPoints is not null)
+                if (loose is not null)
                 {
-                    foreach (PointDto pt in looseDto.BendPoints)
+                    loose.ColorPreset = ParseCableColor(looseDto.Color);
+                    if (looseDto.BendPoints is not null)
                     {
-                        loose.BendPoints.Add(new Vector2(pt.X, pt.Y));
+                        foreach (PointDto pt in looseDto.BendPoints)
+                        {
+                            loose.BendPoints.Add(new Vector2(pt.X, pt.Y));
+                        }
+                    }
+                }
+            }
+
+            if (doc.MidiCcBindings is { Count: > 0 })
+            {
+                foreach (MidiCcBindingDto bDto in doc.MidiCcBindings)
+                {
+                    PatchNode? node = graph.FindNode(bDto.NodeId);
+                    if (node is null || string.IsNullOrWhiteSpace(bDto.ParamKey))
+                    {
+                        continue;
+                    }
+
+                    IReadOnlyList<ParameterDescriptor> pDescs = node.Module.Parameters;
+                    for (int i = 0; i < pDescs.Count; i++)
+                    {
+                        if (string.Equals(pDescs[i].Key, bDto.ParamKey, StringComparison.Ordinal))
+                        {
+                            midiCcBindings.Add(new MidiCcBinding(Math.Clamp(bDto.CcNumber, 0, 127), node.Id, i));
+                            break;
+                        }
                     }
                 }
             }
@@ -199,7 +270,12 @@ public static class PatchSerializer
         }
     }
 
-    private static JsonElement? CaptureCustomState(IAudioModule module)
+    internal static CableColorPreset ParseCableColor(string? colorName) =>
+        !string.IsNullOrWhiteSpace(colorName) && Enum.TryParse<CableColorPreset>(colorName, ignoreCase: true, out CableColorPreset parsed)
+            ? parsed
+            : CableColorPreset.Auto;
+
+    internal static JsonElement? CaptureCustomState(IAudioModule module)
     {
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream))

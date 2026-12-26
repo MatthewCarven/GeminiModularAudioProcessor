@@ -18,7 +18,7 @@ public enum SceneMorphCurve
 /// Zero allocations and zero locks on the real-time audio thread; automatically yields manual knob control
 /// the instant a morph finishes.
 /// </summary>
-public sealed class SceneMorphModule : ModuleBase, IGraphAwareModule
+public sealed class SceneMorphModule : ModuleBase, IGraphAwareModule, INodeIdRemappableModule
 {
     public const int SceneCount = 8;
 
@@ -305,6 +305,38 @@ public sealed class SceneMorphModule : ModuleBase, IGraphAwareModule
         if (ActiveSceneIndex == slotIndex)
         {
             Volatile.Write(ref _activeSceneIndex, -1);
+        }
+        RebuildAllCompiledPlans();
+    }
+
+    public void RemapNodeIds(IReadOnlyDictionary<int, int> nodeIdMap)
+    {
+        ArgumentNullException.ThrowIfNull(nodeIdMap);
+        lock (_sceneLock)
+        {
+            for (int s = 0; s < SceneCount; s++)
+            {
+                SceneSlotData slot = _slots[s];
+                if (!slot.HasData) continue;
+
+                var remappedParams = new Dictionary<int, Dictionary<string, float>>(slot.NodeParams.Count);
+                foreach ((int oldId, Dictionary<string, float> pMap) in slot.NodeParams)
+                {
+                    int targetId = nodeIdMap.TryGetValue(oldId, out int mappedId) ? mappedId : oldId;
+                    remappedParams[targetId] = pMap;
+                }
+                slot.NodeParams.Clear();
+                foreach ((int k, Dictionary<string, float> v) in remappedParams) slot.NodeParams[k] = v;
+
+                var remappedBypass = new Dictionary<int, bool>(slot.NodeBypassed.Count);
+                foreach ((int oldId, bool byp) in slot.NodeBypassed)
+                {
+                    int targetId = nodeIdMap.TryGetValue(oldId, out int mappedId) ? mappedId : oldId;
+                    remappedBypass[targetId] = byp;
+                }
+                slot.NodeBypassed.Clear();
+                foreach ((int k, bool v) in remappedBypass) slot.NodeBypassed[k] = v;
+            }
         }
         RebuildAllCompiledPlans();
     }

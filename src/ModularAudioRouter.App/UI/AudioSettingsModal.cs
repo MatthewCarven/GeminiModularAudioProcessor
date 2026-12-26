@@ -143,6 +143,60 @@ public sealed class AudioSettingsModal
         bool mini = controller.ShowMiniMap;
         if (ImGui.Checkbox("Show Canvas MiniMap", ref mini)) controller.ShowMiniMap = mini;
 
+        bool signalCoded = controller.SignalCodedCablesEnabled;
+        if (ImGui.Checkbox("Signal-Coded Cable & Pin Colors (Audio / CV / Feedback)", ref signalCoded))
+        {
+            controller.SignalCodedCablesEnabled = signalCoded;
+        }
+
+        bool glow = controller.CableActivityGlowEnabled;
+        if (ImGui.Checkbox("Live Signal Activity Cable Glow", ref glow))
+        {
+            controller.CableActivityGlowEnabled = glow;
+        }
+
+        ImGui.Spacing();
+        IReadOnlyList<Core.Engine.MidiCcBinding> midiBindings = controller.MidiLearnMap.GetBindingsSnapshot();
+        ImGui.TextUnformatted($"Persisted Global MIDI CC Bindings ({midiBindings.Count})");
+        ImGui.Separator();
+
+        if (midiBindings.Count == 0)
+        {
+            ImGui.TextDisabled("Right-click any module slider -> MIDI Learn. Bindings save inside .patch.json.");
+        }
+        else
+        {
+            if (ImGui.BeginChild("##midi_cc_list", new Vector2(440f, MathF.Min(130f, 26f * midiBindings.Count + 8f)), ImGuiChildFlags.Borders))
+            {
+                for (int i = 0; i < midiBindings.Count; i++)
+                {
+                    Core.Engine.MidiCcBinding b = midiBindings[i];
+                    Core.Engine.PatchNode? node = controller.Engine.Graph.FindNode(b.NodeId);
+                    string targetDesc = node is not null && (uint)b.ParamIndex < (uint)node.Module.Parameters.Count
+                        ? $"{node.CustomLabel ?? node.Module.DisplayName}: {node.Module.Parameters[b.ParamIndex].Name}"
+                        : $"Node #{b.NodeId} Param #{b.ParamIndex}";
+
+                    ImGui.PushID(i);
+                    if (ImGui.SmallButton("x"))
+                    {
+                        controller.MidiLearnMap.UnbindParameter(b.NodeId, b.ParamIndex);
+                        controller.CommitUndoSnapshot();
+                    }
+                    ImGui.SameLine(0f, 6f);
+                    ImGui.TextUnformatted($"CC #{b.CcNumber,-3} -> {targetDesc}");
+                    ImGui.PopID();
+                }
+            }
+            ImGui.EndChild();
+
+            if (ImGui.SmallButton("Clear All MIDI CC Bindings"))
+            {
+                controller.MidiLearnMap.ClearAll();
+                controller.CommitUndoSnapshot();
+                controller.SetStatus("Cleared all global MIDI CC bindings.");
+            }
+        }
+
         ImGui.Separator();
         if (ImGui.Button("Close", new Vector2(120f, 0f)))
         {

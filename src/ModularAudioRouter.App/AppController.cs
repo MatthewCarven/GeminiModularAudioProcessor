@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Numerics;
 using ModularAudioRouter.Audio.Windows;
+using ModularAudioRouter.Core.Dsp;
 using ModularAudioRouter.Core.Engine;
 using ModularAudioRouter.Core.Media;
 using ModularAudioRouter.Core.Modules;
@@ -30,16 +31,32 @@ public sealed class AppController : IDisposable
     public float CableSlackFraction { get; set; } = 0.08f;
     public bool CableSwingEnabled { get; set; } = true;
     public bool ShowMiniMap { get; set; } = true;
+    public bool SignalCodedCablesEnabled { get; set; } = true;
+    public bool CableActivityGlowEnabled { get; set; } = true;
 
     public string? CurrentPatchFilePath { get; set; }
     public string StatusMessage { get; private set; } = "Ready";
     public double StatusMessageUntilTime { get; private set; }
 
+    // Internal clipboard fallback (mirrored with ImGui OS clipboard when active)
+    private string? _internalClipboardRackJson;
+    private IReadOnlyList<ModuleRegistration>? _spliceableModulesCache;
+
     // Node positions pending one-time push to ImPatch after load/add
     private readonly HashSet<int> _pendingPositionSyncNodeIds = [];
     private readonly ConcurrentQueue<Action> _mainThreadActions = new();
+    public List<int> PendingSelectNodeIds { get; } = [];
     public bool PendingSettleLinks { get; set; }
     public bool PendingShakeLinks { get; set; }
+    public bool PendingFramePatch { get; set; }
+    public bool PendingAutoLayout { get; set; }
+    public bool PendingSelectAll { get; set; }
+    public bool PendingCopySelection { get; set; }
+    public bool PendingPasteClipboard { get; set; }
+    public bool PendingDuplicateSelection { get; set; }
+    public bool PendingCollapseSelection { get; set; }
+    public bool PendingSaveSelectionAsRack { get; set; }
+    public bool PendingRenameSelectedNode { get; set; }
 
     // Offline render background task state
     private CancellationTokenSource? _offlineCts;
@@ -240,26 +257,311 @@ public sealed class AppController : IDisposable
 
     public PatchNode? DuplicateNode(int nodeId)
     {
-        PatchNode? existing = Engine.Graph.FindNode(nodeId);
-        if (existing is null)
+        List<PatchNode> copies = DuplicateNodes([nodeId], new Vector2(44f, 44f));
+        return copies.Count > 0 ? copies[0] : null;
+    }
+
+    public List<PatchNode> DuplicateNodes(IReadOnlyCollection<int> nodeIds, Vector2 offset)
+    {
+        if (nodeIds.Count == 0) return [];
+
+        Vector2 minPos = new(float.MaxValue, float.MaxValue);
+        int validCount = 0;
+        foreach (int id in nodeIds)
         {
-            return null;
+            PatchNode? n = Engine.Graph.FindNode(id);
+            if (n is null) continue;
+            minPos = Vector2.Min(minPos, n.GridPosition);
+            validCount++;
+        }
+        if (validCount == 0) return [];
+
+        RackDocument doc = RackSerializer.ExportSelection(Engine.Graph, nodeIds, MidiLearnMap.GetBindingsSnapshot());
+        if (!RackSerializer.ImportIntoGraph(
+                Engine.Graph,
+                doc,
+                Registry,
+                minPos + offset,
+                out List<PatchNode> created,
+                out List<MidiCcBinding> createdMidi))
+        {
+            return [];
         }
 
-        PatchNode copy = AddModule(existing.Module.TypeId, existing.GridPosition + new Vector2(40f, 40f), recordUndo: false);
-        for (int i = 0; i < existing.Module.Parameters.Count; i++)
+        if (createdMidi.Count > 0)
         {
-            copy.Module.SetParameter(i, existing.Module.GetParameter(i));
+            MidiLearnMap.AddBindings(createdMidi);
         }
-        copy.Module.Bypassed = existing.Module.Bypassed;
-        if (existing.Module is SpeakerOutModule srcSpk && copy.Module is SpeakerOutModule dstSpk &&
-            !string.IsNullOrEmpty(srcSpk.DeviceId))
+
+        SyncNewlyAddedNodes(created);
+        Engine.RebuildGraph();
+        ReconcileSpeakerOutputs();
+        CommitUndoSnapshot();
+        SetStatus(created.Count == 1
+            ? $"Duplicated {created[0].Module.DisplayName}"
+            : $"Duplicated {created.Count} modules");
+        return created;
+    }
+
+    public string? CopySelectionToRackJson(IReadOnlyCollection<int> nodeIds)
+    {
+        if (nodeIds.Count == 0) return null;
+        string json = RackSerializer.SerializeSelection(Engine.Graph, nodeIds, MidiLearnMap.GetBindingsSnapshot());
+        _internalClipboardRackJson = json;
+        SetStatus(nodeIds.Count == 1 ? "Copied 1 module" : $"Copied {nodeIds.Count} modules");
+        return json;
+    }
+
+    public string? GetInternalClipboardRackJson() => _internalClipboardRackJson;
+
+    public bool TryPasteRackJson(string? json, Vector2 originGridPos, bool requireFormatTag = true, string? actionLabel = null)
+    {
+        string? candidate = !string.IsNullOrWhiteSpace(json) ? json : _internalClipboardRackJson;
+        if (!RackSerializer.TryParse(candidate, out RackDocument? doc, requireFormatTag) || doc is null)
         {
-            SetSpeakerOutputDevice(dstSpk, srcSpk.DeviceId, srcSpk.DeviceName);
+            if (requireFormatTag && !string.IsNullOrWhiteSpace(_internalClipboardRackJson) &&
+                RackSerializer.TryParse(_internalClipboardRackJson, out RackDocument? fallback, requireFormatTag: true) &&
+                fallback is not null)
+            {
+                doc = fallback;
+            }
+            else
+            {
+                return false;
+            }
         }
+
+        if (!RackSerializer.ImportIntoGraph(
+                Engine.Graph,
+                doc,
+                Registry,
+                originGridPos,
+                out List<PatchNode> created,
+                out List<MidiCcBinding> createdMidi))
+        {
+            return false;
+        }
+
+        if (createdMidi.Count > 0)
+        {
+            MidiLearnMap.AddBindings(createdMidi);
+        }
+
+        SyncNewlyAddedNodes(created);
+        Engine.RebuildGraph();
+        ReconcileSpeakerOutputs();
+        CommitUndoSnapshot();
+
+        string verb = actionLabel ?? "Pasted";
+        string rackSuffix = string.IsNullOrWhiteSpace(doc.Name) ? "" : $" ({doc.Name})";
+        SetStatus($"{verb} {created.Count} module{(created.Count == 1 ? "" : "s")}{rackSuffix}");
+        return true;
+    }
+
+    public bool SaveSelectionAsRackFile(IReadOnlyCollection<int> nodeIds, string filePath, string? rackName = null)
+    {
+        if (nodeIds.Count == 0)
+        {
+            SetStatus("Select at least one module to save as a Rack.");
+            return false;
+        }
+
+        try
+        {
+            string name = string.IsNullOrWhiteSpace(rackName)
+                ? Path.GetFileNameWithoutExtension(filePath).Replace(".rack", "", StringComparison.OrdinalIgnoreCase)
+                : rackName.Trim();
+            string json = RackSerializer.SerializeSelection(Engine.Graph, nodeIds, MidiLearnMap.GetBindingsSnapshot(), name);
+            File.WriteAllText(filePath, json);
+            SetStatus($"Saved Rack '{name}' ({nodeIds.Count} modules)");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Save Rack failed: {ex.Message}");
+            return false;
+        }
+    }
+
+    public bool ImportRackFromFile(string filePath, Vector2 originGridPos)
+    {
+        try
+        {
+            string json = File.ReadAllText(filePath);
+            if (!TryPasteRackJson(json, originGridPos, requireFormatTag: false, actionLabel: "Imported Rack"))
+            {
+                SetStatus($"Rack file has no recognized modules: {Path.GetFileName(filePath)}");
+                return false;
+            }
+            return true;
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Import Rack failed: {ex.Message}");
+            return false;
+        }
+    }
+
+    public bool CollapseSelectionIntoSubPatch(IReadOnlyCollection<int> nodeIds, string? rackName = null)
+    {
+        if (!SubPatchBuilder.CollapseSelection(Engine.Graph, nodeIds, Registry, rackName, out PatchNode? subNode, out string msg))
+        {
+            SetStatus(msg);
+            return false;
+        }
+
+        if (subNode is not null)
+        {
+            SyncNewlyAddedNodes([subNode]);
+        }
+
         Engine.RebuildGraph();
         CommitUndoSnapshot();
-        return copy;
+        SetStatus(msg);
+        return true;
+    }
+
+    public bool UnpackSubPatchNode(int subPatchNodeId)
+    {
+        if (!SubPatchBuilder.UnpackSubPatch(Engine.Graph, subPatchNodeId, Registry, out List<PatchNode> unpacked, out string msg))
+        {
+            SetStatus(msg);
+            return false;
+        }
+
+        SyncNewlyAddedNodes(unpacked);
+        Engine.RebuildGraph();
+        CommitUndoSnapshot();
+        SetStatus(msg);
+        return true;
+    }
+
+    public bool SpliceModuleOntoCable(int cableId, string typeId, Vector2? positionOverride = null)
+    {
+        if (!GraphOperations.SpliceModuleOntoCable(Engine.Graph, cableId, typeId, Registry, positionOverride, out PatchNode? inserted, out string msg))
+        {
+            SetStatus(msg);
+            return false;
+        }
+
+        if (inserted is not null)
+        {
+            SyncNewlyAddedNodes([inserted]);
+        }
+
+        Engine.RebuildGraph();
+        CommitUndoSnapshot();
+        SetStatus(msg);
+        return true;
+    }
+
+    public void RemoveNodesAndHealCables(IReadOnlyCollection<int> nodeIds)
+    {
+        if (nodeIds.Count == 0) return;
+
+        int removedCount = 0;
+        int healedTotal = 0;
+        foreach (int nodeId in nodeIds)
+        {
+            InputManager.StopCapture(nodeId);
+            SpeakerOutputManager.StopNode(nodeId);
+            MidiManager.Disconnect(nodeId);
+            MidiLearnMap.UnbindNode(nodeId);
+
+            if (GraphOperations.RemoveNodeAndHealCables(Engine.Graph, nodeId, out int healed))
+            {
+                removedCount++;
+                healedTotal += healed;
+            }
+        }
+
+        if (removedCount > 0)
+        {
+            Engine.RebuildGraph();
+            CommitUndoSnapshot();
+            SetStatus(healedTotal > 0
+                ? $"Removed {removedCount} node(s) and reconnected {healedTotal} cable(s)."
+                : $"Removed {removedCount} node(s).");
+        }
+    }
+
+    public void AutoLayoutPatch(Func<PatchNode, Vector2>? nodeSizeProvider = null)
+    {
+        if (Engine.Graph.Nodes.Count == 0) return;
+
+        PatchAutoLayout.ArrangeGraph(Engine.Graph, nodeSizeProvider);
+
+        // Clear stale manual bend points so freshly arranged cables drape cleanly
+        foreach (PatchCable c in Engine.Graph.Cables)
+        {
+            c.BendPoints.Clear();
+            c.TrunkLinkId = null;
+            c.TrunkPointIndex = 0;
+        }
+
+        MarkAllNodePositionsForSync();
+        PendingFramePatch = true;
+        CommitUndoSnapshot();
+        SetStatus($"Auto-arranged {Engine.Graph.Nodes.Count} nodes left-to-right.");
+    }
+
+    public void RenameNode(int nodeId, string? newLabel)
+    {
+        PatchNode? node = Engine.Graph.FindNode(nodeId);
+        if (node is null) return;
+
+        string? cleaned = string.IsNullOrWhiteSpace(newLabel) ? null : newLabel.Trim();
+        node.CustomLabel = cleaned;
+        if (node.Module is SubPatchModule sp)
+        {
+            sp.RackName = cleaned ?? "Sub-Patch Rack";
+        }
+        CommitUndoSnapshot();
+        SetStatus(cleaned is null
+            ? $"Reset name to {node.Module.DisplayName}"
+            : $"Renamed node to '{cleaned}'");
+    }
+
+    public IReadOnlyList<ModuleRegistration> GetSpliceableModules()
+    {
+        if (_spliceableModulesCache is not null) return _spliceableModulesCache;
+
+        var list = new List<ModuleRegistration>();
+        foreach (ModuleRegistration reg in Registry.Registrations)
+        {
+            if (reg.TypeId is "subpatch" or "sticky_note") continue;
+            using IAudioModule probe = Registry.Create(reg.TypeId, 0);
+            if (probe.Inputs.Count > 0 && probe.Outputs.Count > 0)
+            {
+                list.Add(reg);
+            }
+        }
+        _spliceableModulesCache = list;
+        return _spliceableModulesCache;
+    }
+
+    public IReadOnlyList<string> DiscoverBuiltInRacks()
+    {
+        string baseDir = Path.Combine(AppContext.BaseDirectory, "racks");
+        if (!Directory.Exists(baseDir))
+        {
+            return [];
+        }
+
+        return Directory.GetFiles(baseDir, "*.rack.json")
+            .OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+    }
+
+    private void SyncNewlyAddedNodes(IReadOnlyList<PatchNode> nodes)
+    {
+        PendingSelectNodeIds.Clear();
+        for (int i = 0; i < nodes.Count; i++)
+        {
+            _pendingPositionSyncNodeIds.Add(nodes[i].Id);
+            PendingSelectNodeIds.Add(nodes[i].Id);
+        }
+        PendingSettleLinks = true;
     }
 
     public bool TryCreateCable(int startPinId, int endPinId, int? trunkLinkId = null, int trunkPointIndex = 0)
@@ -348,6 +650,12 @@ public sealed class AppController : IDisposable
             return;
         }
 
+        if (filePath.EndsWith(".rack.json", StringComparison.OrdinalIgnoreCase))
+        {
+            ImportRackFromFile(filePath, spawnGridPos);
+            return;
+        }
+
         if (filePath.EndsWith(".patch.json", StringComparison.OrdinalIgnoreCase) ||
             filePath.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
         {
@@ -377,7 +685,7 @@ public sealed class AppController : IDisposable
 
     public void CommitUndoSnapshot()
     {
-        History.Commit(PatchSerializer.Serialize(Engine.Graph, Engine.SampleRate, Engine.BlockSize));
+        History.Commit(PatchSerializer.Serialize(Engine.Graph, Engine.SampleRate, Engine.BlockSize, MidiLearnMap.GetBindingsSnapshot()));
     }
 
     public void Undo()
@@ -404,7 +712,7 @@ public sealed class AppController : IDisposable
     {
         try
         {
-            string json = PatchSerializer.Serialize(Engine.Graph, Engine.SampleRate, Engine.BlockSize);
+            string json = PatchSerializer.Serialize(Engine.Graph, Engine.SampleRate, Engine.BlockSize, MidiLearnMap.GetBindingsSnapshot());
             File.WriteAllText(path, json);
             CurrentPatchFilePath = path;
             SetStatus($"Saved patch: {Path.GetFileName(path)}");
@@ -436,7 +744,7 @@ public sealed class AppController : IDisposable
         SpeakerOutputManager.StopAll();
         MidiManager.DisconnectAll();
         MidiLearnMap.ClearAll();
-        using PatchGraph loaded = PatchSerializer.Deserialize(json, Registry, out int sr, out int bs);
+        using PatchGraph loaded = PatchSerializer.Deserialize(json, Registry, out int sr, out int bs, out List<MidiCcBinding> midiBindings);
 
         // Transfer nodes/cables into Engine.Graph cleanly without double-disposing loaded modules
         Engine.Graph.Clear(disposeModules: true);
@@ -453,6 +761,7 @@ public sealed class AppController : IDisposable
                 added.BendPoints.AddRange(cable.BendPoints);
                 added.TrunkLinkId = cable.TrunkLinkId;
                 added.TrunkPointIndex = cable.TrunkPointIndex;
+                added.ColorPreset = cable.ColorPreset;
             }
         }
         foreach (LoosePatchCable loose in loaded.LooseCables)
@@ -461,11 +770,17 @@ public sealed class AppController : IDisposable
             if (added is not null)
             {
                 added.BendPoints.AddRange(loose.BendPoints);
+                added.ColorPreset = loose.ColorPreset;
             }
         }
 
         // Prevent `using loaded` from disposing modules now owned by Engine.Graph
         loaded.Clear(disposeModules: false);
+
+        if (midiBindings.Count > 0)
+        {
+            MidiLearnMap.RestoreBindings(midiBindings);
+        }
 
         if (sr != Engine.SampleRate || bs != Engine.BlockSize)
         {
@@ -484,7 +799,7 @@ public sealed class AppController : IDisposable
         MarkAllNodePositionsForSync();
         if (recordUndo)
         {
-            History.Reset(PatchSerializer.Serialize(Engine.Graph, Engine.SampleRate, Engine.BlockSize));
+            History.Reset(PatchSerializer.Serialize(Engine.Graph, Engine.SampleRate, Engine.BlockSize, MidiLearnMap.GetBindingsSnapshot()));
         }
     }
 
@@ -597,14 +912,19 @@ public sealed class AppController : IDisposable
         OfflineDurationMode durationMode,
         double fixedDurationSeconds,
         double tailSeconds,
-        bool appendTimestamp = false)
+        bool appendTimestamp = false,
+        LufsNormalizationOptions? lufsNormalization = null,
+        bool remuxIntoSourceVideo = false,
+        bool renderMultiTrackStems = false,
+        string? stemOutputDirectory = null,
+        string? stemSessionPrefix = null)
     {
         if (IsOfflineRendering)
         {
             return;
         }
 
-        string patchJson = PatchSerializer.Serialize(Engine.Graph, Engine.SampleRate, Engine.BlockSize);
+        string patchJson = PatchSerializer.Serialize(Engine.Graph, Engine.SampleRate, Engine.BlockSize, MidiLearnMap.GetBindingsSnapshot());
         var request = new OfflineRenderRequest(
             PatchJson: patchJson,
             TargetDiskWriterNodeId: targetDiskWriterNodeId,
@@ -616,7 +936,12 @@ public sealed class AppController : IDisposable
             DurationMode: durationMode,
             FixedDurationSeconds: fixedDurationSeconds,
             TailSeconds: tailSeconds,
-            AppendTimestamp: appendTimestamp);
+            AppendTimestamp: appendTimestamp,
+            LufsNormalization: lufsNormalization,
+            RemuxIntoSourceVideo: remuxIntoSourceVideo,
+            RenderMultiTrackStems: renderMultiTrackStems,
+            StemOutputDirectory: stemOutputDirectory,
+            StemSessionPrefix: stemSessionPrefix);
 
         _lastOfflineResult = null;
         _offlineProgress = new OfflineRenderProgress(0, null, 0f, "Starting...");
@@ -632,7 +957,22 @@ public sealed class AppController : IDisposable
             _lastOfflineResult = res;
             if (res.Succeeded)
             {
-                SetStatus($"Offline render complete ({res.RenderedSeconds:0.0}s) -> {Path.GetFileName(res.OutputPath)}");
+                if (res.OutputPaths is { Count: > 1 })
+                {
+                    SetStatus($"Exported {res.OutputPaths.Count} synchronized stems ({res.RenderedSeconds:0.0}s) -> {Path.GetFileName(res.OutputPath)}");
+                }
+                else if (res.VideoRemuxed)
+                {
+                    SetStatus($"Video remuxed (-c:v copy, {res.RenderedSeconds:0.0}s) -> {Path.GetFileName(res.OutputPath)}");
+                }
+                else if (res.Loudness is LoudnessMeasurement lm)
+                {
+                    SetStatus($"Mastered ({lm.FinalLufs:0.1} LUFS, {lm.FinalTruePeakDb:0.1} dBTP) -> {Path.GetFileName(res.OutputPath)}");
+                }
+                else
+                {
+                    SetStatus($"Offline render complete ({res.RenderedSeconds:0.0}s) -> {Path.GetFileName(res.OutputPath)}");
+                }
             }
             else if (res.Cancelled)
             {
@@ -657,14 +997,16 @@ public sealed class AppController : IDisposable
         OutputAudioFormat format,
         int bitrateKbps,
         double tailSeconds,
-        bool includeSubdirectories)
+        bool includeSubdirectories,
+        bool remuxVideoFiles = false,
+        LufsNormalizationOptions? lufsNormalization = null)
     {
         if (IsBatchRendering)
         {
             return;
         }
 
-        string patchJson = PatchSerializer.Serialize(Engine.Graph, Engine.SampleRate, Engine.BlockSize);
+        string patchJson = PatchSerializer.Serialize(Engine.Graph, Engine.SampleRate, Engine.BlockSize, MidiLearnMap.GetBindingsSnapshot());
         var req = new BatchFolderRenderRequest(
             PatchJson: patchJson,
             InputDirectory: inputDir,
@@ -674,7 +1016,9 @@ public sealed class AppController : IDisposable
             BlockSize: Engine.BlockSize,
             BitrateKbps: bitrateKbps,
             TailSeconds: tailSeconds,
-            IncludeSubdirectories: includeSubdirectories);
+            IncludeSubdirectories: includeSubdirectories,
+            RemuxVideoFiles: remuxVideoFiles,
+            LufsNormalization: lufsNormalization);
 
         _lastBatchResult = null;
         _batchProgress = new BatchFolderRenderProgress(0, 0, "Scanning folder...", 0f);
@@ -688,9 +1032,10 @@ public sealed class AppController : IDisposable
         {
             BatchFolderRenderResult res = BatchFolderRenderer.RenderFolder(req, Registry, progress, ct);
             _lastBatchResult = res;
+            string remuxNote = res.VideoRemuxedCount > 0 ? $" ({res.VideoRemuxedCount} video remuxed)" : "";
             SetStatus(res.Cancelled
                 ? $"Batch cancelled ({res.SucceededCount}/{res.TotalFiles} completed)."
-                : $"Batch finished: {res.SucceededCount}/{res.TotalFiles} succeeded, {res.FailedCount} failed.");
+                : $"Batch finished: {res.SucceededCount}/{res.TotalFiles} succeeded{remuxNote}, {res.FailedCount} failed.");
             return res;
         }, ct);
     }

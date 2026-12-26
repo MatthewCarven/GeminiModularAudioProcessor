@@ -1,0 +1,61 @@
+{
+  "format": "ModularAudioRouter.Rack",
+  "schemaVersion": 1,
+  "name": "Acid Mono Synth Voice",
+  "description": "Classic subtractive mono voice: Saw Oscillator -> Cytomic SVF Filter modulated by punchy ADSR.",
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "oscillator",
+      "customLabel": "Acid Saw VCO",
+      "x": 0,
+      "y": 0,
+      "bypassed": false,
+      "parameters": {
+        "waveform": 2,
+        "freq_hz": 110.0,
+        "fine_cents": 0.0,
+        "pitch_cv_depth": 1.0,
+        "fm_depth_hz": 0.0,
+        "level": 0.65,
+        "amp_cv_mode": 1
+      }
+    },
+    {
+      "id": 2,
+      "typeId": "adsr",
+      "customLabel": "Snappy Filter/Amp Env",
+      "x": 0,
+      "y": 290,
+      "bypassed": false,
+      "parameters": {
+        "attack_ms": 4.0,
+        "decay_ms": 220.0,
+        "sustain": 0.12,
+        "release_ms": 180.0,
+        "curve": 0.72
+      }
+    },
+    {
+      "id": 3,
+      "typeId": "svf_filter",
+      "customLabel": "Resonant Acid SVF",
+      "x": 285,
+      "y": 40,
+      "bypassed": false,
+      "parameters": {
+        "cutoff_hz": 420.0,
+        "resonance": 0.68,
+        "drive": 1.8,
+        "cutoff_cv_oct": 4.0,
+        "res_cv_depth": 0.25
+      }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 1, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 1, "targetPortIndex": 2, "bendPoints": [], "color": "Amber" },
+    { "id": 3, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 1, "bendPoints": [], "color": "Amber" }
+  ],
+  "looseCables": []
+}
