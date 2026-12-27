@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "sticky_note",
+      "customLabel": "Talkbox + Glitch + OTT",
+      "x": 40,
+      "y": 24,
+      "bypassed": false,
+      "parameters": {},
+      "customState": {
+        "text": "Talking Acid Groove with Beat-Repeat & 3-Band OTT!\n- Drag the 2D Vowel Pad (I/E/A/O/U) to make the 303 bass talk.\n- Hold HOLD STUTTER (or turn up Auto Chance) on Beat-Repeat / Glitch FX for instant 1/16 fills & tape brakes.\n- Dial OTT Depth to hear upward+downward multiband punch!",
+        "color": "Rose",
+        "size": "Wide"
+      }
+    },
+    {
+      "id": 2,
+      "typeId": "clock",
+      "customLabel": "Electro Clock (128 BPM)",
+      "x": 40,
+      "y": 255,
+      "bypassed": false,
+      "parameters": { "bpm": 128.0, "swing": 0.10, "pulse_width": 0.45, "run": 1 }
+    },
+    {
+      "id": 3,
+      "typeId": "acid_303",
+      "customLabel": "Acid Saw Bassline",
+      "x": 320,
+      "y": 215,
+      "bypassed": false,
+      "parameters": {
+        "waveform": 0, "tune_hz": 55.0, "cutoff_hz": 520.0, "resonance": 0.72,
+        "env_mod": 0.70, "decay_ms": 230.0, "accent": 0.72, "overdrive": 0.38,
+        "internal_seq": 1, "level": 0.78
+      }
+    },
+    {
+      "id": 4,
+      "typeId": "lfo",
+      "customLabel": "Talking Vowel LFO",
+      "x": 320,
+      "y": 640,
+      "bypassed": false,
+      "parameters": { "waveform": 0, "rate_hz": 0.45, "depth": 0.85, "polarity": 0 }
+    },
+    {
+      "id": 5,
+      "typeId": "vowel_filter",
+      "customLabel": "2D Talkbox Formants",
+      "x": 650,
+      "y": 215,
+      "bypassed": false,
+      "parameters": {
+        "vowel_x": 0.45, "vowel_y": 0.65, "formant_shift": 0.0,
+        "resonance": 0.86, "drive": 0.34, "stereo_spread": 0.30, "mix": 0.78
+      }
+    },
+    {
+      "id": 6,
+      "typeId": "glitch_stutter",
+      "customLabel": "Beat-Repeat Glitch FX",
+      "x": 965,
+      "y": 215,
+      "bypassed": false,
+      "parameters": {
+        "mode": 0, "division": 3, "bpm": 128.0, "chance": 0.18,
+        "pitch_step": 2.0, "gate_duty": 0.88, "filter_sweep": 0.30, "mix": 1.0
+      }
+    },
+    {
+      "id": 7,
+      "typeId": "multiband_ott",
+      "customLabel": "3-Band OTT Crunch",
+      "x": 1280,
+      "y": 215,
+      "bypassed": false,
+      "parameters": {
+        "depth": 0.62, "time_scale": 1.0, "upward_amt": 0.72, "downward_amt": 0.75,
+        "low_mid_hz": 180.0, "mid_high_hz": 2600.0, "low_gain_db": 1.5,
+        "mid_gain_db": 0.0, "high_gain_db": 2.5, "in_gain_db": 0.0
+      }
+    },
+    {
+      "id": 8,
+      "typeId": "speaker_out",
+      "customLabel": "Main Speaker Out",
+      "x": 1615,
+      "y": 260,
+      "bypassed": false,
+      "parameters": { "volume_db": -3.0, "mute": 0, "soft_limit": 1 }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 5, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 5, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 5, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 6, "sourceNodeId": 6, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 7, "sourceNodeId": 7, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}

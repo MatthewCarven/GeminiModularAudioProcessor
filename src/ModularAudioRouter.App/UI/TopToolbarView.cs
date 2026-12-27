@@ -203,10 +203,14 @@ public static class TopToolbarView
                 controller.OpenBatchRenderRequested = true;
             }
             ImGui.Separator();
-            if (ImGui.MenuItem("Reset All DSP Buffers (Panic)"))
+            if (ImGui.MenuItem("Reset All DSP Buffers & MIDI Panic"))
             {
                 controller.Engine.ResetAllModules();
-                controller.SetStatus("Cleared all DSP delay/reverb/feedback buffers.");
+                foreach (PatchNode n in controller.Engine.Graph.Nodes)
+                {
+                    if (n.Module is MidiOutModule mo) mo.Panic();
+                }
+                controller.SetStatus("Cleared all DSP buffers & sent MIDI Out All-Notes-Off.");
             }
             ImGui.EndMenu();
         }
@@ -263,7 +267,10 @@ public static class TopToolbarView
             _lastDspSampleTime = now;
             _displayedDspPct = MathF.Round(controller.Engine.CpuLoadFraction * 100f, 1);
         }
-        ImGui.TextUnformatted($"| {controller.Engine.SampleRate} Hz / {controller.Engine.BlockSize}f | DSP: {_displayedDspPct:0.0}%");
+        string modeTag = controller.OutputDriver.IsExclusiveActive
+            ? " [EXCL]"
+            : controller.OutputDriver.IsLowLatencyActive ? " [LOW-LAT]" : "";
+        ImGui.TextUnformatted($"| {controller.Engine.SampleRate} Hz / {controller.Engine.BlockSize}f{modeTag} | DSP: {_displayedDspPct:0.0}%");
 
         ImGui.SameLine();
         MeterWidgets.DrawStereoHorizontalMeter(controller.Engine.MasterPeakLeft, controller.Engine.MasterPeakRight, 110f, 6f);

@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "sticky_note",
+      "customLabel": "Hardware & DAW MIDI Out Rig",
+      "x": 40,
+      "y": 24,
+      "bypassed": false,
+      "parameters": {},
+      "customState": {
+        "text": "Generative CV-to-MIDI Out Studio Rig!\n- Pick any USB hardware synth, loopMIDI virtual port, or Microsoft GS Wavetable Synth on MIDI Out.\n- Turing Machine + Quantizer + LFOs send live 1V/Oct Notes, 24 PPQN MIDI Clock, CC #1 (Mod) & CC #74 (Cutoff).\n- Built-in SoundFont preview lets you hear the generative pattern right away!",
+        "color": "Amber",
+        "size": "Wide"
+      }
+    },
+    {
+      "id": 2,
+      "typeId": "clock",
+      "customLabel": "Master MIDI Clock (118 BPM)",
+      "x": 40,
+      "y": 250,
+      "bypassed": false,
+      "parameters": { "bpm": 118.0, "swing": 0.08, "pulse_width": 0.45, "run": 1 }
+    },
+    {
+      "id": 3,
+      "typeId": "turing_machine",
+      "customLabel": "Evolving Shift-Register",
+      "x": 310,
+      "y": 215,
+      "bypassed": false,
+      "parameters": { "lock_prob": 0.14, "length": 8.0, "range_oct": 2.0, "bipolar": 0, "slew_ms": 0.0, "seed": 7.0 }
+    },
+    {
+      "id": 4,
+      "typeId": "quantizer",
+      "customLabel": "Dorian Scale Quantizer",
+      "x": 620,
+      "y": 215,
+      "bypassed": false,
+      "parameters": { "scale": 4, "root_note": 2, "octave_shift": 0, "input_scale": 1.0 }
+    },
+    {
+      "id": 5,
+      "typeId": "lfo",
+      "customLabel": "CC #74 Filter Sweep LFO",
+      "x": 620,
+      "y": 540,
+      "bypassed": false,
+      "parameters": { "waveform": 0, "rate_hz": 0.25, "depth": 0.85, "polarity": 1 }
+    },
+    {
+      "id": 6,
+      "typeId": "midi_out",
+      "customLabel": "USB / DAW MIDI Out",
+      "x": 960,
+      "y": 170,
+      "bypassed": false,
+      "parameters": {
+        "channel": 1, "octave": 0, "cc_a_num": 1, "cc_b_num": 74,
+        "cc_bipolar": 0, "send_clock": 1, "gate_thresh": 0.30, "cc_rate_hz": 40.0
+      }
+    },
+    {
+      "id": 7,
+      "typeId": "soundfont_player",
+      "customLabel": "Internal Monitor Synth",
+      "x": 960,
+      "y": 560,
+      "bypassed": false,
+      "parameters": {
+        "preset": 1, "cutoff_hz": 4200.0, "resonance": 0.20,
+        "attack_ms": 8.0, "release_ms": 280.0, "tuning_semi": 0.0, "level": 0.72
+      }
+    },
+    {
+      "id": 8,
+      "typeId": "speaker_out",
+      "customLabel": "Monitor Speaker Out",
+      "x": 1295,
+      "y": 590,
+      "bypassed": false,
+      "parameters": { "volume_db": -3.0, "mute": 0, "soft_limit": 1 }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 3, "sourcePortIndex": 1, "targetNodeId": 6, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 3, "bendPoints": [] },
+    { "id": 6, "sourceNodeId": 5, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 5, "bendPoints": [] },
+    { "id": 7, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 8, "sourceNodeId": 3, "sourcePortIndex": 1, "targetNodeId": 7, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 9, "sourceNodeId": 7, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}

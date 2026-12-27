@@ -7,7 +7,16 @@ namespace ModularAudioRouter.App.UI;
 
 public sealed class AudioSettingsModal
 {
+    private static readonly string[] s_modeLabels =
+    [
+        "Shared Mode (Multi-App Friendly)",
+        "Low-Latency Shared (IAudioClient3 ~3–5 ms)",
+        "WASAPI Exclusive (Direct Hardware Sub-10 ms)",
+    ];
+
     private int _latencyMs = 30;
+    private WasapiAudioMode _audioMode = WasapiAudioMode.Shared;
+    private bool _useRawMode;
     private string _ffmpegCustomPath = string.Empty;
     private string _ffmpegStatus = string.Empty;
     private bool _ffmpegOk;
@@ -18,6 +27,8 @@ public sealed class AudioSettingsModal
         {
             controller.OpenAudioSettingsRequested = false;
             _latencyMs = controller.OutputDriver.LatencyMs;
+            _audioMode = controller.OutputDriver.RequestedMode;
+            _useRawMode = controller.OutputDriver.UseRawMode;
             _ffmpegCustomPath = FfmpegLocator.CustomPath ?? string.Empty;
             ValidateFfmpeg();
             ImGui.OpenPopup("Audio & Patchbay Settings");
@@ -29,7 +40,7 @@ public sealed class AudioSettingsModal
             return;
         }
 
-        ImGui.TextUnformatted("Windows WASAPI Speaker Output");
+        ImGui.TextUnformatted("Windows WASAPI Audio Engine & Low-Latency Transport");
         ImGui.Separator();
 
         IReadOnlyList<AudioDeviceInfo> devices = controller.RenderDevices;
@@ -39,14 +50,14 @@ public sealed class AudioSettingsModal
         {
             if (ImGui.Selectable("(System Default)", controller.OutputDriver.ActiveDeviceId is null))
             {
-                controller.OutputDriver.SwitchDevice(null, _latencyMs);
+                controller.ApplyAudioSettings(null, _latencyMs, _audioMode, _useRawMode, controller.Engine.SampleRate, controller.Engine.BlockSize);
             }
             foreach (AudioDeviceInfo dev in devices)
             {
                 string label = dev.IsDefault ? $"{dev.FriendlyName} [Default]" : dev.FriendlyName;
                 if (ImGui.Selectable(label, controller.OutputDriver.ActiveDeviceId == dev.Id))
                 {
-                    controller.OutputDriver.SwitchDevice(dev.Id, _latencyMs);
+                    controller.ApplyAudioSettings(dev.Id, _latencyMs, _audioMode, _useRawMode, controller.Engine.SampleRate, controller.Engine.BlockSize);
                 }
             }
             ImGui.EndCombo();
@@ -58,16 +69,52 @@ public sealed class AudioSettingsModal
             controller.RefreshAudioDevices();
         }
 
-        ImGui.SetNextItemWidth(240f);
-        if (ImGui.SliderInt("WASAPI Latency (ms)", ref _latencyMs, 10, 120))
+        // WASAPI Transport Mode (Shared / IAudioClient3 Low-Latency Shared / Direct Exclusive)
+        int modeIdx = (int)_audioMode;
+        ImGui.SetNextItemWidth(340f);
+        if (ImGui.Combo("Transport Mode", ref modeIdx, s_modeLabels, s_modeLabels.Length))
         {
-            // Applied on Apply button or device change
+            _audioMode = (WasapiAudioMode)modeIdx;
+            if (_audioMode == WasapiAudioMode.Exclusive && _latencyMs > 10) _latencyMs = 5;
+            else if (_audioMode == WasapiAudioMode.LowLatencyShared && _latencyMs > 15) _latencyMs = 10;
+            controller.ApplyAudioSettings(controller.OutputDriver.ActiveDeviceId, _latencyMs, _audioMode, _useRawMode, controller.Engine.SampleRate, controller.Engine.BlockSize);
         }
+
+        if (ImGui.Checkbox("Raw Mode (Bypass Windows APO Effects / Enhancements)", ref _useRawMode))
+        {
+            controller.ApplyAudioSettings(controller.OutputDriver.ActiveDeviceId, _latencyMs, _audioMode, _useRawMode, controller.Engine.SampleRate, controller.Engine.BlockSize);
+        }
+
+        // Quick Low-Latency Performance Presets for Live Guitar & Vocals
+        ImGui.TextDisabled("Quick Latency Presets:");
+        ImGui.SameLine();
+        if (ImGui.SmallButton("Ultra-Low Live (5ms/64f)"))
+        {
+            _audioMode = WasapiAudioMode.Exclusive;
+            _latencyMs = 5;
+            controller.ApplyAudioSettings(controller.OutputDriver.ActiveDeviceId, 5, WasapiAudioMode.Exclusive, _useRawMode, controller.Engine.SampleRate, 64);
+        }
+        ImGui.SameLine();
+        if (ImGui.SmallButton("Low-Lat Shared (10ms/128f)"))
+        {
+            _audioMode = WasapiAudioMode.LowLatencyShared;
+            _latencyMs = 10;
+            controller.ApplyAudioSettings(controller.OutputDriver.ActiveDeviceId, 10, WasapiAudioMode.LowLatencyShared, _useRawMode, controller.Engine.SampleRate, 128);
+        }
+        ImGui.SameLine();
+        if (ImGui.SmallButton("Balanced (25ms/256f)"))
+        {
+            _audioMode = WasapiAudioMode.Shared;
+            _latencyMs = 25;
+            controller.ApplyAudioSettings(controller.OutputDriver.ActiveDeviceId, 25, WasapiAudioMode.Shared, _useRawMode, controller.Engine.SampleRate, 256);
+        }
+
+        ImGui.SetNextItemWidth(240f);
+        ImGui.SliderInt("Target Latency (ms)", ref _latencyMs, 3, 120);
         ImGui.SameLine();
         if (ImGui.Button("Apply Latency"))
         {
-            controller.OutputDriver.SwitchDevice(controller.OutputDriver.ActiveDeviceId, _latencyMs);
-            controller.ReconcileSpeakerOutputs();
+            controller.ApplyAudioSettings(controller.OutputDriver.ActiveDeviceId, _latencyMs, _audioMode, _useRawMode, controller.Engine.SampleRate, controller.Engine.BlockSize);
         }
 
         int[] sampleRates = [44100, 48000, 96000];
@@ -78,29 +125,40 @@ public sealed class AudioSettingsModal
             {
                 if (ImGui.Selectable($"{sr} Hz", controller.Engine.SampleRate == sr))
                 {
-                    controller.Engine.ConfigureFormat(sr, controller.Engine.BlockSize);
-                    controller.OutputDriver.SwitchDevice(controller.OutputDriver.ActiveDeviceId, _latencyMs);
-                    controller.ReconcileSpeakerOutputs();
-                    controller.RestartActiveAudioInputs();
+                    controller.ApplyAudioSettings(controller.OutputDriver.ActiveDeviceId, _latencyMs, _audioMode, _useRawMode, sr, controller.Engine.BlockSize);
                 }
             }
             ImGui.EndCombo();
         }
 
-        int[] blockSizes = [128, 256, 512];
+        int[] blockSizes = [64, 128, 256, 512];
         ImGui.SetNextItemWidth(240f);
-        if (ImGui.BeginCombo("DSP Block Size", $"{controller.Engine.BlockSize} frames"))
+        if (ImGui.BeginCombo("DSP Block Size", $"{controller.Engine.BlockSize} frames (~{controller.Engine.BlockSize * 1000.0 / controller.Engine.SampleRate:0.1} ms)"))
         {
             foreach (int bs in blockSizes)
             {
                 if (ImGui.Selectable($"{bs} frames (~{bs * 1000.0 / controller.Engine.SampleRate:0.1} ms)", controller.Engine.BlockSize == bs))
                 {
-                    controller.Engine.ConfigureFormat(controller.Engine.SampleRate, bs);
-                    controller.OutputDriver.SwitchDevice(controller.OutputDriver.ActiveDeviceId, _latencyMs);
-                    controller.ReconcileSpeakerOutputs();
+                    controller.ApplyAudioSettings(controller.OutputDriver.ActiveDeviceId, _latencyMs, _audioMode, _useRawMode, controller.Engine.SampleRate, bs);
                 }
             }
             ImGui.EndCombo();
+        }
+
+        // Live active transport & estimated round-trip readout
+        double dspBlockMs = controller.Engine.BlockSize * 1000.0 / controller.Engine.SampleRate;
+        double outLatMs = controller.OutputDriver.ActualLatencyMs;
+        double inLatMs = controller.InputManager.HasActiveCapture ? controller.InputManager.MaxActiveCaptureLatencyMs : outLatMs;
+        double estRoundTripMs = outLatMs + inLatMs + dspBlockMs;
+        Vector4 statusColor = controller.OutputDriver.IsExclusiveActive
+            ? new Vector4(0.35f, 0.95f, 0.55f, 1f)
+            : controller.OutputDriver.IsLowLatencyActive
+                ? new Vector4(0.40f, 0.85f, 1.0f, 1f)
+                : new Vector4(0.85f, 0.88f, 0.95f, 1f);
+        ImGui.TextColored(statusColor, $"Active: {controller.OutputDriver.ModeStatusSummary} | Est. Round-Trip: ~{estRoundTripMs:0.1} ms");
+        if (!string.IsNullOrEmpty(controller.OutputDriver.LastError))
+        {
+            ImGui.TextColored(new Vector4(1f, 0.72f, 0.35f, 1f), controller.OutputDriver.LastError);
         }
 
         ImGui.Spacing();

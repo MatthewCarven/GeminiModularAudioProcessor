@@ -5,6 +5,7 @@ using ModularAudioRouter.Core.Dsp;
 using ModularAudioRouter.Core.Engine;
 using ModularAudioRouter.Core.Media;
 using ModularAudioRouter.Core.Modules;
+using ModularAudioRouter.Core.Plugins;
 using ModularAudioRouter.Core.Serialization;
 
 namespace ModularAudioRouter.App;
@@ -17,6 +18,7 @@ public sealed class AppController : IDisposable
     public WasapiSpeakerOutputManager SpeakerOutputManager { get; }
     public WasapiInputManager InputManager { get; }
     public MidiInputManager MidiManager { get; }
+    public MidiOutputManager MidiOutManager { get; }
     public MidiCcLearnMap MidiLearnMap { get; } = new();
     public UndoHistory History { get; } = new();
 
@@ -25,6 +27,9 @@ public sealed class AppController : IDisposable
     public IReadOnlyList<AudioDeviceInfo> RenderDevices { get; private set; } = [];
     public IReadOnlyList<AudioDeviceInfo> CaptureDevices { get; private set; } = [];
     public IReadOnlyList<MidiDeviceInfo> MidiDevices { get; private set; } = [];
+    public IReadOnlyList<MidiDeviceInfo> MidiOutputDevices { get; private set; } = [];
+    public IReadOnlyList<ClapPluginDescriptorInfo> InstalledClapPlugins { get; private set; } = [];
+    public bool HasScannedClapPlugins { get; private set; }
 
     // Cable physics & UI preferences (respecting ImPatch defaults!)
     public bool CableSagEnabled { get; set; } = true;
@@ -93,6 +98,7 @@ public sealed class AppController : IDisposable
         SpeakerOutputManager = new WasapiSpeakerOutputManager(() => Engine.MasterMuted);
         InputManager = new WasapiInputManager();
         MidiManager = new MidiInputManager();
+        MidiOutManager = new MidiOutputManager();
         MidiManager.ControlChangeReceived += OnMidiControlChange;
 
         RefreshAudioDevices();
@@ -113,6 +119,60 @@ public sealed class AppController : IDisposable
         RenderDevices = WasapiDeviceEnumerator.GetRenderDevices();
         CaptureDevices = WasapiDeviceEnumerator.GetCaptureDevices();
         MidiDevices = MidiInputManager.GetMidiInputDevices();
+        MidiOutputDevices = MidiOutputManager.GetMidiOutputDevices();
+    }
+
+    public void ScanInstalledClapPlugins()
+    {
+        InstalledClapPlugins = ClapPluginScanner.ScanInstalledPlugins();
+        HasScannedClapPlugins = true;
+        SetStatus(InstalledClapPlugins.Count == 0
+            ? "No .clap plugins found in standard CLAP folders (use Browse... or drag & drop a .clap file)."
+            : $"Found {InstalledClapPlugins.Count} CLAP plugin(s).");
+    }
+
+    public void ConnectMidiOut(MidiOutModule midiOut, int deviceIndex)
+    {
+        if (MidiOutManager.Connect(midiOut, deviceIndex, out string? error))
+        {
+            SetStatus(deviceIndex < 0 ? "MIDI Out disconnected" : $"MIDI Out -> {midiOut.MidiDeviceName}");
+        }
+        else
+        {
+            SetStatus($"MIDI Out failed: {error}");
+        }
+    }
+
+    public void ReconcileMidiOutputs()
+    {
+        MidiOutManager.ReconcileGraph(Engine.Graph, _hardwareAudioEnabled);
+    }
+
+    public void ApplyAudioSettings(
+        string? deviceId,
+        int latencyMs,
+        WasapiAudioMode mode,
+        bool useRawMode,
+        int sampleRate,
+        int blockSize)
+    {
+        if (sampleRate != Engine.SampleRate || blockSize != Engine.BlockSize)
+        {
+            Engine.ConfigureFormat(sampleRate, blockSize);
+        }
+
+        OutputDriver.SwitchDevice(deviceId, latencyMs, mode, useRawMode);
+        ReconcileSpeakerOutputs();
+        RestartActiveAudioInputs();
+
+        if (!string.IsNullOrEmpty(OutputDriver.LastError))
+        {
+            SetStatus(OutputDriver.LastError);
+        }
+        else
+        {
+            SetStatus($"Audio: {OutputDriver.ModeStatusSummary} | {Engine.SampleRate} Hz / {Engine.BlockSize}f");
+        }
     }
 
     public void ConnectMidiToKeyboard(KeyboardCvModule kbd, int deviceIndex)
@@ -180,7 +240,34 @@ public sealed class AppController : IDisposable
 
     public void RestartActiveAudioInputs()
     {
-        InputManager.RestartAll(Engine.SampleRate);
+        InputManager.RestartAll(Engine.SampleRate, OutputDriver.RequestedMode, OutputDriver.LatencyMs);
+    }
+
+    private void WireOscRemoteCallbacks()
+    {
+        foreach (PatchNode node in Engine.Graph.Nodes)
+        {
+            if (node.Module is OscBridgeModule osc)
+            {
+                osc.OnRemoteParameterMessage = HandleOscRemoteParameter;
+            }
+        }
+    }
+
+    private void HandleOscRemoteParameter(int nodeId, string paramKey, float value)
+    {
+        PatchNode? target = Engine.Graph.FindNode(nodeId);
+        if (target is null) return;
+
+        IReadOnlyList<ParameterDescriptor> parms = target.Module.Parameters;
+        for (int i = 0; i < parms.Count; i++)
+        {
+            if (string.Equals(parms[i].Key, paramKey, StringComparison.OrdinalIgnoreCase))
+            {
+                target.Module.SetParameter(i, value);
+                return;
+            }
+        }
     }
 
     public void EnqueueMainThreadAction(Action action)
@@ -200,6 +287,16 @@ public sealed class AppController : IDisposable
             catch (Exception ex)
             {
                 SetStatus($"Action error: {ex.Message}");
+            }
+        }
+
+        // Pump native CLAP plugin main-thread callbacks & Win32 editor windows cleanly
+        IReadOnlyList<PatchNode> nodes = Engine.Graph.Nodes;
+        for (int i = 0; i < nodes.Count; i++)
+        {
+            if (nodes[i].Module is ClapPluginHostModule clap)
+            {
+                clap.PollMainThread();
             }
         }
     }
@@ -226,6 +323,10 @@ public sealed class AppController : IDisposable
     {
         int id = Engine.Graph.AllocateNodeId();
         IAudioModule module = Registry.Create(typeId, id);
+        if (module is OscBridgeModule osc)
+        {
+            osc.OnRemoteParameterMessage = HandleOscRemoteParameter;
+        }
         PatchNode node = Engine.Graph.AddNode(module, gridPosition);
         _pendingPositionSyncNodeIds.Add(node.Id);
         Engine.RebuildGraph();
@@ -244,6 +345,7 @@ public sealed class AppController : IDisposable
         InputManager.StopCapture(nodeId);
         SpeakerOutputManager.StopNode(nodeId);
         MidiManager.Disconnect(nodeId);
+        MidiOutManager.Disconnect(nodeId);
         MidiLearnMap.UnbindNode(nodeId);
         if (Engine.Graph.RemoveNode(nodeId, disposeModule: true))
         {
@@ -695,6 +797,22 @@ public sealed class AppController : IDisposable
             return;
         }
 
+        if (filePath.EndsWith(".clap", StringComparison.OrdinalIgnoreCase))
+        {
+            PatchNode clapNode = AddModule("clap_host", spawnGridPos, recordUndo: false);
+            var clap = (ClapPluginHostModule)clapNode.Module;
+            if (clap.LoadPluginFile(filePath))
+            {
+                SetStatus($"Loaded CLAP plugin: {clap.LoadedDescriptor?.Name ?? Path.GetFileName(filePath)}");
+            }
+            else
+            {
+                SetStatus($"CLAP load failed: {clap.StatusError}");
+            }
+            CommitUndoSnapshot();
+            return;
+        }
+
         if (filePath.EndsWith(".patch.json", StringComparison.OrdinalIgnoreCase) ||
             filePath.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
         {
@@ -782,6 +900,7 @@ public sealed class AppController : IDisposable
         InputManager.StopAll();
         SpeakerOutputManager.StopAll();
         MidiManager.DisconnectAll();
+        MidiOutManager.DisconnectAll();
         MidiLearnMap.ClearAll();
         using PatchGraph loaded = PatchSerializer.Deserialize(json, Registry, out int sr, out int bs, out List<MidiCcBinding> midiBindings);
 
@@ -835,6 +954,8 @@ public sealed class AppController : IDisposable
         }
 
         ReconcileSpeakerOutputs();
+        ReconcileMidiOutputs();
+        WireOscRemoteCallbacks();
         MarkAllNodePositionsForSync();
         if (recordUndo)
         {
@@ -846,6 +967,7 @@ public sealed class AppController : IDisposable
     {
         InputManager.StopAll();
         SpeakerOutputManager.StopAll();
+        MidiOutManager.DisconnectAll();
         Engine.Graph.Clear(disposeModules: true);
         AddModule("speaker_out", new Vector2(620f, 220f), recordUndo: false);
         CurrentPatchFilePath = null;
@@ -858,6 +980,7 @@ public sealed class AppController : IDisposable
     {
         InputManager.StopAll();
         SpeakerOutputManager.StopAll();
+        MidiOutManager.DisconnectAll();
         Engine.Graph.Clear(disposeModules: true);
 
         PatchNode reader = AddModule("file_reader", new Vector2(40f, 120f), recordUndo: false);
@@ -917,7 +1040,7 @@ public sealed class AppController : IDisposable
         }
         else
         {
-            if (InputManager.StartCapture(module, Engine.SampleRate))
+            if (InputManager.StartCapture(module, Engine.SampleRate, OutputDriver.RequestedMode, OutputDriver.LatencyMs))
             {
                 SetStatus($"Capturing ({module.CaptureMode})");
             }
@@ -1091,6 +1214,7 @@ public sealed class AppController : IDisposable
         _offlineCts?.Dispose();
         _batchCts?.Dispose();
 
+        MidiOutManager.Dispose();
         MidiManager.Dispose();
         InputManager.Dispose();
         SpeakerOutputManager.Dispose();

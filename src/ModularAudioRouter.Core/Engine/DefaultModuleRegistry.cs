@@ -311,6 +311,42 @@ public static class DefaultModuleRegistry
             "Real-time FFT partitioned stereo convolution reverb with 5 handcrafted studio IRs (Cathedral, Plate, Room, Cavern, 4x12 Cab) + custom .wav IR loader.",
             id => new ConvolutionReverbModule(id)));
 
+        registry.Register(new ModuleRegistration(
+            "spectral_freeze", "Spectral Freeze & Morph", ModuleCategory.Effect,
+            "Real-time 1024-pt STFT phase-vocoder spectral freeze, temporal ambient blur, bin shift, tilt, and Audio A/B spectral cross-synthesis morpher.",
+            id => new SpectralFreezeModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "glitch_stutter", "Beat-Repeat / Glitch FX", ModuleCategory.Effect,
+            "Clock-synced performance micro-looper with Beat Repeat, Reverse Chop, Vinyl Tape Brake, Pitch Staircase, Gated Chop, Hold/Latch, and Auto-Chance.",
+            id => new GlitchStutterModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "multiband_ott", "3-Band OTT Multiband Comp", ModuleCategory.Effect,
+            "Phase-coherent LR4 3-band upward + downward OTT multiband dynamics processor with noise-floor gate, parallel Depth, Time scale, and per-band gain.",
+            id => new MultibandOttModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "vowel_filter", "Vowel / Formant Filter", ModuleCategory.Effect,
+            "3-formant parallel Cytomic SVF vocal-tract synthesizer & talkbox with draggable 2D Vowel Pad (I/E/A/O/U), Tract Shift, and Talkbox Grit.",
+            id => new VowelFormantFilterModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "binaural_3d", "3D Binaural HRTF Panner", ModuleCategory.Effect,
+            "Headphone 360-degree 3D spatializer modeling spherical-head ITD, contralateral head-shadow ILD, pinna elevation notches, front/back cues, distance & auto-orbit.",
+            id => new Binaural3DPannerModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "clap_host", "CLAP Plugin Host", ModuleCategory.Effect,
+            "Native 64-bit CLAP 1.2 audio plugin host with 1V/Oct Note CV, 4 CV-to-Param modulation slots, built-in parameter sliders, Win32 native GUI, and state recall.",
+            id => new ClapPluginHostModule(id)));
+
+        // External CV Bridge
+        registry.Register(new ModuleRegistration(
+            "osc_bridge", "OSC Bridge (UDP)", ModuleCategory.Cv,
+            "Bidirectional OSC 1.0 UDP bridge for TouchOSC, TouchDesigner, Resolume & SuperCollider: 4 OSC-to-CV inputs, 4 CV-to-OSC outputs, and /param/<id>/<key> remote control.",
+            id => new OscBridgeModule(id)));
+
         // Utilities & Monitoring
         registry.Register(new ModuleRegistration(
             "gain_pan", "Gain / Pan / VCA", ModuleCategory.Utility,
@@ -382,6 +418,11 @@ public static class DefaultModuleRegistry
             "stem_writer", "6-Track Stem Writer", ModuleCategory.Output,
             "Sample-locked 6-bus synchronized multi-track stem recorder (Live & Offline) for exporting Vocals, Drums, Bass, Synth, FX, and Master stems.",
             id => new StemWriterModule(id)));
+
+        registry.Register(new ModuleRegistration(
+            "midi_out", "MIDI Out (USB / Virtual)", ModuleCategory.Output,
+            "CV-to-MIDI bridge sending 1V/Oct Notes, Velocity, 24 PPQN MIDI Clock, and 2 CC Mod streams to USB hardware synths or DAWs via virtual MIDI ports.",
+            id => new MidiOutModule(id)));
 
         return registry;
     }

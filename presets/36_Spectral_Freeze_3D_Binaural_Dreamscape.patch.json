@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "sticky_note",
+      "customLabel": "Put On Headphones!",
+      "x": 40,
+      "y": 24,
+      "bypassed": false,
+      "parameters": {},
+      "customState": {
+        "text": "3D Binaural Spectral Dreamscape (Headphones Recommended!)\n- Click FREEZE SPECTRUM on Spectral Freeze to lock any chord into an infinite glass cloud.\n- Drag the glowing orb around the listener's head on 3D Binaural HRTF Panner — or let Auto-Orbit spin it 360 deg!",
+        "color": "Teal",
+        "size": "Wide"
+      }
+    },
+    {
+      "id": 2,
+      "typeId": "clock",
+      "customLabel": "Slow Ambient Clock",
+      "x": 40,
+      "y": 255,
+      "bypassed": false,
+      "parameters": { "bpm": 78.0, "swing": 0.0, "pulse_width": 0.45, "run": 1 }
+    },
+    {
+      "id": 3,
+      "typeId": "turing_machine",
+      "customLabel": "Ambient Note Drift",
+      "x": 310,
+      "y": 225,
+      "bypassed": false,
+      "parameters": { "lock_prob": 0.18, "length": 8.0, "range_oct": 1.5, "bipolar": 0, "slew_ms": 0.0, "seed": 5.0 }
+    },
+    {
+      "id": 4,
+      "typeId": "quantizer",
+      "customLabel": "Lydian Dream Scale",
+      "x": 620,
+      "y": 225,
+      "bypassed": false,
+      "parameters": { "scale": 7, "root_note": 0, "octave_shift": 0, "input_scale": 1.0 }
+    },
+    {
+      "id": 5,
+      "typeId": "modal_resonator",
+      "customLabel": "Rings Crystal Bell",
+      "x": 925,
+      "y": 210,
+      "bypassed": false,
+      "parameters": {
+        "material": 2, "tune_hz": 261.63, "structure": 0.34, "brightness": 0.64,
+        "damping": 2.8, "position": 0.28, "stereo_width": 0.70, "level": 0.85
+      }
+    },
+    {
+      "id": 6,
+      "typeId": "spectral_freeze",
+      "customLabel": "STFT Spectral Cloud",
+      "x": 1240,
+      "y": 210,
+      "bypassed": false,
+      "parameters": { "freeze": 0, "blur": 0.76, "morph_ab": 0.50, "bin_shift": 0.0, "tilt": 0.12, "stereo_width": 0.65, "mix": 0.72 }
+    },
+    {
+      "id": 7,
+      "typeId": "lfo",
+      "customLabel": "3D Elevation Float LFO",
+      "x": 1240,
+      "y": 560,
+      "bypassed": false,
+      "parameters": { "waveform": 0, "rate_hz": 0.11, "depth": 0.75, "polarity": 0 }
+    },
+    {
+      "id": 8,
+      "typeId": "binaural_3d",
+      "customLabel": "3D Headphone Orbit",
+      "x": 1570,
+      "y": 210,
+      "bypassed": false,
+      "parameters": {
+        "azimuth_deg": 0.0, "elevation_deg": 15.0, "distance_m": 1.4,
+        "orbit_hz": 0.16, "head_shadow": 0.88, "room_cue": 0.30, "output_db": 0.0
+      }
+    },
+    {
+      "id": 9,
+      "typeId": "speaker_out",
+      "customLabel": "Headphones Out",
+      "x": 1885,
+      "y": 260,
+      "bypassed": false,
+      "parameters": { "volume_db": -2.0, "mute": 0, "soft_limit": 1 }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 2, "sourcePortIndex": 1, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 3, "sourcePortIndex": 1, "targetNodeId": 5, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 5, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 5, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 6, "sourceNodeId": 6, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 7, "sourceNodeId": 7, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 8, "sourceNodeId": 8, "sourcePortIndex": 0, "targetNodeId": 9, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}

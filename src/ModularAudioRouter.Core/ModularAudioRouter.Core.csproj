@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <RootNamespace>ModularAudioRouter.Core</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
 </Project>

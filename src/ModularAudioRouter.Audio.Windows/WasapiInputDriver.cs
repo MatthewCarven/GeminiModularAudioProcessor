@@ -219,17 +219,29 @@ public sealed class WasapiInputSession : IDisposable
 {
     private readonly AudioInputModule _targetModule;
     private readonly int _engineSampleRate;
+    private readonly WasapiAudioMode _requestedMode;
+    private readonly int _bufferMs;
     private readonly CaptureFormatConverter _converter = new();
     private WasapiRecorder? _recorder;
     private MMDevice? _device;
 
     public AudioInputModule TargetModule => _targetModule;
     public bool IsRunning => _targetModule.IsCapturing;
+    public double EffectiveLatencyMs => OperatingSystem.IsWindows() && _recorder is not null && _recorder.LatencyMilliseconds > 0
+        ? _recorder.LatencyMilliseconds
+        : _bufferMs;
+    public bool LowLatencyActive => OperatingSystem.IsWindows() && _recorder is not null && _recorder.LowLatencyActive;
 
-    public WasapiInputSession(AudioInputModule targetModule, int engineSampleRate)
+    public WasapiInputSession(
+        AudioInputModule targetModule,
+        int engineSampleRate,
+        WasapiAudioMode requestedMode = WasapiAudioMode.Shared,
+        int bufferMs = 30)
     {
         _targetModule = targetModule;
         _engineSampleRate = engineSampleRate;
+        _requestedMode = requestedMode;
+        _bufferMs = Math.Clamp(bufferMs, 5, 120);
     }
 
     public bool Start()
@@ -260,21 +272,62 @@ public sealed class WasapiInputSession : IDisposable
         try
         {
             _device = device;
+            bool isLoopback = _targetModule.CaptureMode == AudioCaptureMode.SystemLoopback;
+
+            // System loopback requires shared mode per WASAPI spec; live microphones benefit from IAudioClient3 low-latency!
             WasapiRecorderBuilder builder = new WasapiRecorderBuilder()
                 .WithDevice(device)
-                .WithSharedMode()
                 .WithEventSync()
+                .WithBufferLength(_bufferMs)
                 .WithMmcssThreadPriority("Pro Audio");
 
-            if (_targetModule.CaptureMode == AudioCaptureMode.SystemLoopback)
+            if (isLoopback)
             {
-                builder = builder.WithLoopbackCapture();
+                builder = builder.WithSharedMode().WithLoopbackCapture();
+            }
+            else if (_requestedMode == WasapiAudioMode.Exclusive)
+            {
+                // Try low-latency shared first (or exclusive with automatic shared fallback below)
+                builder = builder.WithExclusiveMode();
+            }
+            else if (_requestedMode == WasapiAudioMode.LowLatencyShared)
+            {
+                builder = builder.WithSharedMode().WithLowLatency(required: false);
+            }
+            else
+            {
+                builder = builder.WithSharedMode();
             }
 
-            _recorder = builder.Build();
-            _recorder.DataAvailable += OnDataAvailable;
-            _recorder.RecordingStopped += OnRecordingStopped;
-            _recorder.StartRecording();
+            try
+            {
+                _recorder = builder.Build();
+                _recorder.DataAvailable += OnDataAvailable;
+                _recorder.RecordingStopped += OnRecordingStopped;
+                _recorder.StartRecording();
+            }
+            catch when (!isLoopback && _requestedMode == WasapiAudioMode.Exclusive)
+            {
+                // Graceful fallback if mic refuses Exclusive mode
+                if (_recorder is not null)
+                {
+                    try { _recorder.Dispose(); } catch { }
+                    _recorder = null;
+                }
+
+                _recorder = new WasapiRecorderBuilder()
+                    .WithDevice(device)
+                    .WithSharedMode()
+                    .WithLowLatency(required: false)
+                    .WithEventSync()
+                    .WithBufferLength(_bufferMs)
+                    .WithMmcssThreadPriority("Pro Audio")
+                    .Build();
+                _recorder.DataAvailable += OnDataAvailable;
+                _recorder.RecordingStopped += OnRecordingStopped;
+                _recorder.StartRecording();
+            }
+
             _targetModule.IsCapturing = true;
             return true;
         }
@@ -357,10 +410,32 @@ public sealed class WasapiInputManager : IDisposable
 {
     private readonly Dictionary<int, WasapiInputSession> _sessions = [];
 
-    public bool StartCapture(AudioInputModule module, int engineSampleRate)
+    public double MaxActiveCaptureLatencyMs
+    {
+        get
+        {
+            double max = 0.0;
+            foreach (WasapiInputSession s in _sessions.Values)
+            {
+                if (s.IsRunning && s.EffectiveLatencyMs > max)
+                {
+                    max = s.EffectiveLatencyMs;
+                }
+            }
+            return max;
+        }
+    }
+
+    public bool HasActiveCapture => _sessions.Count > 0;
+
+    public bool StartCapture(
+        AudioInputModule module,
+        int engineSampleRate,
+        WasapiAudioMode mode = WasapiAudioMode.Shared,
+        int bufferMs = 30)
     {
         StopCapture(module.Id);
-        var session = new WasapiInputSession(module, engineSampleRate);
+        var session = new WasapiInputSession(module, engineSampleRate, mode, bufferMs);
         if (session.Start())
         {
             _sessions[module.Id] = session;
@@ -371,7 +446,7 @@ public sealed class WasapiInputManager : IDisposable
         return false;
     }
 
-    public void RestartAll(int newEngineSampleRate)
+    public void RestartAll(int newEngineSampleRate, WasapiAudioMode mode = WasapiAudioMode.Shared, int bufferMs = 30)
     {
         if (_sessions.Count == 0)
         {
@@ -382,7 +457,7 @@ public sealed class WasapiInputManager : IDisposable
         StopAll();
         foreach (AudioInputModule mod in activeModules)
         {
-            StartCapture(mod, newEngineSampleRate);
+            StartCapture(mod, newEngineSampleRate, mode, bufferMs);
         }
     }
 

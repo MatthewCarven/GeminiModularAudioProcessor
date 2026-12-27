@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "sticky_note",
+      "customLabel": "TouchOSC & Visuals UDP Bridge",
+      "x": 40,
+      "y": 24,
+      "bypassed": false,
+      "parameters": {},
+      "customState": {
+        "text": "Bidirectional OSC 1.0 UDP Bridge (TouchOSC / TouchDesigner / Resolume)\n- Click 'Start OSC UDP Bridge' to listen on Port 8000 and stream telemetry to 127.0.0.1:9000.\n- Send /mar/in/1 & /mar/in/2 (0..1) to morph the 2D Talkbox Vowels from your phone/tablet!\n- Audio envelope telemetry streams back out on /mar/out/1 for audio-reactive visuals.",
+        "color": "Indigo",
+        "size": "Wide"
+      }
+    },
+    {
+      "id": 2,
+      "typeId": "osc_bridge",
+      "customLabel": "TouchOSC / Resolume UDP",
+      "x": 40,
+      "y": 240,
+      "bypassed": false,
+      "parameters": { "send_rate_hz": 30.0, "smooth_ms": 14.0, "tx_enabled": 1, "remote_params": 1 },
+      "customState": {
+        "listenPort": 8000,
+        "targetHost": "127.0.0.1",
+        "targetPort": 9000,
+        "inAddresses": ["/mar/in/1", "/mar/in/2", "/mar/in/3", "/mar/in/4"],
+        "outAddresses": ["/mar/out/1", "/mar/out/2", "/mar/out/3", "/mar/out/4"]
+      }
+    },
+    {
+      "id": 3,
+      "typeId": "chord_synth",
+      "customLabel": "Lush SuperSaw Pad",
+      "x": 385,
+      "y": 240,
+      "bypassed": false,
+      "parameters": {
+        "root_hz": 130.81, "chord_type": 4, "detune": 0.42, "cutoff_hz": 2400.0,
+        "resonance": 0.30, "attack_ms": 65.0, "release_ms": 420.0, "level": 0.72, "drone": 1
+      }
+    },
+    {
+      "id": 4,
+      "typeId": "vowel_filter",
+      "customLabel": "OSC-Controlled Formants",
+      "x": 695,
+      "y": 240,
+      "bypassed": false,
+      "parameters": {
+        "vowel_x": 0.40, "vowel_y": 0.50, "formant_shift": 0.0,
+        "resonance": 0.82, "drive": 0.18, "stereo_spread": 0.35, "mix": 0.76
+      }
+    },
+    {
+      "id": 5,
+      "typeId": "cv_utility",
+      "customLabel": "Visual Audio Envelope",
+      "x": 1005,
+      "y": 465,
+      "bypassed": false,
+      "parameters": { "attack_ms": 8.0, "release_ms": 120.0, "gain": 2.2, "offset": 0.0, "rectify": 0 }
+    },
+    {
+      "id": 6,
+      "typeId": "reverb",
+      "customLabel": "Studio Hall Reverb",
+      "x": 1005,
+      "y": 215,
+      "bypassed": false,
+      "parameters": { "room_size": 0.72, "damp": 0.38, "width": 0.90, "mix": 0.32 }
+    },
+    {
+      "id": 7,
+      "typeId": "speaker_out",
+      "customLabel": "Main Speaker Out",
+      "x": 1290,
+      "y": 235,
+      "bypassed": false,
+      "parameters": { "volume_db": -3.0, "mute": 0, "soft_limit": 1 }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 2, "sourcePortIndex": 1, "targetNodeId": 4, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 5, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 6, "sourceNodeId": 5, "sourcePortIndex": 0, "targetNodeId": 2, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 7, "sourceNodeId": 6, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}

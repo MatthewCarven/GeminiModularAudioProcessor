@@ -6,6 +6,7 @@ using ModularAudioRouter.Audio.Windows;
 using ModularAudioRouter.Core.Engine;
 using ModularAudioRouter.Core.Media;
 using ModularAudioRouter.Core.Modules;
+using ModularAudioRouter.Core.Plugins;
 
 namespace ModularAudioRouter.App.UI.Renderers;
 
@@ -14,6 +15,7 @@ public static class ModuleNodeRenderers
     private static readonly Dictionary<int, bool> _sceneStoreArmedByNode = [];
     private static readonly Dictionary<int, bool> _subPatchMacroEditOpen = [];
     private static readonly Dictionary<int, (int Slot, int InnerNodeIdx, int ParamIdx)> _subPatchMacroPicker = [];
+    private static readonly Dictionary<int, string> _clapParamSearchByNode = [];
     private static AppController? _activeRenderController;
 
     /// <summary>
@@ -28,14 +30,14 @@ public static class ModuleNodeRenderers
         StudioMixer8ChModule => 396f,
         EqualizerModule => 308f,
         SpectrumAnalyzerModule or PlaylistDeckModule or SpectrogramModule => 290f,
-        KeyboardCvModule or EuclideanRhythmModule => 285f,
-        PossibilitySeqModule or PossibilitySelectorModule or PossibilityAudioRouterModule or XyMacroControllerModule or SliceSamplerModule => 275f,
+        KeyboardCvModule or EuclideanRhythmModule or ClapPluginHostModule => 285f,
+        PossibilitySeqModule or PossibilitySelectorModule or PossibilityAudioRouterModule or XyMacroControllerModule or SliceSamplerModule or OscBridgeModule => 275f,
         MixerModule => 268f,
         SequencerModule => 265f,
         SceneMorphModule => 255f,
         VocoderModule or AudioLooperModule => 250f,
-        GranularCloudModule or MultibandSplitterModule or TapeMachineModule or VocalTunerHarmonizerModule or ConvolutionReverbModule or DualFunctionGenModule or AudioToClockModule or Acid303SynthModule or MidiFilePlayerModule or SoundFontPlayerModule => 245f,
-        ChordSynthModule or KaraokeRemoverModule or TuringMachineModule or CvLogicBernoulliModule or ModalResonatorModule or WavetableSynthModule => 235f,
+        GranularCloudModule or MultibandSplitterModule or TapeMachineModule or VocalTunerHarmonizerModule or ConvolutionReverbModule or DualFunctionGenModule or AudioToClockModule or Acid303SynthModule or MidiFilePlayerModule or SoundFontPlayerModule or SpectralFreezeModule or MultibandOttModule or MidiOutModule => 245f,
+        ChordSynthModule or KaraokeRemoverModule or TuringMachineModule or CvLogicBernoulliModule or ModalResonatorModule or WavetableSynthModule or GlitchStutterModule or VowelFormantFilterModule or Binaural3DPannerModule => 235f,
         FileReaderModule or MeterScopeModule or DiskWriterModule or BrickwallLimiterModule or ArpeggiatorModule => 230f,
         AudioInputModule or SpeakerOutModule or StereoImagerModule or VocalStripModule => 225f,
         FmVoiceModule or RingModFreqShifterModule or AmpCabModule or VoiceToCvModule => 220f,
@@ -169,6 +171,27 @@ public static class ModuleNodeRenderers
                 case GranularCloudModule gc:
                     RenderGranularCloud(gc, ref commitUndo);
                     break;
+                case SpectralFreezeModule sf:
+                    RenderSpectralFreeze(sf, ref commitUndo);
+                    break;
+                case GlitchStutterModule gs:
+                    RenderGlitchStutter(gs, ref commitUndo);
+                    break;
+                case MultibandOttModule ott:
+                    RenderMultibandOtt(ott, ref commitUndo);
+                    break;
+                case VowelFormantFilterModule vf:
+                    RenderVowelFilter(vf, ref commitUndo);
+                    break;
+                case Binaural3DPannerModule b3d:
+                    RenderBinaural3D(b3d, ref commitUndo);
+                    break;
+                case ClapPluginHostModule clapHost:
+                    RenderClapHost(clapHost, controller, ref commitUndo);
+                    break;
+                case OscBridgeModule oscBridge:
+                    RenderOscBridge(oscBridge, controller, ref commitUndo);
+                    break;
                 case MultibandSplitterModule mb:
                     RenderMultibandSplitter(mb, controller, ref commitUndo);
                     break;
@@ -273,6 +296,9 @@ public static class ModuleNodeRenderers
                     break;
                 case StemWriterModule sw:
                     RenderStemWriter(sw, controller, ref commitUndo);
+                    break;
+                case MidiOutModule mo:
+                    RenderMidiOut(mo, controller, ref commitUndo);
                     break;
                 case StickyNoteModule sn:
                     RenderStickyNote(sn, ref commitUndo);
@@ -2579,6 +2605,469 @@ public static class ModuleNodeRenderers
             module.Bypassed = bypassed;
             commitUndo = true;
         }
+    }
+
+    private static void RenderSpectralFreeze(SpectralFreezeModule sf, ref bool commitUndo)
+    {
+        const float w = 245f;
+        SpectralPackWidgets.DrawSpectralFreezeEnvelope(sf, w, 56f);
+
+        bool frozen = sf.GetParameter(SpectralFreezeModule.ParamFreeze) >= 0.5f;
+        if (frozen) ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.56f, 0.24f, 0.76f, 1f));
+        if (ImGui.Button(frozen ? "UNFREEZE SPECTRUM" : "FREEZE SPECTRUM", new Vector2(w, 0f)))
+        {
+            sf.SetParameter(SpectralFreezeModule.ParamFreeze, frozen ? 0f : 1f);
+            commitUndo = true;
+        }
+        if (frozen) ImGui.PopStyleColor();
+
+        DrawNodeSeparator(w);
+        RenderParamSlider(sf, SpectralFreezeModule.ParamBlur, w, ref commitUndo);
+        RenderParamSlider(sf, SpectralFreezeModule.ParamMorphAb, w, ref commitUndo);
+        RenderParamSlider(sf, SpectralFreezeModule.ParamBinShift, w, ref commitUndo);
+        RenderParamSlider(sf, SpectralFreezeModule.ParamTilt, w, ref commitUndo);
+        RenderParamSlider(sf, SpectralFreezeModule.ParamStereoWidth, w, ref commitUndo);
+        RenderParamSlider(sf, SpectralFreezeModule.ParamMix, w, ref commitUndo);
+    }
+
+    private static void RenderGlitchStutter(GlitchStutterModule gs, ref bool commitUndo)
+    {
+        const float w = 235f;
+        SpectralPackWidgets.DrawGlitchPlayheadBar(gs, w);
+
+        bool active = gs.IsStuttering;
+        if (active) ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.84f, 0.24f, 0.24f, 1f));
+        ImGui.Button("HOLD STUTTER", new Vector2(148f, 0f));
+        gs.SetManualHold(ImGui.IsItemActive());
+        if (active) ImGui.PopStyleColor();
+
+        ImGui.SameLine(0f, 6f);
+        bool latched = gs.IsManualLatched;
+        if (latched) ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.78f, 0.45f, 0.14f, 1f));
+        if (ImGui.Button(latched ? "LATCHED" : "Latch", new Vector2(81f, 0f)))
+        {
+            gs.ToggleManualLatch();
+        }
+        if (latched) ImGui.PopStyleColor();
+
+        DrawNodeSeparator(w);
+        RenderParamEnum(gs, GlitchStutterModule.ParamMode, w, ref commitUndo);
+        RenderParamEnum(gs, GlitchStutterModule.ParamDivision, w, ref commitUndo);
+        RenderParamSlider(gs, GlitchStutterModule.ParamBpm, w, ref commitUndo);
+        RenderParamSlider(gs, GlitchStutterModule.ParamAutoChance, w, ref commitUndo);
+        RenderParamSlider(gs, GlitchStutterModule.ParamPitchStep, w, ref commitUndo);
+        RenderParamSlider(gs, GlitchStutterModule.ParamGateDuty, w, ref commitUndo);
+        RenderParamSlider(gs, GlitchStutterModule.ParamFilterSweep, w, ref commitUndo);
+        RenderParamSlider(gs, GlitchStutterModule.ParamMix, w, ref commitUndo);
+    }
+
+    private static void RenderMultibandOtt(MultibandOttModule ott, ref bool commitUndo)
+    {
+        const float w = 245f;
+        SpectralPackWidgets.DrawMultibandOttMeters(ott, w, 68f);
+        DrawNodeSeparator(w);
+        RenderParamSlider(ott, MultibandOttModule.ParamDepth, w, ref commitUndo);
+        RenderParamSlider(ott, MultibandOttModule.ParamTimeScale, w, ref commitUndo);
+        RenderParamSlider(ott, MultibandOttModule.ParamUpwardAmt, w, ref commitUndo);
+        RenderParamSlider(ott, MultibandOttModule.ParamDownwardAmt, w, ref commitUndo);
+        DrawNodeSeparator(w);
+        RenderParamSlider(ott, MultibandOttModule.ParamLowGainDb, w, ref commitUndo);
+        RenderParamSlider(ott, MultibandOttModule.ParamMidGainDb, w, ref commitUndo);
+        RenderParamSlider(ott, MultibandOttModule.ParamHighGainDb, w, ref commitUndo);
+        RenderParamSlider(ott, MultibandOttModule.ParamInGainDb, w, ref commitUndo);
+        RenderParamSlider(ott, MultibandOttModule.ParamLowMidHz, w, ref commitUndo);
+        RenderParamSlider(ott, MultibandOttModule.ParamMidHighHz, w, ref commitUndo);
+    }
+
+    private static void RenderVowelFilter(VowelFormantFilterModule vf, ref bool commitUndo)
+    {
+        const float w = 235f;
+        SpectralPackWidgets.DrawInteractiveVowelPad(vf, w, 92f, out bool padCommit);
+        if (padCommit) commitUndo = true;
+
+        // Quick 1-click vowel preset buttons (I / E / A / O / U)
+        ReadOnlySpan<char> vowels = ['I', 'E', 'A', 'O', 'U'];
+        for (int i = 0; i < vowels.Length; i++)
+        {
+            if (i > 0) ImGui.SameLine(0f, 4f);
+            if (ImGui.Button($"{vowels[i]}##vw{i}", new Vector2(43.8f, 0f)))
+            {
+                vf.SetVowelPreset(vowels[i]);
+                commitUndo = true;
+            }
+        }
+
+        DrawNodeSeparator(w);
+        RenderParamSlider(vf, VowelFormantFilterModule.ParamVowelX, w, ref commitUndo);
+        RenderParamSlider(vf, VowelFormantFilterModule.ParamVowelY, w, ref commitUndo);
+        RenderParamSlider(vf, VowelFormantFilterModule.ParamFormantShift, w, ref commitUndo);
+        RenderParamSlider(vf, VowelFormantFilterModule.ParamResonance, w, ref commitUndo);
+        RenderParamSlider(vf, VowelFormantFilterModule.ParamDrive, w, ref commitUndo);
+        RenderParamSlider(vf, VowelFormantFilterModule.ParamStereoSpread, w, ref commitUndo);
+        RenderParamSlider(vf, VowelFormantFilterModule.ParamMix, w, ref commitUndo);
+    }
+
+    private static void RenderBinaural3D(Binaural3DPannerModule b3d, ref bool commitUndo)
+    {
+        const float w = 235f;
+        SpectralPackWidgets.DrawInteractiveBinauralRadar(b3d, w, 128f, out bool radarCommit);
+        if (radarCommit) commitUndo = true;
+
+        DrawNodeSeparator(w);
+        RenderParamSlider(b3d, Binaural3DPannerModule.ParamAzimuthDeg, w, ref commitUndo);
+        RenderParamSlider(b3d, Binaural3DPannerModule.ParamElevationDeg, w, ref commitUndo);
+        RenderParamSlider(b3d, Binaural3DPannerModule.ParamDistanceM, w, ref commitUndo);
+        RenderParamSlider(b3d, Binaural3DPannerModule.ParamOrbitHz, w, ref commitUndo);
+        RenderParamSlider(b3d, Binaural3DPannerModule.ParamHeadShadow, w, ref commitUndo);
+        RenderParamSlider(b3d, Binaural3DPannerModule.ParamRoomCue, w, ref commitUndo);
+        RenderParamSlider(b3d, Binaural3DPannerModule.ParamOutputDb, w, ref commitUndo);
+    }
+
+    private static void RenderMidiOut(MidiOutModule mo, AppController controller, ref bool commitUndo)
+    {
+        const float w = 245f;
+        ExternalPackWidgets.DrawMidiOutActivityBar(mo, w);
+
+        string curDev = Truncate(mo.MidiDeviceName, 24);
+        ImGui.SetNextItemWidth(w - 30f);
+        if (ImGui.BeginCombo("##midi_out_dev", curDev))
+        {
+            if (ImGui.Selectable("None (Disconnected)", mo.MidiDeviceIndex < 0))
+            {
+                controller.ConnectMidiOut(mo, -1);
+                commitUndo = true;
+            }
+            foreach (MidiDeviceInfo dev in controller.MidiOutputDevices)
+            {
+                if (ImGui.Selectable($"{dev.ProductName}##mo_{dev.DeviceIndex}", mo.MidiDeviceIndex == dev.DeviceIndex))
+                {
+                    controller.ConnectMidiOut(mo, dev.DeviceIndex);
+                    commitUndo = true;
+                }
+            }
+            ImGui.EndCombo();
+        }
+        ImGui.SameLine(0f, 4f);
+        if (ImGui.Button("R##moref", new Vector2(26f, 0f)))
+        {
+            controller.RefreshAudioDevices();
+        }
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Refresh Windows MIDI Output ports");
+
+        float halfW = (w - 4f) * 0.5f;
+        if (ImGui.Button("Test Note (C4)", new Vector2(halfW, 0f)))
+        {
+            mo.TriggerTestNote(60, 104);
+        }
+        ImGui.SameLine(0f, 4f);
+        ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.65f, 0.22f, 0.22f, 1f));
+        if (ImGui.Button("Panic / All Off", new Vector2(halfW, 0f)))
+        {
+            mo.Panic();
+        }
+        ImGui.PopStyleColor();
+
+        DrawNodeSeparator(w);
+
+        RenderParamSlider(mo, MidiOutModule.ParamChannel, w, ref commitUndo);
+        RenderParamSlider(mo, MidiOutModule.ParamOctave, w, ref commitUndo);
+        RenderParamSlider(mo, MidiOutModule.ParamCcANum, w, ref commitUndo);
+        RenderParamSlider(mo, MidiOutModule.ParamCcBNum, w, ref commitUndo);
+        RenderParamSlider(mo, MidiOutModule.ParamCcRateHz, w, ref commitUndo);
+        RenderParamSlider(mo, MidiOutModule.ParamGateThresh, w, ref commitUndo);
+
+        RenderParamCheckbox(mo, MidiOutModule.ParamSendClock, ref commitUndo);
+        ImGui.SameLine(0f, 8f);
+        RenderParamCheckbox(mo, MidiOutModule.ParamCcBipolar, ref commitUndo);
+
+        if (!string.IsNullOrEmpty(mo.StatusError))
+        {
+            ImGui.TextColored(new Vector4(1f, 0.45f, 0.45f, 1f), Truncate(mo.StatusError, 34));
+        }
+    }
+
+    private static void RenderOscBridge(OscBridgeModule osc, AppController controller, ref bool commitUndo)
+    {
+        const float w = 275f;
+        ExternalPackWidgets.DrawOscStatusAndMeters(osc, w);
+
+        bool running = osc.IsNetworkRunning;
+        if (running)
+        {
+            ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.18f, 0.56f, 0.34f, 1f));
+            if (ImGui.Button($"Stop UDP (Port {osc.BoundListenPort})", new Vector2(w - 78f, 0f)))
+            {
+                osc.StopNetwork();
+                controller.SetStatus("OSC UDP Bridge stopped.");
+            }
+            ImGui.PopStyleColor();
+        }
+        else
+        {
+            if (ImGui.Button("Start OSC UDP Bridge", new Vector2(w - 78f, 0f)))
+            {
+                if (osc.StartNetwork(out string? err))
+                {
+                    controller.SetStatus($"OSC listening on UDP :{osc.BoundListenPort} -> {osc.TargetHost}:{osc.TargetPort}");
+                }
+                else
+                {
+                    controller.SetStatus($"OSC start failed: {err}");
+                }
+            }
+        }
+        ImGui.SameLine(0f, 4f);
+        if (ImGui.Button("Ping", new Vector2(74f, 0f)))
+        {
+            if (osc.SendTestPing(out string? err))
+            {
+                controller.SetStatus($"Sent /mar/ping -> {osc.TargetHost}:{osc.TargetPort}");
+            }
+            else
+            {
+                controller.SetStatus($"OSC ping failed: {err}");
+            }
+        }
+
+        int listenPort = osc.ListenPort;
+        ImGui.SetNextItemWidth(76f);
+        if (ImGui.InputInt("RX##osclp", ref listenPort, 0, 0))
+        {
+            osc.ListenPort = Math.Clamp(listenPort, 1024, 65535);
+            commitUndo = true;
+        }
+        ImGui.SameLine(0f, 6f);
+        string host = osc.TargetHost;
+        ImGui.SetNextItemWidth(100f);
+        if (ImGui.InputText("##oschost", ref host, 64))
+        {
+            osc.TargetHost = host;
+            commitUndo = true;
+        }
+        ImGui.SameLine(0f, 4f);
+        int targetPort = osc.TargetPort;
+        ImGui.SetNextItemWidth(58f);
+        if (ImGui.InputInt("##osctp", ref targetPort, 0, 0))
+        {
+            osc.TargetPort = Math.Clamp(targetPort, 1, 65535);
+            commitUndo = true;
+        }
+
+        if (ImGui.TreeNode("OSC Addresses (In 1-4 / Out 1-4)"))
+        {
+            for (int c = 0; c < OscBridgeModule.ChannelCount; c++)
+            {
+                string inAddr = osc.GetInAddress(c);
+                ImGui.SetNextItemWidth(w - 50f);
+                if (ImGui.InputText($"In{c + 1}##oscin{c}", ref inAddr, 64))
+                {
+                    osc.SetInAddress(c, inAddr);
+                    commitUndo = true;
+                }
+            }
+            for (int c = 0; c < OscBridgeModule.ChannelCount; c++)
+            {
+                string outAddr = osc.GetOutAddress(c);
+                ImGui.SetNextItemWidth(w - 50f);
+                if (ImGui.InputText($"Out{c + 1}##oscout{c}", ref outAddr, 64))
+                {
+                    osc.SetOutAddress(c, outAddr);
+                    commitUndo = true;
+                }
+            }
+            ImGui.TreePop();
+        }
+
+        DrawNodeSeparator(w);
+
+        RenderParamSlider(osc, OscBridgeModule.ParamSendRateHz, w, ref commitUndo);
+        RenderParamSlider(osc, OscBridgeModule.ParamSmoothMs, w, ref commitUndo);
+        RenderParamCheckbox(osc, OscBridgeModule.ParamTxEnabled, ref commitUndo);
+        RenderParamCheckbox(osc, OscBridgeModule.ParamRemoteParams, ref commitUndo);
+
+        if (!string.IsNullOrEmpty(osc.StatusError))
+        {
+            ImGui.TextColored(new Vector4(1f, 0.45f, 0.45f, 1f), Truncate(osc.StatusError, 38));
+        }
+    }
+
+    private static void RenderClapHost(ClapPluginHostModule host, AppController controller, ref bool commitUndo)
+    {
+        const float w = 285f;
+        const string clapFilter = "CLAP Audio Plugins (*.clap)\0*.clap\0All Files (*.*)\0*.*\0\0";
+
+        ExternalPackWidgets.DrawClapHostBanner(host, w);
+
+        if (ImGui.Button("Browse .clap...", new Vector2(104f, 0f)))
+        {
+            string? file = NativeFileDialog.OpenFile("Load CLAP Audio Plugin", clapFilter);
+            if (!string.IsNullOrWhiteSpace(file))
+            {
+                if (host.LoadPluginFile(file))
+                {
+                    controller.SetStatus($"Loaded CLAP: {host.LoadedDescriptor?.Name ?? Path.GetFileName(file)}");
+                    commitUndo = true;
+                }
+                else
+                {
+                    controller.SetStatus($"CLAP load failed: {host.StatusError}");
+                }
+            }
+        }
+        ImGui.SameLine(0f, 4f);
+        if (ImGui.Button("Scan", new Vector2(48f, 0f)))
+        {
+            controller.ScanInstalledClapPlugins();
+        }
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Scan %CommonProgramFiles%\\CLAP & %LocalAppData%\\Programs\\Common\\CLAP");
+
+        ImGui.SameLine(0f, 4f);
+        if (host.SupportsNativeGui)
+        {
+            bool guiOpen = host.IsNativeGuiOpen;
+            if (guiOpen) ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.18f, 0.56f, 0.34f, 1f));
+            if (ImGui.Button(guiOpen ? "Close UI" : "Open UI", new Vector2(74f, 0f)))
+            {
+                string title = host.LoadedDescriptor?.Name ?? "CLAP Plugin";
+                host.ToggleNativeGui(title);
+            }
+            if (guiOpen) ImGui.PopStyleColor();
+        }
+        else
+        {
+            ImGui.BeginDisabled();
+            ImGui.Button("No GUI", new Vector2(74f, 0f));
+            ImGui.EndDisabled();
+        }
+
+        ImGui.SameLine(0f, 4f);
+        if (ImGui.Button("Eject", new Vector2(47f, 0f)) && host.HasPlugin)
+        {
+            host.UnloadPlugin();
+            commitUndo = true;
+        }
+
+        IReadOnlyList<ClapPluginDescriptorInfo> catalog = controller.InstalledClapPlugins;
+        if (catalog.Count > 0)
+        {
+            string curLabel = host.LoadedDescriptor?.Name ?? $"Select Installed CLAP ({catalog.Count})...";
+            ImGui.SetNextItemWidth(w);
+            if (ImGui.BeginCombo("##clap_cat", Truncate(curLabel, 34)))
+            {
+                for (int i = 0; i < catalog.Count; i++)
+                {
+                    ClapPluginDescriptorInfo item = catalog[i];
+                    bool selected = string.Equals(host.LoadedPluginId, item.PluginId, StringComparison.Ordinal);
+                    string lbl = string.IsNullOrWhiteSpace(item.Vendor)
+                        ? $"{item.Name}##cc{i}"
+                        : $"{item.Name} ({item.Vendor})##cc{i}";
+                    if (ImGui.Selectable(lbl, selected))
+                    {
+                        if (host.LoadPluginFile(item.FilePath, item.PluginId))
+                        {
+                            controller.SetStatus($"Loaded CLAP: {item.Name}");
+                            commitUndo = true;
+                        }
+                        else
+                        {
+                            controller.SetStatus($"CLAP load failed: {host.StatusError}");
+                        }
+                    }
+                }
+                ImGui.EndCombo();
+            }
+        }
+
+        DrawNodeSeparator(w);
+
+        RenderParamSlider(host, ClapPluginHostModule.ParamInGainDb, w, ref commitUndo);
+        RenderParamSlider(host, ClapPluginHostModule.ParamOutGainDb, w, ref commitUndo);
+        RenderParamSlider(host, ClapPluginHostModule.ParamMix, w, ref commitUndo);
+
+        IReadOnlyList<ClapParameterDescriptor> pList = host.PluginParameters;
+        if (pList.Count > 0)
+        {
+            DrawNodeSeparator(w);
+
+            if (ImGui.TreeNode($"CV Modulation Targets ({ClapPluginHostModule.ModSlotCount})"))
+            {
+                for (int s = 0; s < ClapPluginHostModule.ModSlotCount; s++)
+                {
+                    int curIdx = host.GetModTargetParamIndex(s);
+                    string preview = (uint)curIdx < (uint)pList.Count ? Truncate(pList[curIdx].Name, 22) : "(None)";
+                    ImGui.SetNextItemWidth(w - 18f);
+                    if (ImGui.BeginCombo($"##cmod_{s}", $"CV{s + 1}: {preview}"))
+                    {
+                        if (ImGui.Selectable("(None)", curIdx < 0))
+                        {
+                            host.SetModTargetParamIndex(s, -1);
+                            commitUndo = true;
+                        }
+                        for (int p = 0; p < pList.Count; p++)
+                        {
+                            if (pList[p].IsReadOnly) continue;
+                            if (ImGui.Selectable($"{pList[p].Name}##cm{s}_{p}", p == curIdx))
+                            {
+                                host.SetModTargetParamIndex(s, p);
+                                commitUndo = true;
+                            }
+                        }
+                        ImGui.EndCombo();
+                    }
+                    RenderParamSlider(host, ClapPluginHostModule.ParamModDepth1 + s, w - 18f, ref commitUndo);
+                }
+                ImGui.TreePop();
+            }
+
+            if (ImGui.TreeNode($"Plugin Parameters ({pList.Count})"))
+            {
+                _clapParamSearchByNode.TryGetValue(host.Id, out string? filter);
+                filter ??= string.Empty;
+                ImGui.SetNextItemWidth(w - 18f);
+                if (ImGui.InputTextWithHint("##clap_flt", "Filter params...", ref filter, 48))
+                {
+                    _clapParamSearchByNode[host.Id] = filter;
+                }
+
+                float listH = MathF.Min(160f, MathF.Max(46f, pList.Count * 24f));
+                if (ImGui.BeginChild("##clap_plist", new Vector2(w - 12f, listH), ImGuiChildFlags.Borders))
+                {
+                    int shown = 0;
+                    for (int i = 0; i < pList.Count && shown < 64; i++)
+                    {
+                        ClapParameterDescriptor pd = pList[i];
+                        if (!string.IsNullOrEmpty(filter) &&
+                            !pd.Name.Contains(filter, StringComparison.OrdinalIgnoreCase) &&
+                            !pd.ModulePath.Contains(filter, StringComparison.OrdinalIgnoreCase))
+                        {
+                            continue;
+                        }
+
+                        shown++;
+                        float cur = (float)host.GetPluginParameterValue(pd.Id);
+                        float min = (float)pd.MinValue;
+                        float max = (float)pd.MaxValue;
+                        string formatted = host.FormatPluginParameterValue(pd.Id, cur);
+                        ImGui.SetNextItemWidth(w - 34f);
+                        if (ImGui.SliderFloat($"##cp_{pd.Id}", ref cur, min, max, $"{Truncate(pd.Name, 16)}: {formatted}", ImGuiSliderFlags.NoInput))
+                        {
+                            double next = pd.IsStepped ? Math.Round(cur) : cur;
+                            host.SetPluginParameterValue(pd.Id, next);
+                        }
+                        if (ImGui.IsItemDeactivatedAfterEdit()) commitUndo = true;
+                    }
+                }
+                ImGui.EndChild();
+                ImGui.TreePop();
+            }
+        }
+
+        if (!string.IsNullOrEmpty(host.StatusError))
+        {
+            ImGui.TextColored(new Vector4(1f, 0.45f, 0.45f, 1f), Truncate(host.StatusError, 38));
+        }
+
+        MeterWidgets.DrawStereoHorizontalMeter(host.MeterPeakLeft, host.MeterPeakRight, w);
     }
 
     private static void RenderModalResonator(ModalResonatorModule modal, ref bool commitUndo)

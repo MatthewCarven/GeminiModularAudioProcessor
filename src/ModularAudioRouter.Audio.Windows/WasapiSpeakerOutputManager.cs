@@ -58,7 +58,7 @@ public sealed class WasapiSpeakerOutputSession : IDisposable
     {
         _module = module;
         _engineSampleRate = engineSampleRate;
-        _latencyMs = Math.Clamp(latencyMs, 10, 200);
+        _latencyMs = Math.Clamp(latencyMs, 3, 200);
         _isMasterMuted = isMasterMuted;
     }
 
@@ -106,6 +106,7 @@ public sealed class WasapiSpeakerOutputSession : IDisposable
             WasapiPlayer player = new WasapiPlayerBuilder()
                 .WithDevice(device)
                 .WithSharedMode()
+                .WithLowLatency(required: false)
                 .WithEventSync()
                 .WithLatency(_latencyMs)
                 .WithMmcssThreadPriority("Pro Audio")
