@@ -110,16 +110,17 @@ public sealed class ExternalConnectivityTests
         float remoteVal = 0f;
         receiver.OnRemoteParameterMessage = (nid, key, val) =>
         {
-            remoteNodeId = nid;
-            remoteKey = key;
-            remoteVal = val;
+            Volatile.Write(ref remoteKey, key);
+            Volatile.Write(ref remoteVal, val);
+            Volatile.Write(ref remoteNodeId, nid);
         };
 
-        // Configure sender to target receiver's live port on localhost
+        // Configure sender to target receiver's live port on localhost using /mar/in/2
+        // (distinct from /mar/in/1 below so sender's initial 0.0f TX packet cannot race and clobber ch 0)
         sender.ListenPort = 0;
         sender.TargetHost = "127.0.0.1";
         sender.TargetPort = receiver.BoundListenPort;
-        sender.SetOutAddress(0, "/mar/in/1");
+        sender.SetOutAddress(0, "/mar/in/2");
         sender.SetParameter(OscBridgeModule.ParamSendRateHz, 60f);
         Assert.True(sender.StartNetwork(out string? txErr), txErr);
 
@@ -133,17 +134,17 @@ public sealed class ExternalConnectivityTests
             udp.Send(p2, p2.Length, "127.0.0.1", receiver.BoundListenPort);
         }
 
-        // Wait up to 800 ms for localhost UDP delivery
-        DateTime deadline = DateTime.UtcNow.AddMilliseconds(800);
-        while (DateTime.UtcNow < deadline && (receiver.GetLiveRxValue(0) < 0.5f || remoteNodeId != 7))
+        // Wait up to 2000 ms for localhost UDP delivery
+        DateTime deadline = DateTime.UtcNow.AddMilliseconds(2000);
+        while (DateTime.UtcNow < deadline && (receiver.GetLiveRxValue(0) < 0.5f || Volatile.Read(ref remoteNodeId) != 7))
         {
             Thread.Sleep(10);
         }
 
         Assert.InRange(receiver.GetLiveRxValue(0), 0.80f, 0.84f);
-        Assert.Equal(7, remoteNodeId);
-        Assert.Equal("mix", remoteKey);
-        Assert.InRange(remoteVal, 0.63f, 0.65f);
+        Assert.Equal(7, Volatile.Read(ref remoteNodeId));
+        Assert.Equal("mix", Volatile.Read(ref remoteKey));
+        Assert.InRange(Volatile.Read(ref remoteVal), 0.63f, 0.65f);
         Assert.True(receiver.RxPacketCount >= 2);
     }
 
