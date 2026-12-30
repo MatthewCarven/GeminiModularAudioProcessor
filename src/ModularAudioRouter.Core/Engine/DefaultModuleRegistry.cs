@@ -307,6 +307,11 @@ public static class DefaultModuleRegistry
             id => new VocalStripModule(id)));
 
         registry.Register(new ModuleRegistration(
+            "cursed_vocal_trainer", "Cursed Vocal Trainer (DAF)", ModuleCategory.Effect,
+            "Delayed Auditory Feedback (SpeechJammer) & pitch-reflex vocal trainer with progressive exposure auto-ramp, organic delay drift, singing Immunity CV, and ear-safety ceiling.",
+            id => new CursedVocalTrainerModule(id)));
+
+        registry.Register(new ModuleRegistration(
             "convolution_reverb", "Convolution Reverb (IR)", ModuleCategory.Effect,
             "Real-time FFT partitioned stereo convolution reverb with 5 handcrafted studio IRs (Cathedral, Plate, Room, Cavern, 4x12 Cab) + custom .wav IR loader.",
             id => new ConvolutionReverbModule(id)));

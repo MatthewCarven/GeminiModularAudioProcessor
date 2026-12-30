@@ -245,4 +245,91 @@ public static class VocalPackWidgets
 
         dl.AddRect(origin, max, gate ? PatchTheme.MeterGreen : PatchTheme.MeterBorder, 3f);
     }
+
+    public static void DrawCursedVocalDisplay(CursedVocalTrainerModule trainer, float width, float height = 76f)
+    {
+        bool singing = trainer.LiveIsSinging;
+        float delayMs = trainer.LiveDelayMs;
+        float detuneCt = trainer.LiveDetuneCents;
+        float mix = Math.Clamp(trainer.LiveExposureMix, 0f, 1f);
+        float streakSec = trainer.LiveStreakSeconds;
+        float immunity = Math.Clamp(trainer.LiveImmunity, 0f, 1f);
+
+        Vector2 origin = ImGui.GetCursorScreenPos();
+        ImGui.Dummy(new Vector2(width, height));
+
+        ImDrawListPtr dl = ImGui.GetWindowDrawList();
+        Vector2 max = origin + new Vector2(width, height);
+        dl.AddRectFilled(origin, max, PatchTheme.ScopeBg, 3f);
+
+        // Top status strip: LED + live DAF delay, pitch reflex detune, and streak
+        uint ledCol = !singing
+            ? 0xFF5A6270u
+            : immunity >= 0.85f ? PatchTheme.MeterGreen : 0xFFE050E8u;
+        dl.AddCircleFilled(new Vector2(origin.X + 9f, origin.Y + 10f), 4f, ledCol);
+
+        string header = singing
+            ? $"DAF {delayMs:0}ms | {detuneCt:+0;-0;0}ct | {streakSec:0.0}s"
+            : $"HEADPHONES ONLY | {delayMs:0}ms DAF";
+        dl.AddText(new Vector2(origin.X + 18f, origin.Y + 3f), singing ? 0xFFF2F5FAu : 0xFF9EA8BAu, header);
+
+        // Middle: Real-time Dry Voice (cyan) vs Delayed Ghost Voice (cursed magenta/amber) syllable collision trace
+        float gx0 = origin.X + 5f;
+        float gw = width - 10f;
+        float gy0 = origin.Y + 21f;
+        float gh = 29f;
+        float gy1 = gy0 + gh;
+        dl.AddRectFilled(new Vector2(gx0, gy0), new Vector2(gx0 + gw, gy1), PatchTheme.MeterBg, 2f);
+
+        Span<float> dryBins = stackalloc float[CursedVocalTrainerModule.TimelineBins];
+        Span<float> ghostBins = stackalloc float[CursedVocalTrainerModule.TimelineBins];
+        trainer.CopyTimeline(dryBins, ghostBins);
+
+        float binW = gw / CursedVocalTrainerModule.TimelineBins;
+        for (int i = 0; i < CursedVocalTrainerModule.TimelineBins; i++)
+        {
+            float bx = gx0 + i * binW;
+            float dryH = dryBins[i] * (gh - 2f);
+            float ghostH = ghostBins[i] * (gh - 2f);
+
+            if (dryH > 0.8f)
+            {
+                dl.AddRectFilled(
+                    new Vector2(bx + 0.5f, gy1 - 1f - dryH),
+                    new Vector2(bx + MathF.Max(1.5f, binW - 0.5f), gy1 - 1f),
+                    0xAA55D8FFu);
+            }
+            if (ghostH > 0.8f)
+            {
+                dl.AddRectFilled(
+                    new Vector2(bx + 0.5f, gy1 - 1f - ghostH),
+                    new Vector2(bx + MathF.Max(1.5f, binW - 0.5f), gy1 - 1f),
+                    0xB8E052E8u);
+            }
+        }
+
+        // Bottom dual bars: Exposure Mix % (left) and Immunity Streak % (right)
+        float barY = gy1 + 5f;
+        float barH = 15f;
+        float halfW = (gw - 6f) * 0.5f;
+
+        dl.AddRectFilled(new Vector2(gx0, barY), new Vector2(gx0 + halfW, barY + barH), PatchTheme.MeterBg, 2f);
+        if (mix > 0.01f)
+        {
+            dl.AddRectFilled(new Vector2(gx0 + 1f, barY + 1f), new Vector2(gx0 + 1f + (halfW - 2f) * mix, barY + barH - 1f), 0xCC9844DDu, 1.5f);
+        }
+        dl.AddText(new Vector2(gx0 + 4f, barY + 1f), 0xFFF0F4FAu, $"CURSE {(int)(mix * 100)}%");
+
+        float rx0 = gx0 + halfW + 6f;
+        dl.AddRectFilled(new Vector2(rx0, barY), new Vector2(rx0 + halfW, barY + barH), PatchTheme.MeterBg, 2f);
+        if (immunity > 0.01f)
+        {
+            uint immCol = immunity >= 0.85f ? PatchTheme.MeterGreen : PatchTheme.ScopeAudioTrace;
+            dl.AddRectFilled(new Vector2(rx0 + 1f, barY + 1f), new Vector2(rx0 + 1f + (halfW - 2f) * immunity, barY + barH - 1f), immCol, 1.5f);
+        }
+        dl.AddText(new Vector2(rx0 + 4f, barY + 1f), 0xFFF0F4FAu, $"IMMUNE {(int)(immunity * 100)}%");
+
+        uint borderCol = singing ? (immunity >= 0.85f ? PatchTheme.MeterGreen : 0xFFC058D8u) : PatchTheme.MeterBorder;
+        dl.AddRect(origin, max, borderCol, 3f);
+    }
 }

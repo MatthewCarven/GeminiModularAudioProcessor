@@ -287,6 +287,93 @@ public sealed class VocalAndKaraokePackTests
         Assert.InRange(pitchProbe.LastValue, 0.97f, 1.03f);
     }
 
+    [Fact]
+    public void CursedVocalTrainerDelaysGhostVoiceTracksImmunityAndRespectsEarSafetyCeiling()
+    {
+        const int sr = 48000;
+        const int bs = 256;
+        using var engine = new AudioEngine(sr, bs);
+
+        var src = new StereoSineSource(1) { FreqHz = 260.0, LeftAmp = 0.55f, RightAmp = 0.55f };
+        var trainer = new CursedVocalTrainerModule(2);
+        trainer.SetParameter(CursedVocalTrainerModule.ParamMode, (float)CursedVocalMode.CleanDaf);
+        trainer.SetParameter(CursedVocalTrainerModule.ParamDelayMs, 180f);
+        trainer.SetParameter(CursedVocalTrainerModule.ParamExposureMix, 1.0f);
+        trainer.SetParameter(CursedVocalTrainerModule.ParamCurseDrift, 0.0f);
+        trainer.SetParameter(CursedVocalTrainerModule.ParamDetuneCents, 0.0f);
+        trainer.SetParameter(CursedVocalTrainerModule.ParamSafetyCeilingDb, -6.0f); // ~0.501 linear ceiling
+        trainer.Reset(); // snap smoothers to test initial state (100% wet, 180 ms)
+
+        var mixSink = new AudioCaptureSink(3);
+        var ghostSink = new AudioCaptureSink(4);
+        var envProbe = new CvProbeSink(5);
+        var immProbe = new CvProbeSink(6);
+
+        engine.Graph.AddNode(src, Vector2.Zero);
+        engine.Graph.AddNode(trainer, Vector2.Zero);
+        engine.Graph.AddNode(mixSink, Vector2.Zero);
+        engine.Graph.AddNode(ghostSink, Vector2.Zero);
+        engine.Graph.AddNode(envProbe, Vector2.Zero);
+        engine.Graph.AddNode(immProbe, Vector2.Zero);
+
+        engine.Graph.AddCable(1, 0, 2, CursedVocalTrainerModule.InAudio);
+        engine.Graph.AddCable(2, CursedVocalTrainerModule.OutAudio, 3, 0);
+        engine.Graph.AddCable(2, CursedVocalTrainerModule.OutGhostOnly, 4, 0);
+        engine.Graph.AddCable(2, CursedVocalTrainerModule.OutVoiceEnvCv, 5, 0);
+        engine.Graph.AddCable(2, CursedVocalTrainerModule.OutImmunityCv, 6, 0);
+        engine.RebuildGraph();
+
+        float[] master = new float[bs * 2];
+
+        // 1) First ~90 ms (17 blocks @ 5.33 ms/block): 100% wet 180 ms DAF ghost has NOT arrived yet -> near-silent!
+        mixSink.Recording = true;
+        for (int b = 0; b < 17; b++) engine.ProcessBlockInterleaved(master);
+        Assert.True(mixSink.Rms < 0.01f, $"180 ms delayed ghost should not appear within first 90 ms, got RMS={mixSink.Rms:F4}");
+
+        // 2) Continue singing past 180 ms (~450 ms total): delayed ghost voice arrives strong & stays below ear-safety ceiling!
+        float safetyCeilingLin = AudioConstants.DbToLinear(-6.0f);
+        float maxPeak = 0f;
+        for (int b = 0; b < 68; b++)
+        {
+            if (b == 25) ghostSink.Recording = true;
+            engine.ProcessBlockInterleaved(master);
+            for (int i = 0; i < bs; i++)
+            {
+                Assert.True(float.IsFinite(mixSink.LastLeft[i]));
+                Assert.True(float.IsFinite(mixSink.LastRight[i]));
+                maxPeak = MathF.Max(maxPeak, MathF.Max(MathF.Abs(mixSink.LastLeft[i]), MathF.Abs(mixSink.LastRight[i])));
+            }
+        }
+
+        Assert.True(ghostSink.Rms > 0.20f, $"Delayed ghost voice should arrive cleanly after 180 ms, got RMS={ghostSink.Rms:F4}");
+        Assert.True(maxPeak <= safetyCeilingLin + 0.01f, $"Ear safety ceiling violated: peak={maxPeak:F3} > ceiling={safetyCeilingLin:F3}");
+        Assert.True(trainer.LiveIsSinging);
+        Assert.True(envProbe.LastValue > 0.5f);
+        Assert.True(immProbe.LastValue > 0.02f, $"Expected Immunity CV to rise while singing continuously, got {immProbe.LastValue:F4}");
+
+        // 3) Exercise all 4 presets + Full Cursed Chaos mode (dual stereo + pitch reflex + monitor tone + feedback)
+        foreach (CursedVocalPreset preset in Enum.GetValues<CursedVocalPreset>())
+        {
+            trainer.ApplyPreset(preset);
+            for (int b = 0; b < 15; b++)
+            {
+                engine.ProcessBlockInterleaved(master);
+                for (int i = 0; i < bs; i++)
+                {
+                    Assert.True(float.IsFinite(mixSink.LastLeft[i]));
+                    Assert.True(float.IsFinite(mixSink.LastRight[i]));
+                    Assert.True(float.IsFinite(ghostSink.LastLeft[i]));
+                    Assert.True(float.IsFinite(ghostSink.LastRight[i]));
+                }
+            }
+        }
+
+        // 4) ResetStreak zeroes live streak immediately
+        trainer.ResetStreak();
+        Assert.Equal(0f, trainer.LiveStreakSeconds);
+        Assert.Equal(0f, trainer.LiveImmunity);
+    }
+
     private static (float BackingRms, float VocalExtractRms) RunKaraokeCase(double freqHz, float leftAmp, float rightAmp)
     {
         const int sr = 48000;

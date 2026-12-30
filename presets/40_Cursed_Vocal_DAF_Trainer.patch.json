@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "sampleRate": 48000,
+  "blockSize": 256,
+  "nodes": [
+    {
+      "id": 1,
+      "typeId": "sticky_note",
+      "customLabel": "Cursed Vocal Trainer (Headphones Only!)",
+      "x": 30,
+      "y": 20,
+      "bypassed": false,
+      "parameters": {},
+      "customState": {
+        "text": "WEAR CLOSED-BACK HEADPHONES (not speakers)!\n- Click Start Capture on Mic Input, then sing or read aloud.\n- Brickwall Limiter lifts your voice & sends GR Env CV to Curse/Mix CV.\n- Start with [Warmup] (gentle auto-ramp), then try [Laggy], [Jammer], or [Cursed]!\n- Keep singing without freezing to fill the IMMUNE bar to 100%.",
+        "color": "Violet"
+      }
+    },
+    {
+      "id": 2,
+      "typeId": "audio_input",
+      "customLabel": "Singer Mic (Headphones Only)",
+      "x": 30,
+      "y": 215,
+      "bypassed": false,
+      "parameters": {
+        "gain_db": 3.5,
+        "mute": 0
+      }
+    },
+    {
+      "id": 3,
+      "typeId": "brickwall_limiter",
+      "customLabel": "Voice Lift + GR Sensor",
+      "x": 310,
+      "y": 215,
+      "bypassed": false,
+      "parameters": {
+        "drive_db": 5.0,
+        "ceiling_db": -0.3,
+        "lookahead_ms": 4.0,
+        "release_ms": 120.0,
+        "auto_release": 1
+      }
+    },
+    {
+      "id": 4,
+      "typeId": "cursed_vocal_trainer",
+      "customLabel": "Cursed Vocal Trainer (DAF)",
+      "x": 605,
+      "y": 140,
+      "bypassed": false,
+      "parameters": {
+        "mode": 0,
+        "delay_ms": 180.0,
+        "exposure_mix": 0.72,
+        "curse_drift": 0.22,
+        "detune_cents": 0.0,
+        "feedback": 0.0,
+        "auto_ramp_sec": 15.0,
+        "tone_tilt": 0.15,
+        "safety_db": -1.5
+      }
+    },
+    {
+      "id": 5,
+      "typeId": "playlist_deck",
+      "customLabel": "Optional Practice Backing Track",
+      "x": 310,
+      "y": 500,
+      "bypassed": false,
+      "parameters": {
+        "gain_db": -6.0
+      }
+    },
+    {
+      "id": 6,
+      "typeId": "mixer",
+      "customLabel": "Headphone Trainer Mixer",
+      "x": 930,
+      "y": 215,
+      "bypassed": false,
+      "parameters": {
+        "ch1_gain_db": 0.0,
+        "ch1_pan": 0.0,
+        "ch1_mute": 0,
+        "ch1_solo": 0,
+        "ch2_gain_db": -4.0,
+        "ch2_pan": 0.0,
+        "ch2_mute": 0,
+        "ch2_solo": 0,
+        "ch3_gain_db": -60.0,
+        "ch3_pan": 0.0,
+        "ch3_mute": 1,
+        "ch3_solo": 0,
+        "ch4_gain_db": -60.0,
+        "ch4_pan": 0.0,
+        "ch4_mute": 1,
+        "ch4_solo": 0,
+        "master_gain_db": 0.0
+      }
+    },
+    {
+      "id": 7,
+      "typeId": "meter_scope",
+      "customLabel": "Voice & Immunity Scope",
+      "x": 930,
+      "y": 500,
+      "bypassed": false,
+      "parameters": {}
+    },
+    {
+      "id": 8,
+      "typeId": "speaker_out",
+      "customLabel": "Closed-Back Headphones Out",
+      "x": 1265,
+      "y": 215,
+      "bypassed": false,
+      "parameters": {
+        "volume_db": -4.0,
+        "mute": 0,
+        "soft_limit": 1
+      }
+    }
+  ],
+  "cables": [
+    { "id": 1, "sourceNodeId": 2, "sourcePortIndex": 0, "targetNodeId": 3, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 2, "sourceNodeId": 3, "sourcePortIndex": 0, "targetNodeId": 4, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 3, "sourceNodeId": 3, "sourcePortIndex": 1, "targetNodeId": 4, "targetPortIndex": 2, "bendPoints": [] },
+    { "id": 4, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 5, "sourceNodeId": 5, "sourcePortIndex": 0, "targetNodeId": 6, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 6, "sourceNodeId": 4, "sourcePortIndex": 0, "targetNodeId": 7, "targetPortIndex": 0, "bendPoints": [] },
+    { "id": 7, "sourceNodeId": 4, "sourcePortIndex": 3, "targetNodeId": 7, "targetPortIndex": 1, "bendPoints": [] },
+    { "id": 8, "sourceNodeId": 6, "sourcePortIndex": 0, "targetNodeId": 8, "targetPortIndex": 0, "bendPoints": [] }
+  ],
+  "looseCables": []
+}

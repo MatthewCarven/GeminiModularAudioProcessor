@@ -130,7 +130,7 @@ public sealed class EchoReverbMixerTests
     public void MixerSoloIsolatesChannelAndDefaultRegistryHasAll79Modules()
     {
         ModuleRegistry reg = DefaultModuleRegistry.Create();
-        Assert.Equal(82, reg.Registrations.Count);
+        Assert.Equal(83, reg.Registrations.Count);
 
         using var engine = new AudioEngine(48000, 256);
         var osc1 = new OscillatorModule(1);

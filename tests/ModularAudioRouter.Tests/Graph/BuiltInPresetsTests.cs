@@ -12,7 +12,7 @@ public sealed class BuiltInPresetsTests
         Assert.True(Directory.Exists(presetsDir), $"Expected presets directory at {presetsDir}");
 
         string[] presetFiles = Directory.GetFiles(presetsDir, "*.patch.json");
-        Assert.Equal(39, presetFiles.Length);
+        Assert.Equal(40, presetFiles.Length);
 
         ModuleRegistry registry = DefaultModuleRegistry.Create();
 

@@ -36,7 +36,7 @@ public static class ModuleNodeRenderers
         SequencerModule => 265f,
         SceneMorphModule => 255f,
         VocoderModule or AudioLooperModule => 250f,
-        GranularCloudModule or MultibandSplitterModule or TapeMachineModule or VocalTunerHarmonizerModule or ConvolutionReverbModule or DualFunctionGenModule or AudioToClockModule or Acid303SynthModule or MidiFilePlayerModule or SoundFontPlayerModule or SpectralFreezeModule or MultibandOttModule or MidiOutModule => 245f,
+        GranularCloudModule or MultibandSplitterModule or TapeMachineModule or VocalTunerHarmonizerModule or CursedVocalTrainerModule or ConvolutionReverbModule or DualFunctionGenModule or AudioToClockModule or Acid303SynthModule or MidiFilePlayerModule or SoundFontPlayerModule or SpectralFreezeModule or MultibandOttModule or MidiOutModule => 245f,
         ChordSynthModule or KaraokeRemoverModule or TuringMachineModule or CvLogicBernoulliModule or ModalResonatorModule or WavetableSynthModule or GlitchStutterModule or VowelFormantFilterModule or Binaural3DPannerModule => 235f,
         FileReaderModule or MeterScopeModule or DiskWriterModule or BrickwallLimiterModule or ArpeggiatorModule => 230f,
         AudioInputModule or SpeakerOutModule or StereoImagerModule or VocalStripModule => 225f,
@@ -239,6 +239,9 @@ public static class ModuleNodeRenderers
                     break;
                 case VocalStripModule vstrip:
                     RenderVocalStrip(vstrip, ref commitUndo);
+                    break;
+                case CursedVocalTrainerModule cursed:
+                    RenderCursedVocalTrainer(cursed, ref commitUndo);
                     break;
                 case VoiceToCvModule v2c:
                     RenderVoiceToCv(v2c, ref commitUndo);
@@ -1473,6 +1476,40 @@ public static class ModuleNodeRenderers
         RenderParamSlider(strip, VocalStripModule.ParamAirExciter, w, ref commitUndo);
         RenderParamSlider(strip, VocalStripModule.ParamOutputDb, w, ref commitUndo);
         MeterWidgets.DrawStereoHorizontalMeter(strip.MeterPeakLeft, strip.MeterPeakRight, w);
+    }
+
+    private static void RenderCursedVocalTrainer(CursedVocalTrainerModule trainer, ref bool commitUndo)
+    {
+        const float w = 245f;
+        RenderBypassToggle(trainer, ref commitUndo);
+        ImGui.SameLine();
+        if (ImGui.SmallButton("Reset Streak"))
+        {
+            trainer.ResetStreak();
+        }
+        VocalPackWidgets.DrawCursedVocalDisplay(trainer, w);
+
+        // One-click training stage presets (Warmup -> Laggy -> Jammer -> Cursed Boss)
+        float btnW = (w - 12f) * 0.25f;
+        if (ImGui.Button("Warmup", new Vector2(btnW, 0f))) { trainer.ApplyPreset(CursedVocalPreset.Warmup); commitUndo = true; }
+        ImGui.SameLine(0f, 4f);
+        if (ImGui.Button("Laggy", new Vector2(btnW, 0f))) { trainer.ApplyPreset(CursedVocalPreset.LaggyMonitor); commitUndo = true; }
+        ImGui.SameLine(0f, 4f);
+        if (ImGui.Button("Jammer", new Vector2(btnW, 0f))) { trainer.ApplyPreset(CursedVocalPreset.SpeechJammer); commitUndo = true; }
+        ImGui.SameLine(0f, 4f);
+        if (ImGui.Button("Cursed", new Vector2(btnW, 0f))) { trainer.ApplyPreset(CursedVocalPreset.CursedBoss); commitUndo = true; }
+
+        RenderParamEnum(trainer, CursedVocalTrainerModule.ParamMode, w, ref commitUndo);
+        RenderParamSlider(trainer, CursedVocalTrainerModule.ParamDelayMs, w, ref commitUndo);
+        RenderParamSlider(trainer, CursedVocalTrainerModule.ParamExposureMix, w, ref commitUndo);
+        RenderParamSlider(trainer, CursedVocalTrainerModule.ParamCurseDrift, w, ref commitUndo);
+        RenderParamSlider(trainer, CursedVocalTrainerModule.ParamDetuneCents, w, ref commitUndo);
+        DrawNodeSeparator(w);
+        RenderParamSlider(trainer, CursedVocalTrainerModule.ParamFeedback, w, ref commitUndo);
+        RenderParamSlider(trainer, CursedVocalTrainerModule.ParamAutoRampSec, w, ref commitUndo);
+        RenderParamSlider(trainer, CursedVocalTrainerModule.ParamToneTilt, w, ref commitUndo);
+        RenderParamSlider(trainer, CursedVocalTrainerModule.ParamSafetyCeilingDb, w, ref commitUndo);
+        MeterWidgets.DrawStereoHorizontalMeter(trainer.MeterPeakLeft, trainer.MeterPeakRight, w);
     }
 
     private static void RenderVoiceToCv(VoiceToCvModule v2c, ref bool commitUndo)
